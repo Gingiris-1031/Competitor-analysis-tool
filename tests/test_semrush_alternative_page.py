@@ -30,7 +30,7 @@ class SemrushAlternativePageTest(unittest.TestCase):
         self.assertGreaterEqual(len(blocks), 5)
         documents = [json.loads(block) for block in blocks]
         article = next(doc for doc in documents if doc.get("@type") == "Article")
-        self.assertEqual(article["dateModified"], "2026-09-18")
+        self.assertEqual(article["dateModified"], "2026-12-02")
         self.assertEqual(article["author"]["url"], "https://tools.gingiris.com")
 
     def test_evidence_and_cta_regressions(self):
