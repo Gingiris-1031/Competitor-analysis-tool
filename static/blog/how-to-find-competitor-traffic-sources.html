@@ -8,10 +8,10 @@
     <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-QJDYKDLLVY');</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>How to Find Competitor Traffic Sources in 2026 (4 Methods, Ranked by Cost)</title>
-    <meta name="description" content="A founder's guide to finding where a competitor's traffic actually comes from — from free DIY methods (Google Trends, Wayback) to multi-source aggregation. Real numbers, decision tree, common mistakes.">
+    <meta name="description" content="Find competitor traffic sources using estimates, search data and public evidence. Compare four research methods, their limits and the next action to test.">
     <meta name="keywords" content="competitor traffic sources, how to find competitor traffic, competitor SEO sources, where does competitor traffic come from, competitive traffic analysis, traffic source analysis">
     <meta property="og:title" content="How to Find Competitor Traffic Sources in 2026 — 4 Methods Ranked">
-    <meta property="og:description" content="From $0 DIY to multi-source aggregation. Real numbers, decision tree, common mistakes that waste 3 hours per competitor.">
+    <meta property="og:description" content="Compare four ways to research competitor traffic sources, with evidence checks, limitations and a practical decision tree.">
     <meta property="og:url" content="https://www.analook.com/blog/how-to-find-competitor-traffic-sources.html">
     <meta name="twitter:image" content="https://www.analook.com/assets/og/blog-traffic-sources.png">
     <meta property="og:image" content="https://www.analook.com/assets/og/blog-traffic-sources.png">
@@ -43,24 +43,35 @@ body{font-family:Inter,-apple-system,system-ui,sans-serif;background:var(--bg);c
         "headline": "How to Find Competitor Traffic Sources in 2026 (4 Methods, Ranked by Cost)",
         "author": {"@type": "Person", "name": "Iris Wei", "url": "https://x.com/WeiYipei"},
         "datePublished": "2026-06-11",
-        "dateModified": "2026-06-11",
+        "dateModified": "2026-12-05",
         "publisher": {"@type": "Organization", "name": "Analook", "url": "https://www.analook.com"},
-        "description": "A founder's guide to finding where a competitor's traffic actually comes from — from free DIY methods to multi-source aggregation. Real numbers, decision tree, common mistakes.",
+        "description": "Four ways to research competitor traffic sources, with evidence checks, limitations and a practical decision tree.",
         "image": "https://www.analook.com/assets/og/homepage.png"
     }
     </script>
     <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
     {
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        "mainEntity": [
-            {"@type": "Question", "name": "Can I find a competitor's exact traffic numbers for free?", "acceptedAnswer": {"@type": "Answer", "text": "No tool exposes exact traffic numbers for a site you don't own — every estimate is modeled. SimilarWeb's free preview shows a rough monthly visit count and the top 5 traffic-source categories; Google Trends shows brand-search interest over time; Cloudflare Radar shows directional traffic patterns for ~20% of global web traffic. Combining the three gets you within roughly 30-50% accuracy for free."}},
-            {"@type": "Question", "name": "Why does SimilarWeb show 'insufficient data' for some competitors?", "acceptedAnswer": {"@type": "Answer", "text": "SimilarWeb's panel-based methodology requires a minimum panel sample per domain — typically around 10,000 monthly visits. Early-stage SaaS competitors and niche B2B tools fall under this threshold and get returned as 'insufficient data'. For these, you need a different approach: keyword-derived traffic estimates (DataForSEO, Ahrefs) or behavioral triangulation via Reddit / Twitter mentions."}},
-            {"@type": "Question", "name": "How accurate are competitor traffic estimates?", "acceptedAnswer": {"@type": "Answer", "text": "Even paid tools like SimilarWeb Pro and SEMrush are typically accurate within 30-60% of actual values. The accuracy improves significantly when you triangulate three or more sources — SimilarWeb panel data + keyword-derived estimates + branded search volume from Google Trends. For domains under 10K monthly visits, accuracy drops to roughly 50-70% confidence intervals across all tools."}},
-            {"@type": "Question", "name": "What is the cheapest way to find competitor traffic sources?", "acceptedAnswer": {"@type": "Answer", "text": "The cheapest method (under $5 total): SimilarWeb's free preview shows top categories; Google Trends shows branded interest curves; Wayback Machine shows what their hero copy and pricing said when each Google Trends peak hit. Cross-reference all three by date and you can usually identify the launch event that drove each traffic spike."}},
-            {"@type": "Question", "name": "Can I find competitor traffic sources without paying for SimilarWeb or SEMrush?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Free triangulation: (1) SimilarWeb preview for top category breakdown; (2) Google Trends for brand-search history; (3) Reddit / Twitter search for first-mention dates; (4) Wayback Machine to see what their site said at each peak. The trade-off is roughly 3 hours of manual work per competitor versus a 60-second automated multi-source report."}}
-        ]
+      "@type": "Question",
+      "name": "How accurate are competitor traffic estimates?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Accuracy varies by provider, domain, geography and period. This guide does not establish a universal accuracy percentage. Compare like-for-like metrics and treat missing or conflicting estimates as uncertainty, not zero."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I use public sources without paid SEO software?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "You can start with available public previews, Google Trends and archived pages. They answer different questions: search interest and archived messaging are not measurements of total visits. Availability and research time vary."
+      }
     }
+  ]
+}
     </script>
     <style>
         .prose h2 { font-family: "Instrument Serif", Georgia, serif; font-size: 1.875rem; font-weight: 400; font-style: italic; color: #f5f1eb; margin-top: 3rem; margin-bottom: 1rem; letter-spacing: -0.01em; }
@@ -98,49 +109,49 @@ body{font-family:Inter,-apple-system,system-ui,sans-serif;background:var(--bg);c
 
             <h1 class="font-serif text-4xl md:text-5xl leading-[0.95] tracking-tight text-white mb-5 mt-0">How to Find Competitor Traffic Sources in 2026 <em class="italic font-normal" style="color:#FB923C">(4 methods, ranked by cost)</em></h1>
 
-            <p class="text-lg text-[color:var(--ink-muted)] mb-8 leading-relaxed">In April 2026, a founder I was advising asked me a question that should have been simple: "Where is <em>this specific competitor</em>'s traffic actually coming from?" Three hours later, we had four different answers from four different tools — and none of them matched. Here's the playbook that came out of that afternoon.</p>
+            <p class="text-lg text-[color:var(--ink-muted)] mb-8 leading-relaxed">Where is this competitor's traffic actually coming from? Start with available channel estimates, check search visibility, then use public posts and dated pages for context. Keep those signals separate: a search-interest spike is not a visit count, and a launch announcement is not proof of acquisition. Here is a practical workflow for deciding what to investigate next.</p>
 
             <div class="key-stats">
-                <p class="text-[10px] uppercase tracking-[0.2em] text-[color:var(--ink-faint)] font-mono mb-3">Key Stats (Updated June 2026)</p>
+                <p class="text-[10px] uppercase tracking-[0.2em] text-[color:var(--ink-faint)] font-mono mb-3">Research checklist · Updated December 5, 2026</p>
                 <ul class="list-none p-0 m-0 space-y-1.5 text-sm">
-                    <li><strong style="color:#FB923C">$0 method</strong>: SimilarWeb preview + Google Trends + Wayback — ~3 hours per competitor, ~30-50% accuracy</li>
-                    <li><strong style="color:#FB923C">$129/mo method</strong>: Ahrefs / SEMrush — single-source SEO-skewed view, ~40-60% accuracy</li>
-                    <li><strong style="color:#FB923C">$29/mo method</strong>: Analook multi-source aggregation — 60 seconds per competitor, ~60-75% accuracy</li>
-                    <li><strong style="color:#FB923C">Reality check</strong>: every tool — including SimilarWeb Pro — is modeled; no tool exposes "real" traffic for a site you don't own</li>
+                    <li><strong style="color:#FB923C">Manual research</strong>: combine available traffic estimates, Google Trends and archived pages; record missing data and conflicting signals.</li>
+                    <li><strong style="color:#FB923C">SEO research</strong>: use keyword and backlink tools for search-channel questions, without treating estimated organic visits as total website traffic.</li>
+                    <li><strong style="color:#FB923C">Analook research</strong>: review the available report evidence and its limitations. Coverage and completion time vary; check <a href="/pricing.html">current plans</a> before purchasing.</li>
+                    <li><strong style="color:#FB923C">Reality check</strong>: third-party estimates are not access to a competitor's private analytics. Distinguish estimates from any first-party data the owner has explicitly shared.</li>
                 </ul>
             </div>
 
             <h2>Why this question is harder than it looks</h2>
 
-            <p>Most "find competitor traffic" guides treat this as a single number — monthly visits, displayed as 12,400 or 1.2M. That number is the easy part (any of the paid tools will give you one). The hard part — and the one founders actually need — is <strong>where those visits are coming from</strong>, because the source is what tells you whether the competitor's growth is repeatable.</p>
+            <p>A useful competitor traffic review starts with the question, not a big monthly-visits number. Are you evaluating search demand, referral partners or launch activity? Record the metric, geography, period and source for each estimate. Some domains have too little data to estimate, even with paid tools.</p>
 
-            <p>Two competitors with 50,000 monthly visits look identical on a dashboard. But if one is getting 80% from Google Search on five SEO-rich pages and the other is getting 80% from a viral X thread two weeks ago, your strategy to compete is completely different — content-heavy SEO investment for the first, founder-narrative + community for the second.</p>
+            <p>Consider a hypothetical pair of competitors with the same monthly visits: one attracts recurring search visits, while the other has a short launch spike. They call for different follow-up research. The total alone cannot tell you whether either channel is repeatable.</p>
 
-            <p>And here's the catch: <strong>no single tool tells you both</strong>. SimilarWeb biases toward traffic estimates and category breakdowns. Ahrefs biases toward SEO depth. Twitter/Reddit search shows you the narrative spikes. You need at least three sources triangulated, or you'll mistake one signal for the whole story.</p>
+            <p>Use sources that answer complementary questions. A search-visibility estimate, a public mention and an archived homepage are different kinds of evidence, not three interchangeable measurements of visits.</p>
 
-            <h2>Method 1 — Free DIY ($0, ~3 hours per competitor)</h2>
+            <h2>Method 1 — Start with available public evidence</h2>
 
-            <p>The cheapest credible approach uses three free tools in combination. None of them work alone; together they cover roughly 70% of what a $129/mo subscription gives you.</p>
+            <p>Start with available previews, search-interest data and archived pages. Access limits vary, and this workflow is not a measured substitute for a paid subscription.</p>
 
             <h3>Step 1: SimilarWeb free preview</h3>
 
-            <p>Search <code>similarweb.com</code> for the competitor's domain (you don't need an account for the preview tier). The preview shows:</p>
+            <p>Look up the domain on Similarweb and record only the metrics currently available to you. Check whether the report provides:</p>
             <ul>
-                <li>A rough monthly visits number (often inflated by 20-40% in our testing)</li>
-                <li>The <strong>top 5 traffic-source categories</strong>: direct, search, referral, social, mail</li>
-                <li>The top 5 referrer domains</li>
-                <li>Country breakdown (top 5)</li>
+                <li>Estimated visits and the reporting period</li>
+                <li>Channel definitions and any organic/paid split</li>
+                <li>Referring domains, where available</li>
+                <li>Country and device scope</li>
             </ul>
-            <p>The category breakdown is the gold here — if the preview shows 65% from search, you know SEO is the engine. If it shows 40% from social, the engine is narrative / community / launches.</p>
+            <p>A channel breakdown helps choose what to investigate. Search can include different paid and organic components; a social share does not explain which campaign worked or whether those visits converted.</p>
 
             <h3>Step 2: Google Trends for brand-search</h3>
 
             <p>Search the competitor's <em>brand name</em> on <a href="https://trends.google.com" target="_blank" rel="noopener">Google Trends</a> — not their generic category. You're looking for two patterns:</p>
             <ul>
-                <li><strong>Spikes</strong>: short-duration interest peaks that mark launch events, viral moments, or PR hits. Note the dates.</li>
-                <li><strong>Plateaus</strong>: sustained interest over months indicates an SEO-or-narrative compounding effect.</li>
+                <li><strong>Spikes</strong>: note the date and look for independently documented events.</li>
+                <li><strong>Plateaus</strong>: check whether interest persists within the same region, search type and time window.</li>
             </ul>
-            <p>The trick is to <strong>compare the Trends curve against SimilarWeb's traffic estimate</strong>. If Trends has a peak in May and SimilarWeb shows the same May spike, the source is brand awareness — likely PR, Product Hunt, or a viral X thread. If Trends is flat but SimilarWeb shows steady traffic, the source is non-brand SEO or paid acquisition.</p>
+            <p>Compare dates, not units: Google Trends measures relative search interest, not total website visits. Similar timing can suggest a question to investigate, but cannot establish attribution. A flat curve does not prove that growth came from paid acquisition or non-brand SEO.</p>
 
             <h3>Step 3: Wayback Machine for the spike context</h3>
 
@@ -151,54 +162,56 @@ body{font-family:Inter,-apple-system,system-ui,sans-serif;background:var(--bg);c
                 <li>Did they add a new product or feature?</li>
                 <li>Was a Product Hunt badge on the homepage?</li>
             </ul>
-            <p>This is the step most people skip — and it's where the actual <em>insight</em> lives. The spike isn't the answer; the thing that <em>caused</em> the spike is.</p>
+            <p>A dated snapshot can show what the site said near an event. It does not prove that the page change caused a traffic spike. Missing captures should remain explicit gaps.</p>
 
-            <p><strong>Total time</strong>: roughly 3 hours per competitor if you're being thorough. <strong>Accuracy</strong>: around 30-50% — good enough for triage, not good enough for a $50K decision.</p>
+            <p><strong>Time and confidence</strong>: both depend on the domain and the evidence available. Keep estimates separate from observed facts, record the date and source, and leave gaps visible rather than assigning an unsupported accuracy percentage.</p>
 
-            <h2>Method 2 — Paid SEO tools ($129-$249/mo, single-source skew)</h2>
+            <h2>Method 2 — Use SEO tools for search-channel questions</h2>
 
-            <p>SEMrush, Ahrefs, and the cheaper tier (SE Ranking at $44/mo) all give you the same core capability: detailed organic-search data. They show you which keywords drive the competitor's traffic, their estimated organic visits per keyword, their top-ranked pages, and the backlinks pointing at them.</p>
+            <p>Evaluate a keyword and backlink tool against the specific domain and country you need. Check whether it returns relevant queries, ranked URLs and source dates before choosing a plan. Do not treat estimated organic traffic as total traffic.</p>
 
-            <p>This is the right tool when SEO is the dominant channel — which is most B2B SaaS, most content sites, and most affiliates. Where it gets misleading is when SEO <em>isn't</em> the dominant channel:</p>
+            <p>Use this comparison as a research checklist, not a claim that one provider has complete coverage:</p>
 
             <table>
                 <thead>
-                    <tr><th>Tool</th><th>What it's good at</th><th>What it's blind to</th></tr>
+                    <tr><th>Research question</th><th>Evidence to inspect</th><th>Limit</th></tr>
                 </thead>
                 <tbody>
-                    <tr><td>Ahrefs ($129+/mo)</td><td>Backlink graph, keyword opportunity gaps</td><td>Social referrals, Product Hunt traffic, launches</td></tr>
-                    <tr><td>SEMrush ($139+/mo)</td><td>Broadest keyword + ad data coverage</td><td>Reddit / community-driven sources, GitHub-driven traffic</td></tr>
-                    <tr><td>SimilarWeb Pro ($125+/mo)</td><td>Traffic-source category breakdown</td><td>Why each source spiked; under-10K-visit competitors</td></tr>
+                    <tr><td>Which pages appear in search?</td><td>Country-specific query and URL observations</td><td>Positions vary by date and search context</td></tr>
+                    <tr><td>Which sites link to the competitor?</td><td>Linking page, destination and observation date</td><td>A link does not establish referral visits</td></tr>
+                    <tr><td>How much traffic comes from each channel?</td><td>Comparable channel estimates and definitions</td><td>Coverage and methodology vary by provider</td></tr>
                 </tbody>
             </table>
 
-            <p>Pick the wrong one and you'll confidently misread a competitor. I've seen founders spend $129/mo on Ahrefs to study a competitor whose traffic was 70% from a single founder's X account — Ahrefs showed almost no SEO signal and they concluded the competitor was "barely growing." Ahrefs wasn't wrong; the question was.</p>
+            <p>If a tool returns little search data, the defensible conclusion is that this source offers little search evidence. It does not establish that the business has little traffic or is not growing.</p>
+
+            <p>Choosing software for this workflow? Use the <a href="/alternatives/similarweb.html">Similarweb alternatives comparison</a> for traffic-research needs and the <a href="/alternatives/semrush.html">Semrush alternatives comparison</a> for search-research needs. Check the scope and limitations rather than assuming the products are interchangeable.</p>
 
             <h2>Method 3 — Behavioral triangulation (free, but tedious)</h2>
 
             <p>This is the qualitative companion to Method 1. Three searches you should always run:</p>
 
             <ol>
-                <li><strong>Reddit search</strong>: <code>site:reddit.com "competitor name"</code> — sort by Newest, then by Top. The first mention date tells you when their community awareness started. The volume of comments tells you whether Reddit is an active source.</li>
-                <li><strong>X / Twitter search</strong>: search the competitor's <em>URL</em> (not the brand name) and filter to "Latest" — this shows you the sharing pattern. A single spike usually means one founder thread; a steady drip means embedded references in tutorials and product mentions.</li>
+                <li><strong>Reddit search</strong>: <code>site:reddit.com "competitor name"</code> — record relevant public discussions and dates. The earliest result you find is not necessarily the first mention, and comments are not referral visits.</li>
+                <li><strong>X / Twitter search</strong>: search the competitor's URL and brand name. Inspect the actual posts before attributing attention to a founder, tutorial or launch.</li>
                 <li><strong>Product Hunt</strong>: go to <code>producthunt.com/products/&lt;name&gt;</code>. Note the launch date, the rank achieved, and the total upvotes. Compare these to the Google Trends spike from Method 1.</li>
             </ol>
 
-            <p>This is where you build the <em>story</em> the data is telling. Method 1 and 2 give you numbers; Method 3 tells you who and what put them on the map.</p>
+            <p>This adds context and candidate explanations. Keep the original post URLs so someone else can check the observation; do not convert mention counts into traffic estimates.</p>
 
-            <h2>Method 4 — Multi-source aggregation (60 seconds, $0-29/mo)</h2>
+            <h2>Method 4 — Multi-source research with explicit limitations</h2>
 
-            <p>The honest version of why I built <a href="/">Analook</a>: I was tired of running Methods 1-3 manually for every competitor (and tired of my consulting clients paying me to do it for them). The audit takes a URL and runs all of the above in parallel — SimilarWeb-style traffic estimates via DataForSEO, brand-search via SerpAPI, Wayback snapshot evolution, Product Hunt history, Twitter / Reddit mention sweeps, GitHub data, and pricing-page diff — then produces a single report with each claim sourced.</p>
+            <p>You can use <a href="/">Analook</a> to start competitor research, then inspect the evidence actually returned in the report. This is not a promise that every domain will have every source, a traffic estimate or a pricing history. Verify important conclusions against the original source.</p>
 
-            <p>Three things it specifically does differently from the single-source tools:</p>
+            <p>Apply these three checks to any multi-source report:</p>
 
             <ol>
-                <li><strong>Cross-source conflict detection</strong>: when DataForSEO says 12K monthly traffic but Twitter shows 50K followers, the report flags this as a "social-led, not SEO-led" pattern — and tells you that the SEO playbook to compete is wrong. SimilarWeb wouldn't flag it because SimilarWeb only sees traffic.</li>
-                <li><strong>Confidence badges per claim</strong>: every number in the report gets a 🟢🟡🔴 mark showing whether it's high-trust API data, scraped, or inferred. So you know which numbers to quote in a pitch deck and which to verify before quoting.</li>
-                <li><strong>Free tier covers small competitors</strong>: SimilarWeb returns "insufficient data" under ~10K monthly visits; Analook's keyword-derived estimates work down to about 200 monthly visits, which is where most of the early-stage competitors that matter actually live.</li>
+                <li><strong>Compare like with like</strong>: followers, search visibility and monthly visits measure different things. Differences between them do not establish a channel conflict.</li>
+                <li><strong>Trace important claims</strong>: look for a source URL, date and definition. Separate an observed fact from an estimate or interpretation before quoting it.</li>
+                <li><strong>Missing data stays missing</strong>: small or recently launched sites may not have enough evidence for a useful traffic estimate. Do not infer a universal coverage threshold or replace an unavailable estimate with zero.</li>
             </ol>
 
-            <p>It's not magic — it's just running Methods 1-3 in a pipeline with cross-validation. <a href="/">The free tier is 2 starter audits, no card required</a>.</p>
+            <p>Start with one question and one competitor. See <a href="/pricing.html">current pricing and limits</a> before deciding whether a plan fits the research you need.</p>
 
             <h2>Decision tree: which method when</h2>
 
@@ -207,50 +220,58 @@ body{font-family:Inter,-apple-system,system-ui,sans-serif;background:var(--bg);c
                     <tr><th>Situation</th><th>Use this</th></tr>
                 </thead>
                 <tbody>
-                    <tr><td>Validating an opportunity, one competitor at a time</td><td>Method 1 free DIY (3h is fine for a $50K decision)</td></tr>
-                    <tr><td>SEO is clearly the channel you care about</td><td>Ahrefs or SEMrush ($129-139/mo)</td></tr>
-                    <tr><td>Researching 5+ competitors at once</td><td>Method 4 multi-source ($29/mo amortizes immediately)</td></tr>
-                    <tr><td>Competitor traffic is &lt;10K/month</td><td>Method 4 or Method 3 — paid tools return "insufficient data"</td></tr>
+                    <tr><td>Validating one competitor</td><td>Method 1: a dated public-evidence review</td></tr>
+                    <tr><td>Investigating search opportunities</td><td>Method 2: country-specific keyword and page evidence</td></tr>
+                    <tr><td>Researching several competitors</td><td>Method 4: use the same evidence fields for each</td></tr>
+                    <tr><td>Traffic estimates are unavailable</td><td>Method 3: qualitative evidence, without invented visit counts</td></tr>
                     <tr><td>Need to brief an investor on a category</td><td>Method 4 for the breadth + Method 1 to verify spikes</td></tr>
                     <tr><td>Building a competitive sales battlecard</td><td>Crayon or Klue (enterprise) — different tool category</td></tr>
                 </tbody>
             </table>
 
-            <h2>The mistakes that waste 3 hours per competitor</h2>
+            <h2>Mistakes that make competitor research misleading</h2>
 
-            <p>Mistakes I see repeatedly, in priority order:</p>
+            <p>Watch for these interpretation errors:</p>
 
             <ol>
                 <li><strong>Quoting SimilarWeb traffic estimates without checking Trends</strong>. SimilarWeb's monthly average can hide a one-week launch spike that's now over. Always cross-check the curve.</li>
                 <li><strong>Assuming SEO is the channel because the tool is SEO-focused</strong>. If you only have Ahrefs and the competitor's growth is from a viral X thread, Ahrefs will tell you "no SEO signal" — and you'll conclude they're not growing. Have at least one non-SEO source.</li>
-                <li><strong>Skipping Wayback</strong>. The spike isn't the insight; what was on the page <em>at</em> the spike is the insight. Two minutes on Wayback saves an hour of speculation.</li>
+                <li><strong>Skipping dated context</strong>. Archived pages can help reconstruct messaging changes, but timing alone does not establish causation.</li>
                 <li><strong>Confusing brand search with category search on Google Trends</strong>. If you search the generic category (like "AI competitor analysis tool") instead of the brand, you'll see industry trends, not the competitor's traction.</li>
-                <li><strong>Treating one tool's number as ground truth</strong>. Every traffic estimate is modeled. The number itself doesn't matter as much as the source breakdown and the curve shape. Quoting "12,400 monthly visits" to two decimal places implies a precision that doesn't exist.</li>
+                <li><strong>Treating an estimate as ground truth</strong>. Record its source, scope and period rather than adding unsupported precision. Different providers may not measure the same thing.</li>
             </ol>
 
             <h2>What to do with the answer</h2>
 
-            <p>Once you know <em>where</em> the traffic comes from, the strategy decision usually writes itself:</p>
+            <p>Use the evidence to choose a small experiment, not to copy an assumed growth engine:</p>
 
             <ul>
-                <li><strong>SEO-dominant</strong> (40%+ from organic search): Compete on long-tail keywords they're ranking on but you can rank better for. Use Method 2 (Ahrefs) to find the keyword opportunity gap.</li>
-                <li><strong>Social-dominant</strong> (40%+ from social / referral): Compete on narrative and founder distribution, not content depth. Read their last 50 X posts, study the framing.</li>
-                <li><strong>Launch-dominant</strong> (traffic concentrated in 1-2 spikes): They got lucky once. The opportunity is sustaining attention, which they probably aren't doing well. Compete on ongoing content / community.</li>
-                <li><strong>Direct-dominant</strong> (40%+ from direct typing): Brand equity. Hardest competitor to take share from. Niche down to a segment they're not focused on.</li>
+                <li><strong>Search opportunity</strong>: check the actual results and intent, then improve one relevant page you already own.</li>
+                <li><strong>Social opportunity</strong>: study specific posts and audiences, then test a useful contribution. Public engagement does not prove conversion.</li>
+                <li><strong>Launch activity</strong>: compare attention before and after the event; a spike alone says nothing about customer retention.</li>
+                <li><strong>High direct share</strong>: investigate definitions and attribution limitations before interpreting it as brand equity.</li>
             </ul>
 
             <p>None of this is novel — the playbook just is what it is. The hard part is correctly diagnosing which playbook applies, and that requires getting the source mix right.</p>
 
+            <p><strong>Methodology sources:</strong> <a href="https://support.google.com/trends/answer/4365533?hl=en">Google's explanation of Trends sampling and normalization</a> and <a href="https://help.archive.org/help/using-the-wayback-machine/">Internet Archive's capture and rendering limitations</a>. Consult these before treating relative interest or an archive snapshot as a complete measurement.</p>
+
+            <h2>Frequently asked questions</h2>
+            <h3>How accurate are competitor traffic estimates?</h3>
+            <p>Accuracy varies by provider, domain, geography and period. This guide does not establish a universal accuracy percentage. Compare like-for-like metrics and treat missing or conflicting estimates as uncertainty, not zero.</p>
+            <h3>Can I use public sources without paid SEO software?</h3>
+            <p>You can start with available public previews, Google Trends and archived pages. They answer different questions: search interest and archived messaging are not measurements of total visits. Availability and research time vary.</p>
+
             <h2>One last thing</h2>
 
-            <p>If you take nothing else from this: <strong>run the analysis on yourself first</strong>. Most founders I work with have never run their <em>own</em> domain through SimilarWeb, Google Trends, and Wayback in combination. The exercise of seeing your own product as a stranger would — through the same imperfect signal stack you'll use on competitors — tells you which sources to trust and which to discount before you start. It's also a free way to see how visible (or invisible) your own positioning actually is.</p>
+            <p>If you take nothing else from this: <strong>run the analysis on yourself first</strong>. Compare outside estimates with your own first-party analytics using the same dates and definitions. That gives you a concrete way to spot gaps before using the same sources to assess competitors.</p>
 
-            <p><a href="/" style="color:#FB923C">Try the multi-source audit on your own URL first, free</a>. Then run it on three competitors. Within an hour you'll know what story your category is actually telling.</p>
+            <p><a href="/" style="color:#FB923C">Start a competitor research report with Analook</a>. Compare the available evidence with what you know about your own site, and leave unsupported conclusions open.</p>
 
             <div class="callout p-6 mt-12 mb-8">
                 <h3 class="text-sm font-semibold text-[color:var(--accent)] uppercase tracking-wide mb-3" style="margin-top:0">Try Analook free</h3>
-                <p class="text-[color:var(--ink-muted)] text-sm mb-4">Multi-source competitor audit in 60 seconds — traffic, SEO, social, Product Hunt, Wayback, pricing, GitHub. Every claim sourced. 2 audits per month free, no card.</p>
-                <a href="/" class="inline-block btn-primary px-7 py-2.5 rounded-full text-sm font-medium transition-colors" style="text-decoration:none">Run a free audit →</a>
+                <p class="text-[color:var(--ink-muted)] text-sm mb-4">Start with 2 complimentary reports, not a recurring monthly allowance. Review the sources available in your report and verify important conclusions before acting. Completion time and source coverage vary; a report is not access to a competitor's private analytics. See <a href="/pricing.html">current pricing and limits</a>.</p>
+                <a href="/" onclick="window.analookTrack &amp;&amp; window.analookTrack('seo_cta_click', {surface:'blog_traffic_sources',placement:'article_end'});" class="inline-block btn-primary px-7 py-2.5 rounded-full text-sm font-medium transition-colors" style="text-decoration:none">Run a free audit →</a>
             </div>
 
             <div class="mt-12 pt-8 border-t border-[color:var(--border)]">
@@ -264,7 +285,7 @@ body{font-family:Inter,-apple-system,system-ui,sans-serif;background:var(--bg);c
             </div>
 
             <footer class="mt-12 pt-8 border-t border-[color:var(--border)] text-center text-[color:var(--ink-faint)] text-xs">
-                <p>Written by <a href="https://gingiris.com" style="color:#A1A1A0">Iris Wei</a> · ex-COO of AFFiNE (60K stars) · founder of Analook · Last updated June 11, 2026</p>
+                <p>Written by <a href="https://gingiris.com" style="color:#A1A1A0">Iris Wei</a> · founder of Analook · Last updated December 5, 2026</p>
             </footer>
         </article>
     </main>
