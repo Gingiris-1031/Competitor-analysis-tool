@@ -45,9 +45,10 @@ class BlogEvidenceIntegrityTest(unittest.TestCase):
                 self.assertIn('href="/pricing.html"', html)
                 self.assertIn('December 5, 2026', visible)
                 article = next(x for x in schemas if x['@type'] == 'Article')
-                self.assertEqual(article['dateModified'], '2026-12-05')
+                modified = '2026-12-06' if slug == 'best-competitor-analysis-tools-2026' else '2026-12-05'
+                self.assertEqual(article['dateModified'], modified)
                 entry = next(x for x in sitemap.findall('s:url', ns) if x.findtext('s:loc', namespaces=ns) == url)
-                self.assertEqual(entry.findtext('s:lastmod', namespaces=ns), '2026-12-05')
+                self.assertEqual(entry.findtext('s:lastmod', namespaces=ns), modified)
                 for unsupported in ('autopilot $49', '70% of the actual pricing signal', 'Wait 60 days', 'inflated by 20-40%', '50K followers', 'Within an hour'):
                     self.assertNotIn(unsupported, html)
 
