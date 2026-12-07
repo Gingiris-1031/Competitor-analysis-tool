@@ -1,0 +1,227 @@
+"""Collect evidence for the brand and competitors. Each source has its own timeout; a failure becomes a gap."""
+import asyncio
+import json
+import re
+from datetime import datetime, timezone
+from urllib.parse import urlparse
+
+from . import aisa
+from .evidence import Registry, blocked_reason
+
+
+def domain_of(url: str) -> str:
+    host = urlparse(url if "://" in url else "https://" + url).hostname or ""
+    return host.lower().removeprefix("www.")
+
+
+def _handle(value) -> str:
+    url = value.get("url") if isinstance(value, dict) else str(value or "")
+    m = re.search(r"(?:twitter|x)\.com/([A-Za-z0-9_]{1,15})", url or "")
+    return m.group(1) if m else ""
+
+
+async def _timed(coro, seconds):
+    try:
+        return await asyncio.wait_for(coro, seconds), None
+    except asyncio.TimeoutError:
+        return None, "timeout"
+    except Exception as exc:  # a broken source must not sink the report
+        return None, type(exc).__name__
+
+
+async def _site(reg: Registry, ent: dict):
+    from modules.website import analyze_website
+    name, url = ent["name"], ent["url"]
+    data, err = await _timed(analyze_website(url), 70)
+    if err or not isinstance(data, dict):
+        reg.gap(name, "site_current", f"官网抓取失败（{err}）", "A1/A3 置信度下降")
+        return {}
+    cur = data.get("current_site") or {}
+    bad = blocked_reason(cur.get("title"), cur.get("slogan"), cur.get("meta_description")) if not cur.get("error") else "fetch_error"
+    if bad:
+        reg.gap(name, "site_current", f"当前官网返回的不是产品页面（{bad}）", "A1 只能依赖其它来源")
+    else:
+        feats = [k for k, v in (cur.get("features") or {}).items() if v]
+        nav = [n.get("text") if isinstance(n, dict) else str(n) for n in (cur.get("nav_links") or [])][:12]
+        reg.add(name, "site_current",
+                f"标题：{cur.get('title')}｜首屏主张：{cur.get('slogan')}｜描述：{cur.get('meta_description')}｜"
+                f"区块数：{cur.get('section_count')}｜结构：{', '.join(map(str, (cur.get('structure_summary') or [])[:10]))}｜"
+                f"导航：{', '.join(map(str, nav))}｜页面具备：{', '.join(feats)}", url, source="官网实抓")
+    social = cur.get("social_links") or {}
+    if social:
+        links = {p: (v.get("url") if isinstance(v, dict) else v) for p, v in social.items()}
+        reg.add(name, "social_links", "官网挂出的官方账号：" + "；".join(f"{p}: {u}" for p, u in links.items()),
+                url, source="官网页脚/导航链接")
+    kept = 0
+    for snap in data.get("deep_timeline") or []:
+        if blocked_reason(snap.get("title"), snap.get("slogan"), snap.get("meta_description")):
+            continue
+        kept += 1
+        reg.add(name, "site_history",
+                f"{snap.get('date')} 存档：标题：{snap.get('title')}｜首屏主张：{snap.get('slogan')}｜"
+                f"区块数：{snap.get('section_count')}｜结构：{', '.join(map(str, (snap.get('structure_summary') or [])[:8]))}",
+                snap.get("archive_url") or "", date=str(snap.get("date") or "")[:10], source="Wayback 存档")
+    if not kept:
+        reg.gap(name, "site_history", "没有可用的历史存档（或存档均为验证页/停放页）", "A3 版本对比只能用当前版本")
+    if data.get("first_seen"):
+        reg.add(name, "site_history", f"Wayback 最早有效存档：{data.get('first_seen')}（不等于上线日期）"
+                + (f"；{data.get('ownership_note')}" if data.get("ownership_note") else ""),
+                f"https://web.archive.org/web/*/{domain_of(url)}", source="Wayback 索引", confidence="medium")
+    return {"social": social}
+
+
+async def _pricing(reg: Registry, ent: dict):
+    from modules.pricing import analyze_pricing
+    data, err = await _timed(analyze_pricing(ent["url"], ent["name"]), 45)
+    if err or not isinstance(data, dict) or not data.get("found"):
+        reg.gap(ent["name"], "pricing", f"未抓到定价（{err or '页面无价格'}）", "定价对比降为低置信度")
+        return
+    tiers = []
+    for t in data.get("tiers") or []:
+        if t.get("fee_percent") is not None:
+            tiers.append(f"{t.get('name')}: {t.get('fee_percent')}% + ${t.get('fee_fixed_usd')}/笔")
+        else:
+            tiers.append(f"{t.get('name')}: 月付 {t.get('price_monthly')}，年付折合 {t.get('price_annual_monthly')}")
+    reg.add(ent["name"], "pricing", f"收费模式：{data.get('model')}｜免费版：{data.get('free_plan')}｜试用：{data.get('free_trial')}｜"
+            + "；".join(tiers[:6]), data.get("source_url") or ent["url"], source="定价页实抓")
+
+
+def _last_full_month(audit_date: str) -> str:
+    y, m = int(audit_date[:4]), int(audit_date[5:7])
+    y, m = (y - 1, 12) if m == 1 else (y, m - 1)
+    return f"{y}-{m:02d}"
+
+
+async def _traffic(reg: Registry, ent: dict, client: aisa.AisaClient):
+    dom = domain_of(ent["url"])
+    month = _last_full_month(reg.audit_date)
+    rows, err = await client.channels(dom, month)
+    if err or not rows or not sum(r["visits"] for r in rows):
+        reg.gap(ent["name"], "channels", f"Similarweb 渠道数据缺失（{err or '0 访问'}）", "最有效渠道只能用搜索与社媒信号推断")
+        return
+    src = "Similarweb（经 AIsa，全球，第三方估算）"
+    total = sum(r["visits"] for r in rows)
+    reg.add(ent["name"], "channels", f"{month} 全渠道月访问估算 {round(total):,}；渠道占比：" + "；".join(
+        f"{r['channel']} {r['share']:.1%}（{round(r['visits']):,}）" for r in rows),
+        f"https://www.similarweb.com/website/{dom}/#traffic-sources", date=month, source=src, confidence="medium")
+
+
+async def _seo(reg: Registry, ent: dict, client: aisa.AisaClient, db: str):
+    dom = domain_of(ent["url"])
+    src = f"Semrush（经 AIsa，{db.upper()} 库，第三方估算）"
+    link = f"https://www.semrush.com/analytics/overview/?q={dom}&db={db}"
+    (ov, e1), (kw, e2), (comp, e3) = await asyncio.gather(
+        client.seo_overview(dom, db), client.organic_keywords(dom, db), client.organic_competitors(dom, db))
+    if ov and ov.get("Organic Keywords") not in (None, "", "0"):
+        reg.add(ent["name"], "seo", f"自然关键词 {ov.get('Organic Keywords')} 个；自然流量估算 {ov.get('Organic Traffic')}/月；"
+                f"流量价值 ${ov.get('Organic Cost')}；付费关键词 {ov.get('Adwords Keywords')} 个；Semrush 排名 {ov.get('Rank')}",
+                link, source=src, confidence="medium")
+    else:
+        reg.gap(ent["name"], "seo", f"Semrush {db.upper()} 库无自然搜索数据（{e1 or '0'}）", "SEO 起点按极低处理")
+    if kw:
+        reg.add(ent["name"], "keywords", "排名关键词（词｜排名｜月搜索量｜CPC｜落地页）：" + "；".join(
+            f"{k.get('Keyword')}｜{k.get('Position')}｜{k.get('Search Volume')}｜${k.get('CPC')}｜{k.get('Url')}" for k in kw),
+            link, source=src, confidence="medium")
+    if comp:
+        reg.add(ent["name"], "seo_competitors", "Semrush 自然搜索竞争域名（域名｜相关度｜共同词）：" + "；".join(
+            f"{c.get('Domain')}｜{c.get('Competitor Relevance')}｜{c.get('Common Keywords')}" for c in comp),
+            link, source=src, confidence="medium")
+
+
+async def _social(reg: Registry, ent: dict, client: aisa.AisaClient, site: dict):
+    handle = _handle((site.get("social") or {}).get("twitter"))
+    if not handle:
+        reg.gap(ent["name"], "social_x", "官网没有挂 X 账号链接，本次未搜索非官方账号", "A6 的 X 分析缺失")
+        return
+    prof, err = await client.x_profile(handle)
+    if err or not prof:
+        reg.gap(ent["name"], "social_x", f"X @{handle} 资料获取失败（{err}）", "A6 粉丝与互动缺失")
+        return
+    url = f"https://x.com/{handle}"
+    reg.add(ent["name"], "social_x", f"X @{handle}：粉丝 {prof.get('followers')}，关注 {prof.get('following')}，"
+            f"累计发帖 {prof.get('statusesCount')}，注册于 {prof.get('createdAt')}，简介：{prof.get('description')}",
+            url, source="X 资料（经 AIsa）")
+    posts, err = await client.x_recent(handle)
+    if not posts:
+        reg.gap(ent["name"], "posts", f"X 近期帖子获取失败（{err}）", "互动率与 TOP3 缺失")
+        return
+    followers = prof.get("followers") or 0
+    eng = [((p.get("likes") or 0) + (p.get("replies") or 0) + (p.get("reposts") or 0)) for p in posts]
+    dates = [p["date"] for p in posts if p.get("date")]
+    rate = (sum(eng) / len(eng) / followers) if followers else None
+    reg.add(ent["name"], "posts", f"最近 {len(posts)} 条帖子（{dates[-1] if dates else '?'} 至 {dates[0] if dates else '?'}）："
+            f"平均互动（赞+评+转）{sum(eng) / len(eng):.1f}" + (f"，平均互动率 {rate:.2%}" if rate is not None else ""),
+            url, source="X 帖子（经 AIsa）", confidence="medium")
+    for p in sorted(posts, key=lambda p: -((p.get("likes") or 0) + (p.get("reposts") or 0)))[:3]:
+        reg.add(ent["name"], "posts", f"高互动帖（{p.get('date')}）：赞 {p.get('likes')}、转 {p.get('reposts')}、评 {p.get('replies')}、"
+                f"浏览 {p.get('views')}｜{p.get('text')}", p.get("url") or url, date=str(p.get("date") or "")[:16],
+                source="X 帖子（经 AIsa）")
+
+
+PRODUCT_CONTEXT = re.compile(r"\b(ai|app|apps|saas|software|startup|platform|tool|tools|api|developer|developers|founder|pricing|subscription)\b")
+
+
+def _about(text: str, name: str, dom: str) -> bool:
+    """A result counts only if it names the domain, or names the product in a software context."""
+    if dom.lower() in text:
+        return True
+    return name.lower() in text and bool(PRODUCT_CONTEXT.search(text))
+
+
+async def _mentions(reg: Registry, ent: dict, client: aisa.AisaClient):
+    name, dom = ent["name"], domain_of(ent["url"])
+    queries = {"reviews": f'"{dom}" review OR reddit OR complaints', "launch": f'"{name}" "{dom}" launch OR funding OR "product hunt"',
+               "alternatives": f'"{name}" alternatives vs'}
+    results = await asyncio.gather(*[client.web_search(q, 6) for q in queries.values()])
+    found = 0
+    for (kind, _), (rows, err) in zip(queries.items(), results):
+        for r in rows:
+            text = f"{r.get('title')} {r.get('snippet')} {r.get('url')}".lower()
+            if not _about(text, name, dom):
+                continue  # drop results about a namesake (e.g. Chevy Bolt for bolt.new)
+            found += 1
+            reg.add(name, "web_" + kind, f"{r.get('title')}｜{r.get('snippet')}", r.get("url") or "",
+                    date=str(r.get("age") or ""), source="Brave 搜索结果（第三方页面摘要）", confidence="medium")
+    if not found:
+        reg.gap(name, "web_reviews", "搜索未返回与该主体相关的评价/发布/替代方案页面", "A8 用户抱怨缺失")
+
+
+async def collect(brand: dict, competitors: list[dict], *, market_db: str = "us", use_similarweb: bool = True,
+                  data_budget_usd: float = 4.0) -> dict:
+    audit_date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    reg = Registry(audit_date)
+    client = aisa.AisaClient(budget_usd=data_budget_usd)
+    entities = [dict(brand, role="brand")] + [dict(c, role="competitor") for c in competitors]
+
+    async def one(ent):
+        if not ent.get("url"):
+            reg.add(ent["name"], "brand_brief", ent.get("description") or "客户未提供产品描述", source="客户提供（未经核实）",
+                    confidence="medium")
+            reg.gap(ent["name"], "site_current", "客户尚无公开官网，我方现状只来自客户自述", "B 部分基线置信度为中")
+            return
+        site_task = asyncio.create_task(_site(reg, ent))
+        others = [asyncio.create_task(_pricing(reg, ent)),
+                  asyncio.create_task(_seo(reg, ent, client, market_db)), asyncio.create_task(_mentions(reg, ent, client))]
+        site = await site_task
+        if use_similarweb:
+            others.append(asyncio.create_task(_traffic(reg, ent, client)))
+        else:
+            reg.gap(ent["name"], "channels", "未采集全渠道占比（直接/社交/引荐），流量只用 Semrush 自然与付费搜索估算",
+                    "最有效渠道的判断置信度最高为中")
+        await asyncio.gather(_social(reg, ent, client, site), *others)
+
+    if not aisa.available():
+        reg.gap("全部", "traffic", "AISA_API_KEY 未配置：流量、SEO、社媒、口碑数据均未采集", "A4–A8 置信度大幅下降")
+        live = [e for e in entities if e.get("url")]
+        await asyncio.gather(*[_site(reg, e) for e in live], *[_pricing(reg, e) for e in live])
+    else:
+        await asyncio.gather(*[one(e) for e in entities])
+    reg.items.sort(key=lambda i: (i["entity"], i["kind"]))
+    for n, item in enumerate(reg.items, 1):
+        item["id"] = f"E{n}"
+    return {"audit_date": audit_date, "entities": entities, "registry": reg,
+            "data_cost_usd": round(client.spent, 3), "provider_calls": client.calls}
+
+
+def registry_json(reg: Registry) -> str:
+    return json.dumps({"items": reg.items, "gaps": reg.gaps}, ensure_ascii=False, indent=1)

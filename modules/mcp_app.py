@@ -583,6 +583,65 @@ async def run_growth_audit(
 
 
 @mcp.tool()
+@_track_mcp_tool("run_growth_plan")
+async def run_growth_plan(
+    own_url: str, competitor_urls: list[str], own_name: Optional[str] = None, lang: Optional[str] = "zh"
+) -> dict:
+    """Run the complete A+B growth plan: evidence-backed research on 1-3 competitors
+    plus an execution plan for your own product, with a conclusion card first.
+
+    Every figure carries a source, date and confidence. Charges run_growth_plan
+    credits (see estimate_cost); refunded in full if the job fails or the report
+    misses the quality bar (75/100 and no hard redlines). Takes ~10-20 minutes.
+    Poll get_growth_plan(job_id); the conclusion card appears before the full report.
+
+    Args:
+        own_url: Your product website
+        competitor_urls: 1-3 competitor websites
+        own_name: Optional display name for your product
+        lang: Report language; only 'zh' for now
+    """
+    user = await _resolve_user()
+    if not user:
+        return _auth_required_error()
+    try:
+        from app import _persist_report_v2
+        from modules.report_v2 import service as report_v2
+    except ImportError:
+        return {"error": "SERVER_ERROR", "hint": "growth plan unavailable"}
+    if not report_v2.enabled_for(user):
+        return {"error": "NOT_ENABLED", "hint": "run_growth_plan is not open for this account yet"}
+    spec, err = report_v2.validate({
+        "own_url": own_url, "own_name": own_name, "competitor_urls": competitor_urls, "lang": lang or "zh",
+    })
+    if err:
+        return {"error": "INVALID_ARGUMENT", "hint": err}
+    charge, charge_error = await _charge_task(user, report_v2.TASK)
+    if charge_error:
+        return charge_error
+    job_id = report_v2.start(user, spec, charge, _persist_report_v2, surface="mcp")
+    return {"job_id": job_id, "status": "started",
+            "hint": "Poll get_growth_plan(job_id) every 60s; card arrives first, status='completed' when done"}
+
+
+@mcp.tool()
+@_track_mcp_tool("get_growth_plan")
+async def get_growth_plan(job_id: str) -> dict:
+    """Read a growth plan's status, conclusion card, score and Markdown report. Free."""
+    user = await _resolve_user()
+    if not user:
+        return _auth_required_error()
+    try:
+        from app import _load_report_v2
+    except ImportError:
+        return {"error": "SERVER_ERROR", "hint": "growth plan unavailable"}
+    found = _load_report_v2(job_id)
+    if not found or str(found["user_id"]) != str(user["id"]):
+        return {"error": "NOT_FOUND", "hint": f"No growth plan {job_id} for this account"}
+    return found["view"]
+
+
+@mcp.tool()
 @_track_mcp_tool("get_growth_audit")
 async def get_growth_audit(job_id: str) -> dict:
     """Fetch a Growth Audit's three reports (Executive Summary, Diagnosis,

@@ -1,0 +1,59 @@
+/* Shared Analook header and footer (Gingiris VIS): written into pages by scripts/site_chrome.py */
+.ac-header{background:#fff;padding:14px 24px 0;font-family:"Josefin Slab","LXGW WenKai","Kaiti SC","STKaiti",serif;position:relative;z-index:40}
+.ac-bar{max-width:1180px;margin:0 auto;border:1px solid #000;border-radius:999px;padding:8px 10px 8px 26px;display:flex;align-items:center;gap:18px;background:#fff}
+.ac-header a{color:#000;text-decoration:none}
+.ac-brand{font:400 30px/1 "Josefin Slab",Georgia,serif!important;letter-spacing:-.02em;color:#000!important;text-decoration:none!important}
+.ac-by{display:flex;align-items:center;padding-left:14px;border-left:1px solid rgba(0,0,0,.2)}
+.ac-by img{width:76px;height:24px;object-fit:contain}
+.ac-nav{display:flex;align-items:center;gap:22px;margin-left:auto;font-size:15px}
+.ac-nav>a,.ac-menu summary{color:#1e2a2d;cursor:pointer;white-space:nowrap}
+.ac-nav>a:hover,.ac-menu summary:hover{text-decoration:underline;text-underline-offset:6px}
+.ac-menu{position:relative}
+.ac-menu summary{list-style:none}
+.ac-menu summary::-webkit-details-marker{display:none}
+.ac-menu summary:after{content:" ▾";font-size:11px}
+.ac-drop{position:absolute;top:34px;left:-18px;width:300px;background:#fff;border:1px solid #000;border-radius:20px;padding:8px;display:grid}
+.ac-drop a{display:grid;gap:2px;padding:10px 12px;border-radius:14px}
+.ac-drop a:hover{background:#C0D696}
+.ac-drop b{font-weight:600;font-size:15px}
+.ac-drop small{font-size:13px;color:#3f4a43}
+.ac-actions{display:flex;align-items:center;gap:14px}
+.ac-lang{font-size:14px;color:#3f4a43!important}
+.ac-cta{background:#000;color:#fff!important;border-radius:999px;padding:9px 18px;font-size:14px;white-space:nowrap}
+.ac-crumbs{max-width:1180px;margin:12px auto 0;padding:0 26px;font-size:14px;color:#3f4a43;display:flex;gap:8px;flex-wrap:wrap}
+.ac-crumbs a{color:#3f4a43!important;text-decoration:underline!important;text-underline-offset:4px}
+.ac-footer{background:#000;color:#fff;margin-top:72px;padding:64px 24px 28px;font-family:"Josefin Slab","LXGW WenKai","Kaiti SC","STKaiti",serif}
+.ac-footer .ac-wrap{max-width:1180px;margin:0 auto}
+.ac-footer a{color:#fff;text-decoration:none}
+.ac-footer a:hover{text-decoration:underline;text-underline-offset:4px}
+.ac-about{display:grid;grid-template-columns:auto 1fr auto;gap:28px;align-items:start;padding-bottom:36px;border-bottom:1px solid rgba(255,255,255,.18)}
+.ac-about .ac-brand{color:#fff!important;font-size:36px!important}
+.ac-about p{margin:0;max-width:640px;font-size:15px;line-height:1.7;color:rgba(255,255,255,.72)}
+.ac-gingiris{border:1px solid #C0D696;color:#C0D696!important;border-radius:999px;padding:8px 16px;font-size:14px;white-space:nowrap}
+.ac-cols{display:grid;grid-template-columns:repeat(6,1fr);gap:24px;padding:36px 0}
+.ac-cols h2{font:400 16px/1.3 "Josefin Slab","LXGW WenKai",serif!important;color:#C0D696!important;margin:0 0 14px;letter-spacing:.02em}
+.ac-cols ul{list-style:none;margin:0;padding:0}
+.ac-cols li{margin:0 0 9px;font-size:14px;line-height:1.45}
+.ac-cols li a{color:rgba(255,255,255,.82)!important}
+.ac-legal{display:flex;justify-content:space-between;gap:16px;padding-top:20px;border-top:1px solid rgba(255,255,255,.18);font-size:13px;color:rgba(255,255,255,.6)}
+@media (max-width:1020px){.ac-cols{grid-template-columns:repeat(3,1fr)}.ac-nav{gap:16px;font-size:14px}}
+@media (max-width:860px){
+  .ac-header{padding:10px 12px 0}
+  .ac-bar{flex-wrap:wrap;border-radius:24px;padding:10px 14px;gap:10px}
+  .ac-nav{order:3;width:100%;margin:0;overflow-x:auto;gap:18px;padding:6px 2px 2px;border-top:1px solid rgba(0,0,0,.12)}
+  .ac-actions{margin-left:auto}
+  .ac-by{display:none}
+  .ac-brand{font-size:26px!important}
+  .ac-drop{position:fixed;left:12px;right:12px;top:auto;width:auto}
+  .ac-about{grid-template-columns:1fr}
+  .ac-cols{grid-template-columns:repeat(2,1fr)}
+  .ac-legal{flex-direction:column}
+}
+.ac-page-note{max-width:1180px;margin:48px auto 0;padding:20px 24px 0;border-top:1px solid rgba(0,0,0,.12);font-size:14px;color:#3f4a43}
+.ac-page-note a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.ac-actions #auth-btn{background:#000!important;color:#fff!important;border:0!important;border-radius:999px!important;padding:9px 18px!important;font:400 14px/1.2 "Josefin Slab","LXGW WenKai",serif!important;white-space:nowrap}
+.ac-actions #auth-btn.hidden,.ac-actions .hidden{display:none!important}
+.ac-actions #credits-display{border:1px solid #000!important;background:#fff!important;font-family:inherit}
+.ac-actions #auth-dropdown{border:1px solid #000!important;box-shadow:none!important;border-radius:16px!important;background:#fff!important}
+.ac-header~.page-nav{display:none}
+.ac-nav{scrollbar-width:none}.ac-nav::-webkit-scrollbar{display:none}

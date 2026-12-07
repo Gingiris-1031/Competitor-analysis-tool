@@ -186,13 +186,11 @@
     </script>
 <link rel="stylesheet" href="/css/gingiris-home-bridge.css?v=20261207">
 <meta name="robots" content="noindex,follow">
-<link href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-regular.css" rel="stylesheet"/><link href="/css/analook-vis.css?v=20261207" rel="stylesheet"/></head>
+<link href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-regular.css" rel="stylesheet"/><link href="/css/analook-vis.css?v=20261207" rel="stylesheet"/><link href="/css/site-chrome.css?v=20261207" rel="stylesheet"/>
+</head>
 <body class="min-h-screen">
 <div class="top-accent"></div>
-    <header class="border-b border-[color:var(--border)] py-5">
-        <div class="max-w-6xl mx-auto px-6 flex items-center justify-between">
-            <div class="flex items-center gap-3">
-                <a id="lang-switch-btn" href="/workspace.html" class="text-xs text-[color:var(--ink-faint)] hover:text-white transition-colors">English</a>
+    <!-- ac:header --><header class="ac-header"><div class="ac-bar"><a class="ac-brand" id="workspace-home" href="/zh/" aria-label="Analook 首页">Analook</a><a class="ac-by" href="https://gingiris.com/" rel="noopener" target="_blank"><img alt="Gingiris" height="24" src="/assets/brand-vnext/gingiris-logo.svg" width="76"/></a><nav class="ac-nav" aria-label="主导航"><details class="ac-menu"><summary>产品</summary><div class="ac-drop"><a href="/zh/workspace.html"><b>竞品研究报告</b><small>流量、关键词、定价与定位</small></a><a href="/zh/growth-audit.html"><b>产品增长诊断</b><small>你的产品对比市场</small></a><a href="/zh/open-source-growth-attribution.html"><b>开源项目诊断</b><small>星标、社区与发布计划</small></a><a href="/autopilot.html"><b>增长自动巡检</b><small>每周竞品监控</small></a><a href="/docs/mcp.html"><b>MCP 与 API</b><small>在 Claude、Cursor 里调用</small></a></div></details><a href="/zh/reports/">样例报告</a><a href="/comparison.html">对比</a><a href="/docs/mcp.html">MCP 与 API</a><a href="/blog/">博客</a><a href="/zh/pricing.html">定价</a></nav><div class="ac-actions"><a id="lang-switch-btn" href="/workspace.html" class="ac-lang">English</a>
                 <script>
                 (function(){
                   document.getElementById('lang-switch-btn').addEventListener('click', function(e){
@@ -203,27 +201,10 @@
                     window.location.assign(target.pathname + target.search);
                   });
                 })();
-                </script>
-                <a id="workspace-home" href="/zh/" class="font-serif italic text-2xl text-[color:var(--ink)]">Analook</a>
-                <span class="hidden sm:inline text-xs uppercase tracking-[0.18em] text-[color:var(--ink-faint)]">竞品情报</span>
-            </div>
-            <!-- Nav + Auth -->
-            <div class="flex items-center gap-3">
-                <a href="/comparison.html" class="text-sm text-[color:var(--ink-muted)] hover:text-[color:var(--ink)] transition-colors">对比</a>
-                <a href="/docs/mcp.html" class="text-sm text-[color:var(--ink-muted)] hover:text-[color:var(--ink)] transition-colors">MCP</a>
-                <a href="/blog/" class="text-sm text-[color:var(--ink-muted)] hover:text-[color:var(--ink)] transition-colors">博客</a>
-                <a href="/zh/growth-audit.html" class="text-sm text-orange-400 hover:text-orange-300 font-medium transition-colors">增长审计</a>
-                <a href="/zh/open-source-growth-attribution.html" class="text-sm text-[color:var(--ink-muted)] hover:text-[color:var(--ink)] transition-colors">开源增长</a>
-                <a href="/zh/reports/" class="text-sm text-[color:var(--ink-muted)] hover:text-[color:var(--ink)] transition-colors">报告</a>
-                <a href="/zh/pricing.html" class="text-sm text-[color:var(--ink-muted)] hover:text-[color:var(--ink)] transition-colors">定价</a>
-                <a href="/zh/contact.html" class="text-sm text-[color:var(--ink-muted)] hover:text-[color:var(--ink)] transition-colors">联系</a>
-                <!-- 未登录：显示登录按钮 -->
-                <button id="auth-btn"
+                </script><button id="auth-btn"
                         class="text-sm btn-primary px-4 py-1.5 rounded-lg font-medium transition-colors">
                     登录 / 注册
-                </button>
-                <!-- 已登录：积分 + 头像下拉 -->
-                <div id="auth-user-area" class="hidden flex items-center gap-2 relative">
+                </button><div id="auth-user-area" class="hidden flex items-center gap-2 relative">
                     <!-- 积分显示 -->
                     <span id="credits-display"
                           class="hidden text-xs bg-amber-900/40 text-amber-300 border border-amber-700/40 px-2.5 py-1 rounded-full font-medium cursor-default">
@@ -246,10 +227,7 @@
                             退出登录
                         </button>
                     </div>
-                </div>
-            </div>
-        </div>
-    </header>
+                </div></div></div></header><!-- /ac:header -->
 
     <main class="max-w-6xl mx-auto px-6 py-8">
 
@@ -806,55 +784,7 @@
         </div>
     </section>
 
-    <footer class="border-t border-[color:var(--border)] py-10 mt-8">
-        <div class="max-w-6xl mx-auto px-6">
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-8 mb-8">
-                <div>
-                    <h5 class="text-sm font-semibold text-white mb-3">产品</h5>
-                    <ul class="space-y-2 text-xs text-[color:var(--ink-faint)]">
-                        <li><a href="/zh/" class="hover:text-[color:var(--ink)]">竞品分析</a></li>
-                        <li><a href="/zh/pricing.html" class="hover:text-[color:var(--ink)]">定价</a></li>
-                        <li><a href="/zh/growth-audit.html" class="hover:text-[color:var(--ink)]">增长审计</a></li>
-                        <li><a href="/api/v1/analyze" class="hover:text-[color:var(--ink)]">API</a></li>
-                    </ul>
-                </div>
-                <div>
-                    <h5 class="text-sm font-semibold text-white mb-3">对比</h5>
-                    <ul class="space-y-2 text-xs text-[color:var(--ink-faint)]">
-                        <li><a href="/compare/similarweb.html" class="hover:text-[color:var(--ink)]">对比 SimilarWeb</a></li>
-                        <li><a href="/compare/semrush.html" class="hover:text-[color:var(--ink)]">对比 SEMrush</a></li>
-                        <li><a href="/compare/ahrefs.html" class="hover:text-[color:var(--ink)]">对比 Ahrefs</a></li>
-                        <li><a href="/compare/crayon.html" class="hover:text-[color:var(--ink)]">对比 Crayon</a></li>
-                        <li><a href="/compare/klue.html" class="hover:text-[color:var(--ink)]">对比 Klue</a></li>
-                    </ul>
-                </div>
-                <div>
-                    <h5 class="text-sm font-semibold text-white mb-3">资源</h5>
-                    <ul class="space-y-2 text-xs text-[color:var(--ink-faint)]">
-                        <li><a href="/blog/competitive-analysis-guide-2026.html" class="hover:text-[color:var(--ink)]">竞品分析指南</a></li>
-                        <li><a href="/blog/best-competitive-intelligence-tools-2026.html" class="hover:text-[color:var(--ink)]">最佳 CI 工具 2026</a></li>
-                        <li><a href="/blog/competitor-seo-analysis-guide.html" class="hover:text-[color:var(--ink)]">SEO 分析指南</a></li>
-                        <li><a href="/blog/product-hunt-launch-strategy.html" class="hover:text-[color:var(--ink)]">PH 发布策略</a></li>
-                    </ul>
-                </div>
-                <div>
-                    <h5 class="text-sm font-semibold text-white mb-3">关于</h5>
-                    <ul class="space-y-2 text-xs text-[color:var(--ink-faint)]">
-                        <li><a href="https://gingiris.com" class="hover:text-[color:var(--ink)]">Gingiris</a></li>
-                        <li><a href="https://x.com/WeiYipei" class="hover:text-[color:var(--ink)]">Twitter / X</a></li>
-                        <li><a href="https://t.me/analookgroup" class="hover:text-[color:var(--ink)]">Telegram 群</a></li>
-                        <li><a href="/zh/contact.html" class="hover:text-[color:var(--ink)]">联系我们</a></li>
-                        <li><a href="/terms.html" class="hover:text-[color:var(--ink)]">服务条款</a></li>
-                        <li><a href="/privacy.html" class="hover:text-[color:var(--ink)]">隐私政策</a></li>
-                    </ul>
-                </div>
-            </div>
-            <div class="border-t border-[color:var(--border)] pt-6 flex items-center justify-between text-xs text-[color:var(--ink-faint)]">
-                <span>&copy; 2026 Gingiris. 保留所有权利。</span>
-                <span>AI 驱动 · 15+ 数据源</span>
-            </div>
-        </div>
-    </footer>
+
 
     <!-- Payment return handler — 支付成功/取消的提示与积分刷新 -->
     <script>
@@ -870,15 +800,20 @@
 
       const plan = params.get('plan') || '';
       const isSuccess = payment === 'success';
+      const zh = (document.documentElement.lang || '').toLowerCase().startsWith('zh');
+      const t = (en, cn) => zh ? cn : en;
       const msg = isSuccess
         ? (plan === 'single_report'
-            ? '✅ 支付成功 — 单次报告积分已到账！'
-            : '✅ 订阅已激活 — 积分已更新，去分析竞品吧！')
-        : '⚠️ 支付已取消，未扣款。';
+            ? t('Payment received — your report credit is on its way.', '付款成功，报告额度马上到账。')
+            : plan.startsWith('topup_')
+            ? t('Top-up received — credits are being added to your balance.', '充值成功，credits 正在加到你的余额。')
+            : t('Subscription active — credits updated.', '订阅已生效，credits 已更新。'))
+        : t('Payment canceled. No charge was made.', '付款已取消，没有扣费。');
 
       const toast = document.createElement('div');
-      toast.className = 'fixed top-6 left-1/2 -translate-x-1/2 z-50 px-6 py-3 rounded-lg shadow-lg text-sm font-medium transition-opacity ' +
-        (isSuccess ? 'bg-green-600 text-white' : 'bg-yellow-600 text-white');
+      toast.className = 'fixed top-6 left-1/2 -translate-x-1/2 z-50 px-6 py-3 rounded-full border border-black text-sm font-medium transition-opacity';
+      toast.style.background = isSuccess ? '#C0D696' : '#ffffff';
+      toast.style.color = '#000';
       toast.textContent = msg;
       document.body.appendChild(toast);
       setTimeout(() => { toast.style.opacity = '0'; }, 6000);
@@ -906,5 +841,6 @@
       }
     })();
     </script>
+<!-- ac:footer --><footer class="ac-footer"><div class="ac-wrap"><div class="ac-about"><a class="ac-brand" href="/zh/">Analook</a><p>Analook 是 Gingiris 出品的竞品研究与增长诊断工具。Gingiris 团队操盘过 30+ 次 Product Hunt 日榜第一。每条结论都对应公开来源，缺的数据如实说明，不靠猜。</p><a class="ac-gingiris" href="https://gingiris.com/" rel="noopener" target="_blank">Gingiris 出品 ↗</a></div><div class="ac-cols"><div><h2>产品</h2><ul><li><a href="/zh/workspace.html">竞品研究报告</a></li><li><a href="/zh/growth-audit.html">产品增长诊断</a></li><li><a href="/zh/open-source-growth-attribution.html">开源项目诊断</a></li><li><a href="/autopilot.html">增长自动巡检</a></li><li><a href="/timeline.html">官网演进时间线</a></li><li><a href="/scorecard.html">增长记分卡</a></li><li><a href="/docs/mcp.html">MCP 与 API</a></li><li><a href="/zh/pricing.html">定价</a></li></ul></div><div><h2>报告与研究</h2><ul><li><a href="/zh/reports/">全部样例报告</a></li><li><a href="/reports/cursor.html">Cursor 拆解</a></li><li><a href="/reports/linear.html">Linear 拆解</a></li><li><a href="/reports/vercel.html">Vercel 拆解</a></li><li><a href="/research/">研究</a></li><li><a href="/research/competitive-intelligence-market-2026.html">2026 竞品情报市场地图</a></li></ul></div><div><h2>对比</h2><ul><li><a href="/compare/similarweb.html">Analook 对比 SimilarWeb</a></li><li><a href="/compare/semrush.html">Analook 对比 Semrush</a></li><li><a href="/compare/ahrefs.html">Analook 对比 Ahrefs</a></li><li><a href="/compare/crayon.html">Analook 对比 Crayon</a></li><li><a href="/compare/klue.html">Analook 对比 Klue</a></li><li><a href="/compare/visualping.html">Analook 对比 Visualping</a></li><li><a href="/compare/owler.html">Analook 对比 Owler</a></li><li><a href="/comparison.html">全部对比</a></li></ul></div><div><h2>替代方案</h2><ul><li><a href="/alternatives/similarweb.html">SimilarWeb 替代方案</a></li><li><a href="/alternatives/semrush.html">Semrush 替代方案</a></li><li><a href="/alternatives/ahrefs.html">Ahrefs 替代方案</a></li><li><a href="/alternatives/klue.html">Klue 替代方案</a></li><li><a href="/alternatives/crayon.html">Crayon 替代方案</a></li><li><a href="/alternatives/moz.html">Moz 替代方案</a></li><li><a href="/alternatives/spyfu.html">SpyFu 替代方案</a></li><li><a href="/alternatives/">全部替代方案</a></li></ul></div><div><h2>资源</h2><ul><li><a href="/blog/">博客</a></li><li><a href="/blog/competitive-analysis-guide-2026.html">竞品分析指南</a></li><li><a href="/blog/competitive-analysis-template-2026.html">竞品分析模板</a></li><li><a href="/blog/how-to-find-competitor-traffic-sources.html">查竞品流量来源</a></li><li><a href="/blog/product-hunt-launch-strategy.html">Product Hunt 发布策略</a></li><li><a href="https://gingiris.tools/" rel="noopener" target="_blank">Gingiris 增长手册</a></li><li><a href="/llms.txt">llms.txt</a></li></ul></div><div><h2>公司</h2><ul><li><a href="https://gingiris.com/" rel="noopener" target="_blank">Gingiris</a></li><li><a href="/zh/contact.html">联系我们</a></li><li><a href="/terms.html">服务条款</a></li><li><a href="/privacy.html">隐私政策</a></li></ul></div></div><div class="ac-legal"><span>© 2026 Gingiris. 保留所有权利。</span><span>analook.com</span></div></div></footer><!-- /ac:footer -->
 </body>
 </html>

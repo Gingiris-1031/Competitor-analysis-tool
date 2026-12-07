@@ -64,6 +64,12 @@ def pricing_version() -> str:
     return "v2" if os.environ.get("ANALOOK_CREDIT_PRICING", "").strip().lower() == "v2" else "legacy"
 
 
+def report_v2_mode() -> str:
+    """off (default) | internal (allow-listed accounts) | on (everyone)."""
+    mode = os.environ.get("ANALOOK_REPORT_V2", "").strip().lower()
+    return mode if mode in ("internal", "on") else "off"
+
+
 def known_task(task: str) -> bool:
     return task in _TASKS
 
@@ -94,7 +100,7 @@ def estimate(task: str, *, competitors: int = 0, pages: int = 1) -> dict:
         "task": task,
         "credits": credits,
         "list_price_usd": round(credits * CREDIT_USD, 2),
-        "available": bool(spec["available"]),
+        "available": bool(spec["available"]) or (task == "run_growth_plan" and report_v2_mode() == "on"),
         "requires": list(spec["requires"]),
         "pricing_version": pricing_version(),
         "refund_policy": REFUND_POLICY,

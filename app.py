@@ -50,6 +50,7 @@ from modules.clink_payment import (
     mark_event_seen as clink_mark_seen,
     CLINK_PRODUCTS,
     PLAN_CREDITS as CLINK_PLAN_CREDITS,
+    plan_available as clink_plan_available,
 )
 
 # Active payment provider: 'clink' (default) or 'polar' (legacy fallback)
@@ -78,6 +79,11 @@ async def _analook_lifespan(app_):
         )
         yield
     finally:
+        try:
+            from modules.report_v2 import service as _report_v2
+            await _report_v2.refund_unfinished()
+        except Exception:
+            pass
         # Flush buffered PostHog events on shutdown. Best-effort — a failed
         # flush must never take down the app.
         from modules import posthog_track
@@ -482,7 +488,7 @@ async def create_checkout_session(request: Request):
     plan = body.get("plan", "")
     # Validate against active provider's product list
     active_products = CLINK_PRODUCTS if _PAYMENT_PROVIDER == "clink" else POLAR_PRODUCTS
-    if plan not in active_products and plan not in CLINK_PLAN_CREDITS:
+    if (plan not in active_products and plan not in CLINK_PLAN_CREDITS) or not clink_plan_available(plan):
         return JSONResponse({"error": f"Invalid plan: {plan}"}, status_code=400)
 
     # Get user info if authenticated
@@ -1364,6 +1370,94 @@ async def _restore_growth_audit(job_id: str) -> dict | None:
     except Exception as exc:
         log.error("Failed to restore growth audit %s: %s", job_id, exc)
         return None
+
+
+def _persist_report_v2(job_id: str, job: dict):
+    """Keep v2 growth plans private to their owner on disk and in the reports table."""
+    from modules.report_v2 import service as report_v2
+
+    view = report_v2.public_view(job_id, job)
+    record = {"job_id": job_id, "user_id": job["user_id"], "report_v2": view}
+    try:
+        os.makedirs(os.path.join(REPORTS_DIR, "v2"), exist_ok=True)
+        with open(os.path.join(REPORTS_DIR, "v2", f"{job_id}.json"), "w", encoding="utf-8") as f:
+            _json.dump(record, f, ensure_ascii=False, default=str)
+    except Exception:
+        pass
+    if job["status"] in ("completed", "below_bar"):
+        asyncio.create_task(save_report_to_db(
+            job_id=job_id, user_id=job["user_id"], url=view["product"]["url"],
+            product_name=view["product"]["name"], report={"report_v2": view},
+            markdown=view.get("markdown") or "", is_public=False,
+        ))
+
+
+def _load_report_v2(job_id: str) -> dict | None:
+    from modules.report_v2 import service as report_v2
+
+    job = report_v2.jobs.get(job_id)
+    if job:
+        return {"user_id": job["user_id"], "view": report_v2.public_view(job_id, job)}
+    path = os.path.join(REPORTS_DIR, "v2", f"{job_id}.json")
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = _json.load(f)
+        return {"user_id": data.get("user_id"), "view": data.get("report_v2")}
+    except Exception:
+        pass
+    try:
+        from modules.insforge_client import get_report_record_sync
+        record = get_report_record_sync(job_id) or {}
+        view = (record.get("report") or {}).get("report_v2")
+        if view:
+            return {"user_id": record.get("user_id"), "view": view}
+    except Exception:
+        pass
+    return None
+
+
+@app.post("/api/v2/growth-plan")
+async def start_growth_plan(request: Request):
+    """Start a v2 growth plan (own product vs 1-3 competitors). Charges run_growth_plan credits;
+    refunds them if the job fails or the report misses the 75-point, zero-redline bar."""
+    from modules import credit_service
+    from modules.credit_catalog import task_credits
+    from modules.report_v2 import service as report_v2
+
+    user = await _extract_user(request)
+    if not user:
+        return JSONResponse({"error": "请先登录", "code": "AUTH_REQUIRED"}, status_code=401)
+    if not report_v2.enabled_for(user):
+        return JSONResponse({"error": "新版报告尚未开放", "code": "NOT_ENABLED"}, status_code=404)
+    try:
+        body = await request.json()
+    except Exception:
+        return JSONResponse({"error": "Invalid JSON body"}, status_code=400)
+    spec, err = report_v2.validate(body if isinstance(body, dict) else {})
+    if err:
+        return JSONResponse({"error": err, "code": "INVALID_ARGUMENT"}, status_code=400)
+    required = task_credits(report_v2.TASK)
+    charged = await credit_service.charge(user, required, reason=f"{report_v2.TASK}_debit", surface="web")
+    if not charged["ok"]:
+        if charged["error"] in ("SERVICE_DEGRADED", "CHARGE_FAILED"):
+            return JSONResponse({"error": "积分服务暂时不可用，请稍后重试", "code": charged["error"]}, status_code=503)
+        return JSONResponse({
+            "error": f"积分不足（完整增长方案需要 {required} 积分）", "code": "CREDITS_EXHAUSTED",
+            "required_credits": required, "upgrade_url": "https://www.analook.com/pricing.html",
+        }, status_code=402)
+    job_id = report_v2.start(user, spec, charged["charge"], _persist_report_v2, surface="web")
+    return {"job_id": job_id, "status": "running", "credits": required}
+
+
+@app.get("/api/v2/growth-plan/{job_id}")
+async def get_growth_plan(job_id: str, request: Request):
+    user = await _extract_user(request)
+    if not user:
+        return JSONResponse({"error": "请先登录", "code": "AUTH_REQUIRED"}, status_code=401)
+    found = _load_report_v2(job_id)
+    if not found or str(found["user_id"]) != str(user["id"]):
+        return JSONResponse({"error": "报告不存在", "code": "NOT_FOUND"}, status_code=404)
+    return found["view"]
 
 
 @app.post("/api/growth-audit")

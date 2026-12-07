@@ -233,7 +233,8 @@
     </style>
     <script src="/js/posthog.js?v=20260814"></script>
     <link rel="stylesheet" href="/assets/brand-vnext/independent-tools.css">
-<link href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-regular.css" rel="stylesheet"/><link href="/css/analook-vis.css?v=20261207" rel="stylesheet"/></head>
+<link href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-regular.css" rel="stylesheet"/><link href="/css/analook-vis.css?v=20261207" rel="stylesheet"/><link href="/css/site-chrome.css?v=20261207" rel="stylesheet"/>
+</head>
 <body class="min-h-screen">
     <!-- Toast stack (cream-branded replacement for native alert()) -->
     <div id="toast-stack" aria-live="polite" aria-atomic="true"></div>
@@ -241,24 +242,10 @@
     <div class="top-accent" style="height: 4px;"></div>
 
     <!-- Header (matches main site) -->
-    <header class="border-b border-[color:var(--warm-border)] py-4">
-        <div class="max-w-6xl mx-auto px-6 flex items-center justify-between">
-            <div class="flex items-center gap-3">
-                <a href="/" class="flex items-baseline gap-2" style="text-decoration:none">
-                    <span class="font-serif italic text-[28px] text-[color:var(--ink)] leading-none">Analook</span>
-                    <span class="text-[10px] text-[color:var(--ink-muted)] uppercase tracking-[0.2em]">增长诊断</span>
-                </a>
-            </div>
-            <div class="flex items-center gap-4">
-                <a href="/" class="text-sm text-[color:var(--ink-muted)] hover:text-[color:var(--ink)] transition-colors">竞品分析</a>
-                <a href="/growth-audit.html" class="text-sm text-orange-400 font-medium">增长诊断</a>
-                <a href="/zh/pricing.html" class="text-sm text-[color:var(--ink-muted)] hover:text-[color:var(--ink)] transition-colors">定价</a>
-                <!-- Auth button (managed by auth.js) -->
-                <button id="auth-btn"
+    <!-- ac:header --><header class="ac-header"><div class="ac-bar"><a class="ac-brand" href="/zh/" aria-label="Analook 首页">Analook</a><a class="ac-by" href="https://gingiris.com/" rel="noopener" target="_blank"><img alt="Gingiris" height="24" src="/assets/brand-vnext/gingiris-logo.svg" width="76"/></a><nav class="ac-nav" aria-label="主导航"><details class="ac-menu"><summary>产品</summary><div class="ac-drop"><a href="/zh/workspace.html"><b>竞品研究报告</b><small>流量、关键词、定价与定位</small></a><a href="/zh/growth-audit.html"><b>产品增长诊断</b><small>你的产品对比市场</small></a><a href="/zh/open-source-growth-attribution.html"><b>开源项目诊断</b><small>星标、社区与发布计划</small></a><a href="/autopilot.html"><b>增长自动巡检</b><small>每周竞品监控</small></a><a href="/docs/mcp.html"><b>MCP 与 API</b><small>在 Claude、Cursor 里调用</small></a></div></details><a href="/zh/reports/">样例报告</a><a href="/comparison.html">对比</a><a href="/docs/mcp.html">MCP 与 API</a><a href="/blog/">博客</a><a href="/zh/pricing.html">定价</a></nav><div class="ac-actions"><a class="ac-lang" href="/growth-audit.html" hreflang="en">EN</a><button id="auth-btn"
                     class="text-sm bg-[color:var(--ink)] hover:bg-white text-[color:var(--cream-bg)] px-4 py-1.5 rounded-full font-medium transition-colors">
                     登录
-                </button>
-                <div id="auth-user-area" class="hidden flex items-center gap-2 relative">
+                </button><div id="auth-user-area" class="hidden flex items-center gap-2 relative">
                     <span id="credits-display"
                         class="hidden text-xs bg-[color:var(--cream-card)] text-[color:var(--ink)] border border-[color:var(--warm-border)] px-2.5 py-1 rounded-full font-medium cursor-default">⚡ — 积分</span>
                     <button id="auth-avatar"
@@ -270,10 +257,7 @@
                         <button id="auth-logout-btn"
                             class="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-[color:var(--cream-elev)] transition-colors">退出登录</button>
                     </div>
-                </div>
-            </div>
-        </div>
-    </header>
+                </div></div></div></header><!-- /ac:header -->
 
     <main class="max-w-5xl mx-auto px-6 py-8">
 
@@ -458,18 +442,7 @@
     </main>
 
     <!-- Footer (matches main site) -->
-    <footer class="border-t border-[color:var(--warm-border)] py-8 mt-8">
-        <div class="max-w-6xl mx-auto px-6 flex items-center justify-between text-xs text-[color:var(--ink-faint)]">
-            <span>© 2026 Gingiris.</span>
-            <div class="flex gap-4">
-                <a href="/" class="hover:text-[color:var(--ink)]">Analook</a>
-                <a href="https://gingiris.tools" class="hover:text-[color:var(--ink)]">Gingiris Tools</a>
-                <a href="https://gingiris.tools/skills/" class="hover:text-[color:var(--ink)]">AI Skill 库</a>
-                <a href="https://gingiris.com" class="hover:text-[color:var(--ink)]">1:1 咨询</a>
-            </div>
-            <span class="font-mono">analook.com</span>
-        </div>
-    </footer>
+
 
     <!-- Auth JS (shared with main site — handles login modal, session, credits) -->
     <script src="/js/auth.js?v=20260708"></script>
@@ -1165,5 +1138,6 @@
         document.getElementById('url-input').value = params.get('url').replace(/^https?:\/\//, '');
     }
     </script>
+<!-- ac:footer --><footer class="ac-footer"><div class="ac-wrap"><div class="ac-about"><a class="ac-brand" href="/zh/">Analook</a><p>Analook 是 Gingiris 出品的竞品研究与增长诊断工具。Gingiris 团队操盘过 30+ 次 Product Hunt 日榜第一。每条结论都对应公开来源，缺的数据如实说明，不靠猜。</p><a class="ac-gingiris" href="https://gingiris.com/" rel="noopener" target="_blank">Gingiris 出品 ↗</a></div><div class="ac-cols"><div><h2>产品</h2><ul><li><a href="/zh/workspace.html">竞品研究报告</a></li><li><a href="/zh/growth-audit.html">产品增长诊断</a></li><li><a href="/zh/open-source-growth-attribution.html">开源项目诊断</a></li><li><a href="/autopilot.html">增长自动巡检</a></li><li><a href="/timeline.html">官网演进时间线</a></li><li><a href="/scorecard.html">增长记分卡</a></li><li><a href="/docs/mcp.html">MCP 与 API</a></li><li><a href="/zh/pricing.html">定价</a></li></ul></div><div><h2>报告与研究</h2><ul><li><a href="/zh/reports/">全部样例报告</a></li><li><a href="/reports/cursor.html">Cursor 拆解</a></li><li><a href="/reports/linear.html">Linear 拆解</a></li><li><a href="/reports/vercel.html">Vercel 拆解</a></li><li><a href="/research/">研究</a></li><li><a href="/research/competitive-intelligence-market-2026.html">2026 竞品情报市场地图</a></li></ul></div><div><h2>对比</h2><ul><li><a href="/compare/similarweb.html">Analook 对比 SimilarWeb</a></li><li><a href="/compare/semrush.html">Analook 对比 Semrush</a></li><li><a href="/compare/ahrefs.html">Analook 对比 Ahrefs</a></li><li><a href="/compare/crayon.html">Analook 对比 Crayon</a></li><li><a href="/compare/klue.html">Analook 对比 Klue</a></li><li><a href="/compare/visualping.html">Analook 对比 Visualping</a></li><li><a href="/compare/owler.html">Analook 对比 Owler</a></li><li><a href="/comparison.html">全部对比</a></li></ul></div><div><h2>替代方案</h2><ul><li><a href="/alternatives/similarweb.html">SimilarWeb 替代方案</a></li><li><a href="/alternatives/semrush.html">Semrush 替代方案</a></li><li><a href="/alternatives/ahrefs.html">Ahrefs 替代方案</a></li><li><a href="/alternatives/klue.html">Klue 替代方案</a></li><li><a href="/alternatives/crayon.html">Crayon 替代方案</a></li><li><a href="/alternatives/moz.html">Moz 替代方案</a></li><li><a href="/alternatives/spyfu.html">SpyFu 替代方案</a></li><li><a href="/alternatives/">全部替代方案</a></li></ul></div><div><h2>资源</h2><ul><li><a href="/blog/">博客</a></li><li><a href="/blog/competitive-analysis-guide-2026.html">竞品分析指南</a></li><li><a href="/blog/competitive-analysis-template-2026.html">竞品分析模板</a></li><li><a href="/blog/how-to-find-competitor-traffic-sources.html">查竞品流量来源</a></li><li><a href="/blog/product-hunt-launch-strategy.html">Product Hunt 发布策略</a></li><li><a href="https://gingiris.tools/" rel="noopener" target="_blank">Gingiris 增长手册</a></li><li><a href="/llms.txt">llms.txt</a></li></ul></div><div><h2>公司</h2><ul><li><a href="https://gingiris.com/" rel="noopener" target="_blank">Gingiris</a></li><li><a href="/zh/contact.html">联系我们</a></li><li><a href="/terms.html">服务条款</a></li><li><a href="/privacy.html">隐私政策</a></li></ul></div></div><div class="ac-legal"><span>© 2026 Gingiris. 保留所有权利。</span><span>analook.com</span></div></div></footer><!-- /ac:footer -->
 </body>
 </html>

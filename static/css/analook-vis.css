@@ -5,7 +5,7 @@
   --vis-green:#c0d696;--vis-green-soft:#e9efdc;--vis-blue:#b0d5df;--vis-blue-soft:#e3eff2;--vis-forest:#355446;
   --vis-muted:#525950;--vis-faint:#7b8079;--vis-line:rgba(0,0,0,.16);--vis-line-strong:rgba(0,0,0,.42);
   --vis-display:"Josefin Slab","LXGW WenKai","PingFang SC","Microsoft YaHei",serif;
-  --vis-body:Arial,"PingFang SC","Microsoft YaHei","Noto Sans SC","Noto Sans CJK SC",sans-serif;
+  --vis-serif:"Josefin Slab","LXGW WenKai","Kaiti SC","STKaiti","KaiTi",serif;--vis-body:Arial,"PingFang SC","Microsoft YaHei","Noto Sans SC","Noto Sans CJK SC",sans-serif;
   --vis-r-lg:20px;--vis-r-md:14px;--vis-r-sm:12px;
   --bg:#fff!important;--background:#fff!important;--cream-bg:#fff!important;
   --card:#fff!important;--cream-card:#fff!important;--elev:var(--vis-paper)!important;--cream-elev:var(--vis-paper)!important;
@@ -60,7 +60,7 @@ input,textarea,select{border-color:var(--vis-line-strong)}
 .text-white,.text-gray-100{color:#000!important}
 .text-gray-200,.text-gray-300,.text-gray-400,.text-gray-500,.text-gray-600,.text-slate-400,.text-slate-500{color:var(--vis-muted)!important}
 .text-orange-400,.text-orange-300,.text-orange-500,.text-blue-400,.text-blue-500,.text-emerald-400,.text-green-400{color:var(--vis-forest)!important}
-.border-blue-500,.border-orange-500,.border-emerald-500{border-color:var(--vis-forest)!important}
+.border-blue-400,.border-blue-500,.border-orange-500,.border-emerald-500{border-color:var(--vis-forest)!important}
 .bg-blue-600,.bg-blue-500,.bg-orange-500,.bg-orange-600,.bg-emerald-600,.bg-emerald-700,.bg-green-600{background-color:#000!important;color:#fff!important}
 .hover\:bg-blue-500:hover,.hover\:bg-blue-600:hover,.hover\:bg-orange-400:hover,.hover\:bg-emerald-500:hover{background-color:var(--vis-forest)!important}
 .hover\:bg-gray-700:hover,.hover\:bg-gray-800:hover{background-color:var(--vis-paper)!important}
@@ -104,3 +104,83 @@ code.inline{background:var(--vis-blue-soft)!important;color:#000!important}
 .prose a.btn-primary,.prose .btn-primary,.prose a.button.dark{color:#fff!important}
 section[id],h2[id]{scroll-margin-top:150px!important}
 code[class*="bg-[#0"],code[class*="bg-[#1"]{background:#1f1f23!important}
+
+/* Pricing v2: gingiris.com section rhythm — full-bleed green/black/blue bands, numbered white cards, thin Josefin numerals. */
+.pv2{padding:0!important;max-width:none!important}
+.pv2-band{padding:72px 0;background:#fff}
+.pv2-green{background:var(--vis-green)!important}
+.pv2-black{background:#000!important;color:#fff!important}
+.pv2-blue{background:var(--vis-blue)!important}
+.pv2-wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+.pv2-narrow{max-width:760px}
+.pv2-eyebrow{font-size:12px;letter-spacing:.04em;margin:0 0 10px;color:inherit;opacity:.8}
+.pv2-h1{font-size:clamp(36px,5vw,56px)!important;line-height:1.1;margin:0 0 14px;font-weight:400!important}
+.pv2-h2{font-size:clamp(28px,3.4vw,40px)!important;line-height:1.15;margin:0 0 10px;font-weight:400!important}
+.pv2-on-dark{color:#fff!important}
+.pv2-sub{max-width:640px;margin:0 0 28px;font-size:15px;line-height:1.7;color:inherit}
+.pv2-black .pv2-sub,.pv2-black .pv2-eyebrow{color:#cfd3cc}
+.pv2-stats{display:grid;grid-template-columns:repeat(3,1fr);background:#fff;border:1px solid #000;border-radius:var(--vis-r-lg);margin:0 0 28px;overflow:hidden}
+.pv2-stats>div{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center;padding:14px 20px;border-left:1px solid #000}
+.pv2-stats>div:first-child{border-left:0}
+.pv2-stats .pv2-big{grid-row:span 2;font-size:40px}
+.pv2-stats b{font-family:var(--vis-display);font-weight:500;font-size:16px}
+.pv2-stats small{color:var(--vis-faint);font-size:12px}
+.pv2-big{font-family:"Josefin Slab",Georgia,serif;font-weight:300;line-height:1;letter-spacing:-.02em}
+.pv2-accent{color:var(--vis-green)}
+.pv2-grid3,.pv2-grid4{display:grid;gap:14px}
+.pv2-grid3{grid-template-columns:repeat(3,1fr)}
+.pv2-grid4{grid-template-columns:repeat(4,1fr)}
+.pv2-card{background:#fff;border:1px solid var(--vis-line-strong);border-radius:var(--vis-r-lg);padding:18px 22px 22px;display:flex;flex-direction:column;color:#000}
+.pv2-featured{border:1.5px solid #000}
+.pv2-card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;min-height:26px}
+.pv2-idx{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border:1px solid var(--vis-line-strong);border-radius:999px;font:400 11px "Josefin Slab",Georgia,serif;color:var(--vis-faint)}
+.pv2-tag{background:var(--vis-green);color:#000;border-radius:999px;padding:3px 10px;font-size:12px}
+.pv2-tag-blue{background:var(--vis-blue)}
+.pv2-name{font-size:24px!important;font-weight:400!important;margin:0}
+.pv2-tagline{font-size:13px;color:var(--vis-muted);margin:4px 0 16px}
+.pv2-list{list-style:none;margin:0 0 20px;padding:0;flex:1;font-size:13px;line-height:1.6;color:var(--vis-muted)}
+.pv2-list li{padding:7px 0;border-top:1px dashed var(--vis-line)}
+.pv2-list li:first-child{border-top:0}
+.pv2-price{display:flex;align-items:baseline;gap:4px}
+.pv2-amount{font:300 44px/1 "Josefin Slab",Georgia,serif;letter-spacing:-.02em}
+.pv2-unit{font-size:13px;color:var(--vis-faint)}
+.pv2-note{font-size:12px;color:var(--vis-faint);margin:6px 0 16px}
+.pv2-btn{display:block;width:100%;text-align:center;padding:10px 18px;border:1px solid #000;border-radius:999px;background:#fff;color:#000;font-size:14px;cursor:pointer;text-decoration:none}
+.pv2-btn:hover{background:var(--vis-green)}
+.pv2-btn-dark{background:#000;color:#fff}
+.pv2-btn-dark:hover{background:var(--vis-forest);border-color:var(--vis-forest);color:#fff}
+.pv2-btn:disabled{opacity:.6;cursor:wait}
+.pv2-tasks{display:grid;grid-template-columns:repeat(5,1fr);margin-top:12px}
+.pv2-task{display:flex;flex-direction:column;gap:6px;padding:4px 18px 8px;border-left:1px solid #3b3f3a}
+.pv2-task .pv2-big{font-size:56px;margin-bottom:8px}
+.pv2-task b{font-family:var(--vis-display);font-weight:500;font-size:16px;color:#fff}
+.pv2-task small{font-size:12px;color:#a9ada6;line-height:1.5}
+.pv2-task em{font-style:normal;font-size:12px;color:var(--vis-blue)}
+.pv2-pack .pv2-amount{font-size:52px}
+.pv2-faq{border-top:1px solid var(--vis-line);padding:16px 0}
+.pv2-faq:last-child{border-bottom:1px solid var(--vis-line)}
+.pv2-faq summary{cursor:pointer;font-family:var(--vis-display);font-size:18px;list-style:none}
+.pv2-faq summary::after{content:"+";float:right;font-family:"Josefin Slab",serif}
+.pv2-faq[open] summary::after{content:"−"}
+.pv2-faq p{margin:10px 0 0;font-size:14px;line-height:1.7;color:var(--vis-muted)}
+@media (max-width:860px){
+  .pv2-grid3,.pv2-grid4{grid-template-columns:1fr 1fr}
+  .pv2-grid3>.pv2-card:last-child{grid-column:span 2}
+  .pv2-tasks{grid-template-columns:1fr 1fr;row-gap:28px}
+  .pv2-stats{grid-template-columns:1fr}
+  .pv2-stats>div{border-left:0;border-top:1px solid #000}
+  .pv2-stats>div:first-child{border-top:0}
+}
+@media (max-width:560px){
+  .pv2-band{padding:52px 0}
+  .pv2-grid3,.pv2-grid4{grid-template-columns:1fr}
+  .pv2-grid3>.pv2-card:last-child{grid-column:auto}
+}
+
+/* Gingiris body type on marketing pages: Josefin Slab for Latin, LXGW WenKai for Chinese */
+body.vis-serif{font-family:var(--vis-serif)!important;-webkit-font-smoothing:antialiased}
+body.vis-serif input,body.vis-serif textarea,body.vis-serif button,body.vis-serif select{font-family:inherit}
+.pv2-eyebrow{font-size:14px!important;line-height:23px;letter-spacing:.05em!important;opacity:1!important;color:rgba(0,0,0,.68)!important}
+.pv2-black .pv2-eyebrow{color:rgba(255,255,255,.62)!important}
+body.vis-serif{--vis-muted:#3f4a43;--vis-faint:#66706a}
+body.vis-serif .pv2-list,body.vis-serif .pv2-tagline,body.vis-serif .pv2-faq p{color:#3f4a43}

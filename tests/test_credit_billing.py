@@ -310,3 +310,23 @@ class GrowthAuditFailureTest(unittest.IsolatedAsyncioTestCase):
             job = await app_module._restore_growth_audit("ga-3")
         self.assertEqual("failed", job["status"])
         run.assert_not_called()
+
+
+class PlanCreditsByPricingVersion(unittest.TestCase):
+    def test_legacy_grants_and_topups_unavailable(self):
+        from modules import clink_payment as cp
+        with patch.dict(os.environ, {"ANALOOK_CREDIT_PRICING": ""}):
+            self.assertEqual(cp.plan_credits("pro"), 30)
+            self.assertEqual(cp.plan_credits("topup_10"), 0)
+            self.assertFalse(cp.plan_available("topup_10"))
+            self.assertEqual(cp.plan_amount_usd("pro"), 19)
+
+    def test_v2_grants_match_catalog(self):
+        from modules import clink_payment as cp
+        with patch.dict(os.environ, {"ANALOOK_CREDIT_PRICING": "v2"}):
+            self.assertEqual(cp.plan_credits("pro"), 350)
+            self.assertEqual(cp.plan_credits("team"), 1200)
+            self.assertEqual(cp.plan_credits("topup_100"), 1150)
+            self.assertTrue(cp.plan_available("topup_300"))
+            self.assertEqual(cp.plan_amount_usd("team"), 99)
+            self.assertEqual(cp.plan_amount_usd("topup_30"), 30)

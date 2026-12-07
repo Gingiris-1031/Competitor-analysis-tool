@@ -1,0 +1,453 @@
+import asyncio
+import os
+import unittest
+from unittest import mock
+
+from modules.report_v2 import aisa, redlines as R
+from modules.report_v2.engine import render_card
+from modules.report_v2.evidence import Registry, blocked_reason
+
+CARD = {
+    "verdict": "Creem 靠按笔抽成赢下独立开发者", "verdict_confidence": "中", "verdict_evidence": ["E1"],
+    "pivots": {"text": "未见明确转折", "confidence": "低", "evidence": []},
+    "best_channel": {"text": "自然搜索", "confidence": "中", "evidence": ["E1"]},
+    "borrow": [{"text": f"借鉴{i}", "confidence": "中", "evidence": []} for i in range(3)],
+    "avoid": [{"text": f"坑{i}", "confidence": "中", "evidence": []} for i in range(3)],
+    "actions": [{"action": f"动作{i}", "why": "因为", "budget": "$300", "owner": "增长", "metric": "注册 30",
+                 "stop_rule": "两周无注册停", "confidence": "中", "evidence": [], "chapter": "B3"} for i in range(3)],
+}
+
+
+class AisaClientTests(unittest.TestCase):
+    def test_semrush_csv_uses_semicolons(self):
+        rows = aisa._parse_csv("Keyword;Position;Search Volume\nlovable;1;135000\n\n")
+        self.assertEqual(rows, [{"Keyword": "lovable", "Position": "1", "Search Volume": "135000"}])
+
+    def test_missing_key_never_calls_provider(self):
+        with mock.patch.dict(os.environ, {"AISA_API_KEY": ""}):
+            data, err = asyncio.run(aisa.AisaClient().get("/semrush/domain-overview", {}))
+        self.assertIsNone(data)
+        self.assertEqual(err, "aisa_key_missing")
+
+    def test_budget_is_reserved_before_dispatch(self):
+        client = aisa.AisaClient(budget_usd=0.25)
+        with mock.patch.dict(os.environ, {"AISA_API_KEY": "k"}):
+            data, err = asyncio.run(client.get("/similarweb/website-traffic-snapshot", {}))
+        self.assertEqual(err, "report_data_budget_reached")
+        self.assertEqual(client.spent, 0)
+        self.assertEqual(client.calls, [])
+
+
+class EvidenceTests(unittest.TestCase):
+    def test_challenge_and_error_pages_are_rejected(self):
+        self.assertTrue(blocked_reason("Just a moment...", "Checking your browser"))
+        self.assertTrue(blocked_reason("We hit a snag"))
+        self.assertIsNone(blocked_reason("Creem — payments for AI startups"))
+
+    def test_registry_ids_and_gaps(self):
+        reg = Registry("2026-12-07")
+        first = reg.add("Creem", "seo", "自然关键词 1,200", url="https://x", source="Semrush")
+        reg.gap("Creem", "channels", "未采集全渠道占比")
+        self.assertEqual(first, "E1")
+        self.assertEqual(reg.ids(), {"E1"})
+        text = reg.render(("seo", "channels"))
+        self.assertIn("E1", text)
+        self.assertIn("不代表不存在", text)
+
+
+class RedlineTests(unittest.TestCase):
+    def check(self, chapters, card=CARD, ids=frozenset({"E1"})):
+        return {i["type"] for i in R.check(chapters, card, set(ids), "zh", "2026-12-07")}
+
+    def test_clean_chapter_passes(self):
+        text = "## A4\nCreem 自然流量约 1.2 万（置信度：中｜E1）。\n判断依据为搜索信号（置信度：中）。\n**所以我们该：** 做 SEO。"
+        self.assertEqual(self.check({"A4": text}), set())
+
+    def test_unsourced_number_unknown_id_and_blocked_text(self):
+        text = "Waffo 月访问 5 万。\nCreem 很强（置信度：高｜E9）。\nOne more step 页面（置信度：低）。\n**所以我们该：** 做。"
+        found = self.check({"A4": text})
+        self.assertTrue({"unsourced_number", "unknown_citation", "blocked_page_text"} <= found)
+
+    def test_b_chapters_allow_budget_assumptions(self):
+        text = "| Reddit | 预算 $200 | 目标 20 个注册 |\n**所以我们该：** 投放。"
+        self.assertEqual(self.check({"B3": text}), set())
+
+    def test_future_dates_and_english_leak(self):
+        leak = "This is a long English paragraph that was never translated into Chinese for the reader at all."
+        found = self.check({"A1": f"分析日期：2026-06（置信度：中）。\n{leak}\n置信度：中\n**所以我们该：** 改。"})
+        self.assertTrue({"future_date", "english_leak"} <= found)
+
+    def test_incomplete_card_is_a_redline(self):
+        card = dict(CARD, actions=CARD["actions"][:2])
+        issues = R.check({}, card, set(), "zh", "2026-12-07")
+        self.assertTrue(any(i["type"] == "card_incomplete" for i in R.redlines(issues)))
+
+    def test_render_card_has_action_table(self):
+        md = render_card(CARD)
+        self.assertIn("| 动作 | 为什么 | 预算 | 负责人 | 指标 | 停止条件 |", md)
+        self.assertEqual(md.count("| 动作"), 4)
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+class TransactionFeePricingTests(unittest.TestCase):
+    def test_fee_page_with_calculator_months_is_not_a_subscription(self):
+        from bs4 import BeautifulSoup
+        from modules.pricing import _extract_pricing
+        html = ("<h1>One plan. No hidden fees.</h1><p>per transaction</p><p>3.9%+$0.5</p>"
+                "<p>No setup fees, no monthly charges, no surprises.</p>"
+                "<div>Example: Pancake Monthly · 1 month $30</div><div>Your net revenue $9,510.00 /month</div>"
+                "<p>Stripe 5.6% + $0.30 / transaction</p><p>3.9% + $0.50 per transaction</p>")
+        soup = BeautifulSoup(html, "html.parser")
+        result = _extract_pricing(soup, soup.get_text("\n", strip=True), "https://example.com/pricing", "Waffo")
+        self.assertEqual(result["model"], "transaction-fee")
+        self.assertEqual(result["transaction_fee"]["percent"], 3.9)
+        self.assertEqual(result["transaction_fee"]["fixed_usd"], 0.5)
+
+
+class GroundingTests(unittest.TestCase):
+    def test_table_numbers_found_in_evidence_and_cited_future_dates_pass(self):
+        from modules.report_v2 import redlines as R
+        text = ("## A5. SEO\n| arr meaning | 6,600 | 6 | 信息 |\n"
+                "停止收款窗口约至 2027-03-31（置信度：中｜E3）。\n**所以我们该：** 做对比页（置信度：中｜E3）")
+        issues = R.check({"A5": text}, {}, {"E3"}, "zh", "2026-12-07", evidence_text="arr meaning｜6｜6600")
+        self.assertFalse([i for i in issues if i["type"] in ("unsourced_number", "future_date")])
+
+    def test_uncited_future_date_and_over_length_are_flagged(self):
+        from modules.report_v2 import redlines as R
+        text = "## A5. SEO\n预计 2027-05 上线（置信度：低）。" + "很长" * 50 + "\n**所以我们该：** 做（置信度：低）"
+        types = {i["type"] for i in R.check({"A5": text}, {}, set(), "zh", "2026-12-07", limits={"A5": 20})}
+        self.assertIn("future_date", types)
+        self.assertIn("over_length", types)
+
+
+def test_aisa_cache_serves_repeat_domain_free(tmp_path, monkeypatch):
+    from modules.report_v2 import aisa
+
+    monkeypatch.setenv("ANALOOK_V2_CACHE_DIR", str(tmp_path))
+    monkeypatch.setenv("AISA_API_KEY", "k")
+    path, params = "/semrush/domain-overview", {"domain": "x.com", "database": "us"}
+    aisa._cache_write(aisa._cache_file(path, params), [{"Organic Keywords": "5"}])
+    client = aisa.AisaClient(budget_usd=0.0)
+    data, err = asyncio.run(client.get(path, params))
+    assert err is None and data == [{"Organic Keywords": "5"}]
+    assert client.spent == 0 and client.calls[0]["status"] == "cache"
+    assert aisa._cache_file("/twitter/user/info", {"userName": "x"}) is None
+
+
+def test_growth_plan_validation_and_gate(monkeypatch):
+    from modules.report_v2 import service
+
+    spec, err = service.validate({"own_url": "waffo.ai", "competitor_urls": "creem.io, https://waffo.ai"})
+    assert err is None and spec["brand"]["url"] == "https://waffo.ai"
+    assert [c["url"] for c in spec["competitors"]] == ["https://creem.io"]
+    assert service.validate({"own_url": "waffo.ai", "competitor_urls": []})[1]
+    assert service.validate({"own_url": "ftp://x", "competitor_urls": ["a.com"]})[1]
+    assert service.validate({"own_url": "a.com", "competitor_urls": ["b.com", "c.com", "d.com", "e.com"]})[1]
+
+    monkeypatch.delenv("ANALOOK_REPORT_V2", raising=False)
+    assert not service.enabled_for({"id": "1", "email": "a@b.c"})
+    monkeypatch.setenv("ANALOOK_REPORT_V2", "internal")
+    monkeypatch.setenv("ANALOOK_INTERNAL_EMAILS", "iris.wei@gingiris.com")
+    assert service.enabled_for({"id": "1", "email": "Iris.Wei@gingiris.com"})
+    assert not service.enabled_for({"id": "2", "email": "x@y.z"})
+    monkeypatch.setenv("ANALOOK_REPORT_V2", "on")
+    assert service.enabled_for({"id": "2", "email": ""})
+
+
+def test_growth_plan_refunds_below_bar_and_failure(monkeypatch):
+    from modules import credit_service
+    from modules.report_v2 import service
+
+    refunds = []
+
+    async def fake_refund(record, *, reason, amount=None):
+        refunds.append(reason)
+        return 250
+
+    monkeypatch.setattr(credit_service, "refund", fake_refund)
+
+    class FakeEngine:
+        outcome = "not_sellable"
+
+        def __init__(self, *a, progress=None, **k):
+            self.card = {"verdict": "v", "actions": [1, 2, 3]}
+            self.progress = progress
+
+        async def run(self):
+            self.progress("collected", 3)
+            if FakeEngine.outcome == "boom":
+                raise RuntimeError("x")
+            return {"status": FakeEngine.outcome, "score": 70, "markdown": "m", "card": self.card}
+
+    monkeypatch.setattr(service, "Engine", FakeEngine)
+    spec, _ = service.validate({"own_url": "a.com", "competitor_urls": ["b.com"]})
+    saved = {}
+
+    async def go():
+        ids = []
+        for outcome in ("not_sellable", "boom", "sellable"):
+            FakeEngine.outcome = outcome
+            ids.append(service.start({"id": "u"}, spec, {"id": "c"}, lambda j, job: saved.update({j: job["status"]})))
+            await asyncio.sleep(0.01)
+        return ids
+
+    below, failed, ok = asyncio.run(go())
+    assert saved == {below: "below_bar", failed: "failed", ok: "completed"}
+    assert refunds == ["run_growth_plan_below_bar_refund", "run_growth_plan_failed_refund"]
+    view = service.public_view(below, service.jobs[below])
+    assert view["refunded"] and view["sellable"] is False and "credit_charge" not in view
+
+
+def test_report_length_cap_is_a_redline_on_the_longest_chapter():
+    from modules.report_v2.engine import Engine
+
+    eng = Engine.__new__(Engine)
+    eng.chapters = {"A1": "字" * 7000, "A2": "字" * 6000, "B1": "字" * 3000}
+    issues = eng._length_issues()
+    assert [(i["type"], i["chapter"]) for i in issues] == [("report_over_length", "A1")]
+    assert R.redlines(issues) == issues
+
+
+def test_fit_keeps_original_when_edit_does_not_shrink():
+    from modules.report_v2.engine import Engine
+
+    class FakeLLM:
+        def __init__(self, out):
+            self.out = out
+
+        async def chat(self, *a, **k):
+            return self.out
+
+    eng = Engine.__new__(Engine)
+    eng.sem = asyncio.Semaphore(1)
+    eng.llm = FakeLLM("短")
+    assert asyncio.run(eng._fit("很长的一章" * 10, 10)) == "短"
+    eng.llm = FakeLLM("更长" * 100)
+    assert asyncio.run(eng._fit("原文", 10)) == "原文"
+
+
+def test_enforce_length_compresses_every_chapter_past_its_share():
+    from modules.report_v2.engine import Engine, A_MAX_CHARS
+
+    class HalvingLLM:
+        async def chat(self, sys, text, **k):
+            return text[: len(text) // 2]
+
+    eng = Engine.__new__(Engine)
+    eng.sem = asyncio.Semaphore(4)
+    eng.llm = HalvingLLM()
+    eng.chapters = {"A1": "字" * 4000, "A3": "字" * 4000, "A5": "字" * 4000, "A7": "字" * 900, "B1": "字" * 1000}
+    asyncio.run(eng._enforce_length())
+    assert sum(len(v) for k, v in eng.chapters.items() if k.startswith("A")) <= A_MAX_CHARS
+    assert len(eng.chapters["A7"]) == 900 and len(eng.chapters["B1"]) == 1000
+
+
+def test_english_translation_keeps_evidence_ids_and_maps_confidence():
+    from modules.report_v2 import translate as T
+
+    class FakeLLM:
+        async def chat(self, sys, text, **k):
+            if "JSON" in sys:
+                return '{"verdict": "Win on search", "verdict_confidence": "高", "actions": [{"action": "Ship a page", "confidence": "中"}]}'
+            return text.replace("Creem 有 634 个自然关键词（置信度：高｜E3）", "Creem has 634 organic keywords (Confidence: High | E3)")
+
+    md = "## A1. 产品\nCreem 有 634 个自然关键词（置信度：高｜E3）"
+    card = {"verdict": "靠搜索赢", "verdict_confidence": "高", "actions": [{"action": "做一页", "confidence": "中"}]}
+    out = asyncio.run(T.to_english(FakeLLM(), md, card))
+    assert "E3" in out["markdown"] and "Confidence: High" in out["markdown"]
+    assert out["card"]["verdict_confidence"] == "high" and out["card"]["actions"][0]["confidence"] == "medium"
+
+
+def test_english_translation_rejects_dropped_evidence():
+    from modules.report_v2 import translate as T
+    assert not T.faithful("结论（置信度：高｜E3,E7）", "Conclusion (Confidence: High | E3)")
+    assert T.faithful("结论（置信度：高｜E3,E7）", "Conclusion (Confidence: High | E3, E7)")
+
+
+def test_growth_plan_accepts_english():
+    from modules.report_v2.service import validate
+    spec, err = validate({"own_url": "https://waffo.ai", "competitor_urls": "creem.io", "lang": "en"})
+    assert err is None and spec["lang"] == "en"
+    assert validate({"own_url": "https://waffo.ai", "competitor_urls": "creem.io", "lang": "fr"})[1]
+
+
+def test_patch_applies_exact_edits_and_keeps_decision_line():
+    from modules.report_v2.engine import Engine
+
+    class FakeLLM:
+        async def chat_json(self, *a, **k):
+            return {"edits": [{"old": "月访问 50 万", "new": "月访问 50 万（E3）"}, {"old": "不存在的句子", "new": "x"},
+                              {"old": "**所以我们该：** 改首屏。", "new": ""}]}
+
+    class Reg:
+        def render(self, *a):
+            return "E3 月访问 50 万"
+
+    eng = Engine.__new__(Engine)
+    eng.sem, eng.llm, eng.reg, eng.progress = asyncio.Semaphore(1), FakeLLM(), Reg(), lambda *a: None
+    eng.chapters = {"A4": "对手月访问 50 万。\n**所以我们该：** 改首屏。"}
+    asyncio.run(eng._patch("A4", ["[unsourced_number] 对手月访问 50 万。"]))
+    assert eng.chapters["A4"] == "对手月访问 50 万（E3）。\n**所以我们该：** 改首屏。"
+
+
+def test_verify_keeps_only_confirmed_judge_redlines():
+    from modules.report_v2 import scorer
+
+    class FakeLLM:
+        async def chat_json(self, *a, **k):
+            return {"confirmed": [{"n": 1, "evidence": "Creem 月访问 50 万"}, {"n": 0, "evidence": "证据表里没有的话"}]}
+
+    flagged = [{"type": "entity_mixup", "chapter": "A6", "quote": "a"}, {"type": "conclusion_contradicts_data", "chapter": "B1", "quote": "b"}]
+    assert asyncio.run(scorer.verify(FakeLLM(), flagged, {"A6": "a", "B1": "b"}, "E3 Creem 月访问 50 万")) == [flagged[1]]
+
+
+def test_english_quoted_verbatim_from_evidence_is_not_a_leak():
+    line = "| 首屏 CTA | Global Revenue, Simplified for Developers（E39） | Build with AI. Sell with Creem and ship faster today（E10） |"
+    text = f"{line}\n置信度：中，置信度：中\n**所以我们该：** 改。"
+    issues = R.check({"A3": text}, {}, {"E10", "E39"}, "zh", "2026-12-07",
+                     evidence_text="Global Revenue, Simplified for Developers. Build with AI. Sell with Creem and ship faster today")
+    assert "english_leak" not in {i["type"] for i in issues}
+
+
+def test_strip_units_drops_unsourced_table_row_and_sentence():
+    from modules.report_v2.engine import Engine
+
+    eng = Engine.__new__(Engine)
+    eng.chapters = {"A5": "| 词 | 量 |\n|---|---|\n| arr meaning | 6,600 |\n对手粉丝 12,000 人。我们落后。\n**所以我们该：** 写博客。"}
+    eng._strip_units([{"type": "unsourced_number", "chapter": "A5", "detail": "| arr meaning | 6,600 |"},
+                      {"type": "unsourced_number", "chapter": "A5", "detail": "对手粉丝 12,000 人。"}])
+    assert eng.chapters["A5"] == "| 词 | 量 |\n|---|---|\n我们落后。\n**所以我们该：** 写博客。"
+
+
+def test_conclusion_card_needs_no_decision_line():
+    from modules.report_v2.engine import render_card
+
+    card = {"verdict": "v", "verdict_confidence": "中", "pivots": {"text": "p", "confidence": "中"},
+            "best_channel": {"text": "c", "confidence": "低"}, "borrow": [{"text": "b", "confidence": "中"}] * 3,
+            "avoid": [{"text": "a", "confidence": "中"}] * 3,
+            "actions": [{"action": "x", "budget": "$0", "owner": "o", "metric": "m", "stop_rule": "s", "confidence": "中"}] * 3}
+    issues = R.check({"card": render_card(card)}, card, set(), "zh", "2026-12-07")
+    assert "missing_decision" not in {i["type"] for i in issues}
+
+
+def test_trim_to_fit_drops_ranked_units_and_keeps_structure():
+    from modules.report_v2.engine import trim_to_fit, _units
+
+    text = ("## A4. 流量\n背景铺垫很长很长。关键判断（置信度：高｜E3）。\n\n| 渠道 | 数 |\n|---|---|\n| 搜索 | 5（E3） |\n| 社媒 | 2（E4） |\n"
+            "\n**所以我们该：** 做对比页。")
+    units = _units(text)
+    bg = next(n for n, u in enumerate(units) if "背景" in u[1])
+    out = trim_to_fit(text, len(text) - 5, [bg])
+    assert "背景" not in out and "关键判断" in out and "所以我们该" in out and "| 搜索 |" in out
+    tiny = trim_to_fit(text, 10, [])
+    assert tiny.startswith("## A4. 流量") and "所以我们该：** 做对比页。" in tiny and "|---|" not in tiny
+
+
+def test_fit_always_reaches_budget_even_when_llm_will_not_cut():
+    from modules.report_v2.engine import Engine
+
+    class StubbornLLM:
+        async def chat(self, sys, text, **k):
+            return text
+
+        async def chat_json(self, *a, **k):
+            raise ValueError("bad json")
+
+    eng = Engine.__new__(Engine)
+    eng.sem, eng.llm = asyncio.Semaphore(1), StubbornLLM()
+    text = "## A1. 产品\n" + "这是一句可以删掉的话。" * 50 + "\n**所以我们该：** 改首屏。"
+    out = asyncio.run(eng._fit(text, 200))
+    assert len(out) <= 200 and out.endswith("**所以我们该：** 改首屏。")
+
+
+def test_word_count_counts_cjk_and_latin_words_not_markup():
+    assert R.word_count("| Creem 有 634 个关键词（E3） |\n|---|\nhttps://x.com/a") == len("有个关键词") + 3
+
+
+def test_list_items_trim_as_whole_lines():
+    from modules.report_v2.engine import _units
+
+    assert [u[1] for u in _units("**1. 第一句。第二句。**") if u[2]] == ["**1. 第一句。第二句。**"]
+
+
+def test_best_round_keeps_clean_high_score_over_later_failures():
+    from modules.report_v2.engine import best_round
+
+    r = lambda s, red=(): {"score": s, "redlines": list(red)}
+    assert best_round([r(70, ["x"]), r(77), r(0)]) == 1
+    assert best_round([r(70, ["x"]), r(80, ["y"])]) == 1
+    assert best_round([r(76), r(76)]) == 1
+
+
+def test_score_averages_judge_passes_and_pools_redlines():
+    from modules.report_v2 import scorer
+
+    class FakeLLM:
+        calls = 0
+
+        async def chat_json(self, *a, **k):
+            FakeLLM.calls += 1
+            v = 8 if FakeLLM.calls == 1 else 6
+            full = [{"id": rid, "score": 10} for rid in ("R3", "R5", "R6", "R9", "R10")] + [{"id": "R1", "score": 15}]
+            return {"items": [{"id": "R2", "score": v}] + full,
+                    "redlines": [{"type": "entity_mixup", "quote": str(v)}]}
+
+    out = asyncio.run(scorer.score(FakeLLM(), "md", "ev"))
+    assert out["items"][1]["score"] == 7 and len(out["redlines"]) == 2 and out["passes"] == 2
+
+
+def test_score_skips_second_pass_far_from_gate():
+    from modules.report_v2 import scorer
+
+    class FakeLLM:
+        calls = 0
+
+        async def chat_json(self, *a, **k):
+            FakeLLM.calls += 1
+            return {"items": [{"id": "R2", "score": 5}], "redlines": []}
+
+    out = asyncio.run(scorer.score(FakeLLM(), "md", "ev"))
+    assert FakeLLM.calls == 1 and out["passes"] == 1
+
+
+def test_strip_units_removes_judge_flagged_sentence_still_present_after_patch():
+    from modules.report_v2.engine import Engine
+
+    eng = Engine.__new__(Engine)
+    eng.chapters = {"A3": "Logo 墙已撤除，说明它没用（E10）。官网改了首屏（E6）。\n**所以我们该：** 改首屏。"}
+    eng._strip_units([{"type": "conclusion_contradicts_data", "chapter": "A0/A3", "quote": "Logo 墙已撤除，说明它没用（E10）。"}])
+    assert eng.chapters["A3"] == "官网改了首屏（E6）。\n**所以我们该：** 改首屏。"
+
+
+def test_cached_prefix_is_prepended_when_provider_has_no_cache(monkeypatch):
+    from modules.report_v2 import llm as L
+
+    monkeypatch.setattr(L, "_config", lambda role: ("https://openrouter.ai/api/v1", "k", "anthropic/claude-sonnet-4"))
+    seen = {}
+
+    class Resp:
+        status_code = 200
+
+        def json(self):
+            return {"choices": [{"message": {"content": "ok"}}], "usage": {}}
+
+    class Client:
+        def __init__(self, **k):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+        async def post(self, url, json, headers):
+            seen.update(json)
+            return Resp()
+
+    monkeypatch.setattr(L.httpx, "AsyncClient", Client)
+    assert asyncio.run(L.LLM().chat("SYS", "U", cached="EVID")) == "ok"
+    assert seen["messages"][0]["content"] == "EVID\n\nSYS"

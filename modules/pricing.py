@@ -137,7 +137,8 @@ async def analyze_pricing(url: str, product_name: str) -> dict:
 def _extract_pricing(soup: BeautifulSoup, plain: str, source_url: str, product_name: str) -> dict:
     """从 HTML 提取定价结构"""
     fee = _find_transaction_fee(plain)
-    if fee and not _has_recurring_price(plain):
+    no_monthly = re.search(r"no\s+(?:setup\s+fees?,?\s+(?:and\s+|no\s+)?)?monthly\s+(?:fees?|charges?|subscriptions?)", plain, re.I)
+    if fee and (not _has_recurring_price(plain) or no_monthly):
         return _transaction_fee_pricing(fee, plain, source_url)
 
     tiers = []
