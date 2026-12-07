@@ -1258,13 +1258,24 @@ async def _checkpoint_growth_audit(job_id: str, job: dict) -> None:
             "report": state,
             "markdown": "",
             "is_public": True,
-            "status": job.get("status", "running"),
+            "status": "running",
         }).execute()
     except Exception as exc:
         # The live in-memory path remains available if persistence is briefly
         # unavailable; do not reject an already-paid audit for a checkpoint IO
         # failure.
         log.error("Failed to checkpoint growth audit %s: %s", job_id, exc)
+
+
+async def _mark_growth_audit_failed(job_id: str) -> None:
+    """Flag the persisted row failed (keeping saved sections) so it never resumes."""
+    try:
+        from modules.supabase_client import get_supabase
+        sb = get_supabase()
+        if sb:
+            sb.table("reports").update({"status": "failed"}).eq("id", job_id).execute()
+    except Exception as exc:
+        log.error("Failed to mark growth audit %s failed: %s", job_id, exc)
 
 
 async def _restore_growth_audit(job_id: str) -> dict | None:
@@ -1292,6 +1303,15 @@ async def _restore_growth_audit(job_id: str) -> dict | None:
                 "progress": {k: "done" for k in ("fetch", "executive_summary", "diagnosis", "action_plan")},
                 "reports": report.get("reports") or {},
                 "site_data_summary": report.get("site_data_summary"),
+            }
+        if row.get("status") == "failed":
+            return {
+                "status": "failed",
+                "error": "Growth audit failed",
+                "product_name": row.get("product_name"),
+                "url": row.get("url"),
+                "progress": {},
+                "reports": report.get("reports") or None,
             }
         state = report.get("_growth_audit_job") or {}
         if row.get("status") != "running" or not state:
@@ -2257,7 +2277,7 @@ async def _run_growth_audit(job_id: str, url: str, product_name: str = None, lan
             _growth_audit_jobs[job_id]["status"] = "failed"
             _growth_audit_jobs[job_id]["error"] = result["error"]
             await _refund_job_charge(_growth_audit_jobs[job_id], "growth_audit_failed_refund")
-            await _checkpoint_growth_audit(job_id, _growth_audit_jobs[job_id])
+            await _mark_growth_audit_failed(job_id)
         else:
             _growth_audit_jobs[job_id]["status"] = "completed"
             _growth_audit_jobs[job_id]["product_name"] = result.get("product_name", product_name)
@@ -2298,7 +2318,7 @@ async def _run_growth_audit(job_id: str, url: str, product_name: str = None, lan
         _growth_audit_jobs[job_id]["status"] = "failed"
         _growth_audit_jobs[job_id]["error"] = str(e)[:200]
         await _refund_job_charge(_growth_audit_jobs[job_id], "growth_audit_failed_refund")
-        await _checkpoint_growth_audit(job_id, _growth_audit_jobs[job_id])
+        await _mark_growth_audit_failed(job_id)
 
 
 def _extract_pdf_text(pdf_bytes: bytes) -> str:

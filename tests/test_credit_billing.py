@@ -269,10 +269,25 @@ class GrowthAuditFailureTest(unittest.IsolatedAsyncioTestCase):
 
         app_module._growth_audit_jobs["ga-2"] = {"status": "running", "url": "https://x.com",
                                                  "credit_charge": None, "progress": {}}
-        checkpoint = AsyncMock()
+        sb = MagicMock()
         with patch.object(app_module, "run_growth_audit", AsyncMock(return_value={"error": "boom"})), \
-                patch.object(app_module, "_checkpoint_growth_audit", checkpoint):
+                patch("modules.supabase_client.get_supabase", return_value=sb):
             await app_module._run_growth_audit("ga-2", "https://x.com")
         job = app_module._growth_audit_jobs.pop("ga-2")
         self.assertEqual("failed", job["status"])
-        checkpoint.assert_awaited_once()
+        sb.table.return_value.update.assert_called_once_with({"status": "failed"})
+        sb.table.return_value.upsert.assert_not_called()
+
+    async def test_failed_row_restores_as_failed_without_resuming(self):
+        import app as app_module
+
+        sb = MagicMock()
+        sb.table.return_value.select.return_value.eq.return_value.limit.return_value.execute.return_value = \
+            SimpleNamespace(data=[{"id": "ga-3", "url": "https://x.com", "status": "failed",
+                                   "report": {"_growth_audit_job": {"credit_charge": {"charge_id": "c"}}}}])
+        run = MagicMock()
+        with patch("modules.supabase_client.get_supabase", return_value=sb), \
+                patch.object(app_module, "_run_growth_audit", run):
+            job = await app_module._restore_growth_audit("ga-3")
+        self.assertEqual("failed", job["status"])
+        run.assert_not_called()
