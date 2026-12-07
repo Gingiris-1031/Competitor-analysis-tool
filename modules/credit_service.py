@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import logging
 import uuid
+from datetime import datetime, timezone
 
 log = logging.getLogger(__name__)
 
@@ -125,16 +126,18 @@ async def charge(user: dict, amount: int, *, reason: str, surface: str = "web") 
         from modules.insforge_client import (
             consume_mcp_credit, release_mcp_key_budget, reserve_mcp_key_budget,
         )
+        period = datetime.now(timezone.utc).strftime("%Y-%m")
         if not await reserve_mcp_key_budget(key_id, amount):
             return _failed("KEY_BUDGET_EXCEEDED")
         record["key_id"] = key_id
+        record["budget_period"] = period
         if await consume_mcp_credit(key_id, amount) is not None:
             return {"ok": True, "charge": {**record, "source": "mcp_account"}}
 
     result = await _charge_profile(user_id, amount, charge_id, reason, surface)
     if not result["ok"]:
         if key_id:
-            await release_mcp_key_budget(key_id, amount)
+            await release_mcp_key_budget(key_id, amount, record["budget_period"])
         return result
     return {"ok": True, "charge": {**record, "source": result["source"]},
             "remaining": result.get("remaining")}
@@ -171,7 +174,7 @@ async def refund(record: dict | None, *, reason: str, amount: int | None = None)
     if refunded:
         if record.get("key_id"):
             from modules.insforge_client import release_mcp_key_budget
-            await release_mcp_key_budget(record["key_id"], refunded)
+            await release_mcp_key_budget(record["key_id"], refunded, record.get("budget_period"))
         await _mirror(user_id, refunded, reason,
                       f"refund:{record['charge_id']}:{record['refunded']}",
                       {"surface": record.get("surface"), "charge_id": record["charge_id"]})

@@ -1,5 +1,6 @@
 import os
 import unittest
+from datetime import datetime, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -123,7 +124,7 @@ class ChargeTests(unittest.IsolatedAsyncioTestCase):
                 patch("modules.insforge_client.release_mcp_key_budget", release):
             result = await credit_service.charge(user, 15, reason="x", surface="mcp")
         self.assertEqual("INSUFFICIENT_CREDITS", result["error"])
-        release.assert_awaited_once_with("k1", 15)
+        release.assert_awaited_once_with("k1", 15, datetime.now(timezone.utc).strftime("%Y-%m"))
 
     async def test_refund_is_idempotent(self):
         record = {"charge_id": "c1", "user_id": "u1", "amount": 60, "source": "profile",
@@ -134,6 +135,15 @@ class ChargeTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(0, await credit_service.refund(record, reason="failed"))
         self.assertEqual(1, sb.rpc.call_count)
         self.assertEqual(("refund_credit_charge", {"p_charge_id": "c1", "p_amount": 60}), sb.rpc.call_args.args)
+
+    async def test_refund_releases_budget_in_reserved_month(self):
+        record = {"charge_id": "c1", "user_id": "u1", "amount": 15, "source": "profile",
+                  "key_id": "k1", "budget_period": "2026-11", "refunded": 0, "surface": "mcp"}
+        release = AsyncMock()
+        with _sc(_rpc_returning(data=15)), \
+                patch("modules.insforge_client.release_mcp_key_budget", release):
+            await credit_service.refund(record, reason="failed")
+        release.assert_awaited_once_with("k1", 15, "2026-11")
 
     async def test_failed_refund_can_be_retried(self):
         record = {"charge_id": "c1", "user_id": "u1", "amount": 10, "source": "profile",

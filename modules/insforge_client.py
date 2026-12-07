@@ -729,15 +729,15 @@ async def reserve_mcp_key_budget(key_id: str, amount: int) -> bool:
         return False
 
 
-async def release_mcp_key_budget(key_id: str, amount: int) -> None:
+async def release_mcp_key_budget(key_id: str, amount: int, period: Optional[str] = None) -> None:
     if not enabled() or not key_id or amount < 1:
         return
+    body = {"p_key_id": key_id, "p_amount": int(amount)}
+    if period:
+        body["p_period"] = period
     try:
         async with httpx.AsyncClient(timeout=_TIMEOUT) as c:
-            await c.post(
-                _rpc_url("release_mcp_key_budget"),
-                json={"p_key_id": key_id, "p_amount": int(amount)}, headers=_headers(write=True),
-            )
+            await c.post(_rpc_url("release_mcp_key_budget"), json=body, headers=_headers(write=True))
     except Exception as e:
         log.warning("InsForge MCP budget release exception: %s", e)
 

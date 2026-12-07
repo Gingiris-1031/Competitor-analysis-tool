@@ -42,9 +42,14 @@ BEGIN
 END;
 $$;
 
+DROP FUNCTION IF EXISTS public.release_mcp_key_budget(TEXT, INTEGER);
+
+-- p_period is the UTC month the spend was reserved in; a refund never lowers
+-- a later month's usage.
 CREATE OR REPLACE FUNCTION public.release_mcp_key_budget(
     p_key_id TEXT,
-    p_amount INTEGER
+    p_amount INTEGER,
+    p_period TEXT DEFAULT NULL
 )
 RETURNS VOID
 LANGUAGE plpgsql
@@ -55,9 +60,9 @@ BEGIN
     UPDATE public.mcp_api_keys
     SET budget_used = GREATEST(budget_used - GREATEST(p_amount, 0), 0)
     WHERE id = p_key_id
-      AND budget_period = to_char(NOW() AT TIME ZONE 'UTC', 'YYYY-MM');
+      AND budget_period = COALESCE(p_period, to_char(NOW() AT TIME ZONE 'UTC', 'YYYY-MM'));
 END;
 $$;
 
 REVOKE ALL ON FUNCTION public.reserve_mcp_key_budget(TEXT, INTEGER) FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.release_mcp_key_budget(TEXT, INTEGER) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.release_mcp_key_budget(TEXT, INTEGER, TEXT) FROM PUBLIC, anon, authenticated;
