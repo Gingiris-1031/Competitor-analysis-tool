@@ -72,7 +72,7 @@
 </head>
 <body class="vis-serif">
 <div class="gp-band"><div class="gp-wrap">
-  <div class="gp-top"><a href="/"><strong>Analook</strong> · Complete Growth Plan</a><span><a href="/zh/growth-plan.html" hreflang="zh">中文</a> · <a href="/pricing.html">Pricing</a></span></div>
+  <div class="gp-top"><a href="/"><strong>Analook</strong> · Complete Growth Plan</a><span><a href="/zh/growth-plan.html" hreflang="zh" onclick="location.href=this.pathname+location.search+location.hash;return false">中文</a> · <a href="/pricing.html">Pricing</a></span></div>
   <p class="gp-eyebrow">Growth plan · research + execution</p>
   <h1>Complete Growth Plan</h1>
   <p class="gp-sub">Research 1–3 competitors and get a growth plan you can execute. Every number carries a source, date and confidence level. The verdict card comes first, then the full report.</p>
@@ -174,6 +174,7 @@
     const ul = el('ul', null, 'gp-steps');
     steps.forEach((s, i) => ul.appendChild(el('li', s[1] + (i === idx && s[0] === 'review' && d.round ? ' · round ' + d.round : ''), i < idx ? 'done' : i === idx ? 'now' : '')));
     box.appendChild(ul);
+    if (d.resuming || d.resumed) box.appendChild(el('p', 'The server was just updated, so this job restarted automatically on another server (from the beginning, at no extra cost).', 'gp-progress-foot'));
     const time_ = el('p', '', 'gp-progress-foot'); box.appendChild(time_); box.appendChild(el('p', 'You can close this page. The job keeps running, and this link shows the result when it is done.', 'gp-progress-foot'));
     const fmt = (s) => Math.floor(s/60) + ' min ' + String(s%60).padStart(2,'0') + ' s';
     const base = d.elapsed_s || 0, at = Date.now();

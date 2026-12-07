@@ -67,6 +67,8 @@ from contextlib import asynccontextmanager as _asynccontextmanager
 
 @_asynccontextmanager
 async def _analook_lifespan(app_):
+    from modules import insforge_client as _ic
+    _sweeper = asyncio.create_task(_report_v2_sweeper()) if _ic.enabled() else None
     try:
         from modules.mcp_app import mcp as _mcp
         async with _mcp.session_manager.run():
@@ -79,6 +81,8 @@ async def _analook_lifespan(app_):
         )
         yield
     finally:
+        if _sweeper:
+            _sweeper.cancel()
         try:
             from modules.report_v2 import service as _report_v2
             await _report_v2.refund_unfinished()
@@ -1398,12 +1402,15 @@ async def _snapshot_report_v2(job_id: str, job: dict):
     from modules.report_v2 import service as report_v2
 
     if job["status"] not in ("running", "failed"):
-        return
+        return None
     view = report_v2.public_view(job_id, job)
-    await insforge_client.save_report(
-        job_id, job["user_id"], view["product"]["url"], view["product"].get("name") or "",
-        {"report_v2": view, "snapshot_at": time.time()}, "", False, job["status"],
-    )
+    url, name = view["product"]["url"], view["product"].get("name") or ""
+    if job["status"] == "failed":
+        return await insforge_client.save_report(
+            job_id, job["user_id"], url, name, {"report_v2": view, "snapshot_at": time.time()}, "", False, "failed")
+    report = {"report_v2": view, "snapshot_at": time.time(), "owner": job["owner"],
+              "released": bool(job.get("released")), "resume": report_v2.resume_state(job)}
+    return await insforge_client.snapshot_report_v2(job_id, job["user_id"], url, name, report, job["owner"])
 
 
 def _report_v2_from_record(record: dict) -> dict | None:
@@ -1411,13 +1418,58 @@ def _report_v2_from_record(record: dict) -> dict | None:
     view = report.get("report_v2")
     if not view:
         return None
-    stale = time.time() - float(report.get("snapshot_at") or 0) > _REPORT_V2_STALE_S
-    if view.get("status") == "running" and report.get("snapshot_at") and stale:
-        view = {**view, "status": "failed", "stage": "done", "error": "ServerRestart", "progress": 100}
+    age = time.time() - float(report.get("snapshot_at") or 0)
+    if view.get("status") == "running" and report.get("snapshot_at") and age > _REPORT_V2_STALE_S:
+        state = report.get("resume")
+        resumable = bool(state) and int(state.get("resumes") or 0) < _report_v2_service.MAX_RESUMES
+        if resumable and age < _REPORT_V2_GIVE_UP_S:
+            # A sibling machine's sweeper will pick this job up within a minute.
+            view = {**view, "resuming": True}
+        else:
+            view = {**view, "status": "failed", "stage": "done", "error": "ServerRestart", "progress": 100}
     return {"user_id": record.get("user_id"), "view": view}
 
 
-_REPORT_V2_STALE_S = 120
+_REPORT_V2_STALE_S = 60
+_REPORT_V2_GIVE_UP_S = 900
+
+
+async def _resume_orphaned_report_v2() -> int:
+    """Restart running v2 jobs whose machine went away (deploy, crash, OOM). Returns jobs taken over."""
+    from modules import insforge_client
+    from modules.report_v2 import service as report_v2
+
+    taken, now = 0, time.time()
+    for row in await insforge_client.list_running_report_v2():
+        job_id, report = row.get("id"), row.get("report") or {}
+        state = report.get("resume") or {}
+        if not job_id or job_id in report_v2.jobs or not state.get("spec"):
+            continue
+        if not report.get("released") and now - float(report.get("snapshot_at") or 0) < _REPORT_V2_STALE_S:
+            continue
+        owner = report_v2.new_owner()
+        claimed = {**report, "owner": owner, "released": False, "snapshot_at": now}
+        if not await insforge_client.claim_report_v2(job_id, report.get("owner"), claimed):
+            continue
+        if int(state.get("resumes") or 0) >= report_v2.MAX_RESUMES:
+            await report_v2.abandon(job_id, state, owner)
+        else:
+            log.warning("report_v2 resuming orphaned job %s", job_id)
+            report_v2.resume(job_id, state, owner, _persist_report_v2)
+            taken += 1
+    return taken
+
+
+async def _report_v2_sweeper() -> None:
+    import random
+
+    await asyncio.sleep(random.uniform(5, 15))
+    while True:
+        try:
+            await _resume_orphaned_report_v2()
+        except Exception:
+            log.warning("report_v2 sweeper failed", exc_info=True)
+        await asyncio.sleep(30)
 
 from modules.report_v2 import service as _report_v2_service  # noqa: E402
 _report_v2_service.snapshot_hook = _snapshot_report_v2
