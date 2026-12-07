@@ -101,6 +101,12 @@ def render_card(card: dict) -> str:
     return "\n".join(lines)
 
 
+
+def best_round(rounds: list) -> int:
+    """Ship the highest-scoring round without redlines; a later patch or a failed judge must not undo it."""
+    clean = [n for n, r in enumerate(rounds) if not r["redlines"] and r["score"] > 0]
+    return max(clean, key=lambda n: (rounds[n]["score"], n)) if clean else len(rounds) - 1
+
 class Engine:
     def __init__(self, brand: dict, competitors: list, *, lang="zh", market_db="us", target=80, max_rounds=2,
                  data_budget_usd=4.0, concurrency=6, progress=None, on_draft=None):
@@ -297,23 +303,28 @@ class Engine:
         t_first = time.time() - t0
         if self.on_draft:
             self.on_draft(self.markdown())
-        rounds = []
+        rounds, snapshots = [], []
         for rnd in range(self.max_rounds + 1):
             await self._enforce_length()
             issues = R.check(self._checkable(), self.card, self.reg.ids(), self.lang, self.audit_date,
                              evidence_text=self.reg.render(), limits=self._limits())
             issues += self._length_issues()
-            try:
-                judged = await S.score(self.llm, self.markdown(), self.reg.render())
-            except (RuntimeError, ValueError) as exc:
-                self.progress("judge_failed", str(exc)[:200])
-                judged = {"total": 0, "items": [], "redlines": [{"type": "judge_failed", "chapter": "report", "quote": str(exc)[:200]}]}
+            judged = None
+            for _ in range(3):
+                try:
+                    judged = await S.score(self.llm, self.markdown(), self.reg.render())
+                    break
+                except (RuntimeError, ValueError) as exc:
+                    self.progress("judge_failed", str(exc)[:200])
+            if judged is None:
+                judged = {"total": 0, "items": [], "redlines": []}
             judge_red = await S.verify(self.llm, judged["redlines"], self._checkable(), self.reg.render())
             red = R.redlines(issues) + judge_red
             rounds.append({"round": rnd, "score": judged["total"], "items": judged["items"],
                            "redlines": red, "issues": issues, "judge_flagged": len(judged["redlines"]),
                            "chars": {p: sum(R.word_count(v) for k, v in self.chapters.items() if k.startswith(p)) for p in "AB"}})
             self.progress("scored", rnd, judged["total"], len(red), rounds[-1]["chars"])
+            snapshots.append((dict(self.chapters), json.loads(json.dumps(self.card))))
             if (judged["total"] >= self.target and not red) or rnd == self.max_rounds:
                 break
             fixes: dict = {}
@@ -337,7 +348,9 @@ class Engine:
                 await self._enforce_length()
                 self._strip_units(R.redlines(R.check(self._checkable(), self.card, self.reg.ids(), self.lang, self.audit_date,
                                                      evidence_text=self.reg.render(), limits=self._limits())))
-        final = rounds[-1]
+        pick = best_round(rounds)
+        self.chapters, self.card = snapshots[pick]
+        final = rounds[pick]
         sellable = final["score"] >= SELL_SCORE and not final["redlines"]
         md = self.markdown()
         a_chars = sum(R.word_count(v) for k, v in self.chapters.items() if k.startswith("A"))

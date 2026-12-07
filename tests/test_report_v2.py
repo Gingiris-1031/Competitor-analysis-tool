@@ -371,3 +371,12 @@ def test_list_items_trim_as_whole_lines():
     from modules.report_v2.engine import _units
 
     assert [u[1] for u in _units("**1. 第一句。第二句。**") if u[2]] == ["**1. 第一句。第二句。**"]
+
+
+def test_best_round_keeps_clean_high_score_over_later_failures():
+    from modules.report_v2.engine import best_round
+
+    r = lambda s, red=(): {"score": s, "redlines": list(red)}
+    assert best_round([r(70, ["x"]), r(77), r(0)]) == 1
+    assert best_round([r(70, ["x"]), r(80, ["y"])]) == 1
+    assert best_round([r(76), r(76)]) == 1
