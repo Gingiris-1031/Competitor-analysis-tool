@@ -158,6 +158,20 @@ class ChargeTests(unittest.IsolatedAsyncioTestCase):
             await credit_service.refund(record, reason="failed")
         release.assert_awaited_once_with("k1", 15, "2026-11")
 
+    async def test_legacy_mcp_charge_refunds_to_mcp_account(self):
+        record = {"charge_id": "c1", "user_id": "u1", "amount": 15, "source": "mcp_account",
+                  "key_id": "k1", "budget_period": "2026-12", "refunded": 0, "surface": "mcp"}
+        sb = _rpc_returning(data=15)
+        refund_mcp = AsyncMock(return_value=True)
+        with _sc(sb), \
+                patch("modules.insforge_client.refund_mcp_credit", refund_mcp), \
+                patch("modules.insforge_client.release_mcp_key_budget", AsyncMock()), \
+                patch("modules.credit_service._credit_back_legacy", AsyncMock()) as profile_refund:
+            self.assertEqual(15, await credit_service.refund(record, reason="failed"))
+        refund_mcp.assert_awaited_once_with("k1", 15)
+        profile_refund.assert_not_called()
+        sb.rpc.assert_not_called()
+
     async def test_failed_refund_can_be_retried(self):
         record = {"charge_id": "c1", "user_id": "u1", "amount": 10, "source": "profile",
                   "key_id": None, "refunded": 0}

@@ -64,5 +64,39 @@ BEGIN
 END;
 $$;
 
+-- Return refunded credits to the pre-unification MCP account they came from.
+CREATE OR REPLACE FUNCTION public.refund_mcp_credit(
+    p_key_id TEXT,
+    p_amount INTEGER
+)
+RETURNS INTEGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
+AS $$
+DECLARE
+    v_owner_id UUID;
+    v_balance INTEGER;
+BEGIN
+    IF p_amount IS NULL OR p_amount < 1 THEN
+        RAISE EXCEPTION 'credit amount must be positive';
+    END IF;
+
+    SELECT owner_id INTO v_owner_id FROM public.mcp_api_keys WHERE id = p_key_id;
+    IF v_owner_id IS NULL THEN
+        RETURN NULL;
+    END IF;
+
+    UPDATE public.mcp_accounts
+    SET credits_balance = credits_balance + p_amount,
+        updated_at = NOW()
+    WHERE owner_id = v_owner_id
+    RETURNING credits_balance INTO v_balance;
+
+    RETURN v_balance;
+END;
+$$;
+
 REVOKE ALL ON FUNCTION public.reserve_mcp_key_budget(TEXT, INTEGER) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.release_mcp_key_budget(TEXT, INTEGER, TEXT) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.refund_mcp_credit(TEXT, INTEGER) FROM PUBLIC, anon, authenticated;

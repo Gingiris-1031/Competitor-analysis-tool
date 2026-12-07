@@ -749,6 +749,22 @@ async def release_mcp_key_budget(key_id: str, amount: int, period: Optional[str]
         log.warning("InsForge MCP budget release exception: %s", e)
 
 
+async def refund_mcp_credit(key_id: str, amount: int) -> bool:
+    """Return credits to the legacy MCP account a key's charge was taken from."""
+    if not enabled() or not key_id or amount < 1:
+        return False
+    try:
+        async with httpx.AsyncClient(timeout=_TIMEOUT) as c:
+            resp = await c.post(
+                _rpc_url("refund_mcp_credit"),
+                json={"p_key_id": key_id, "p_amount": int(amount)}, headers=_headers(write=True),
+            )
+            return resp.status_code < 300 and resp.json() is not None
+    except Exception as e:
+        log.error("InsForge MCP credit refund exception: %s", e)
+        return False
+
+
 async def set_mcp_key_budget(owner_id: str, key_id: str, monthly_budget_credits: Optional[int]) -> bool:
     if not enabled() or not owner_id or not key_id:
         return False

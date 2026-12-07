@@ -170,6 +170,10 @@ async def refund(record: dict | None, *, reason: str, amount: int | None = None)
                 "p_charge_id": record["charge_id"], "p_amount": wanted,
             }).execute()
             refunded = int(result.data or 0)
+        elif record["source"] == "mcp_account":
+            from modules.insforge_client import refund_mcp_credit
+            if await refund_mcp_credit(record["key_id"], wanted):
+                refunded = wanted
         elif await _credit_back_legacy(user_id, wanted):
             refunded = wanted
     except Exception as exc:
@@ -180,9 +184,10 @@ async def refund(record: dict | None, *, reason: str, amount: int | None = None)
         if record.get("key_id"):
             from modules.insforge_client import release_mcp_key_budget
             await release_mcp_key_budget(record["key_id"], refunded, record.get("budget_period"))
-        await _mirror(user_id, refunded, reason,
-                      f"refund:{record['charge_id']}:{record['refunded']}",
-                      {"surface": record.get("surface"), "charge_id": record["charge_id"]})
+        if record["source"] != "mcp_account":
+            await _mirror(user_id, refunded, reason,
+                          f"refund:{record['charge_id']}:{record['refunded']}",
+                          {"surface": record.get("surface"), "charge_id": record["charge_id"]})
     return refunded
 
 
