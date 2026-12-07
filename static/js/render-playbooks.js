@@ -5,7 +5,7 @@ const _PLAYBOOKS = {
         title: "Open-Source Project Integrated Marketing Action Manual",
         desc:  "Complete marketing execution framework for OSS projects from 0 to 10K Stars: community cold start, GitHub Trending, HN/PH launch cadence, developer content strategy",
         url:   "https://gingiris.gumroad.com/l/vhmkew",
-        tag:   "🌟 OSS Growth",
+        tag:   "OSS Growth",
         cta:   "Get OSS Marketing Playbook",
         why:   "The product you just analyzed is open source — this playbook covers the full replication path",
     },
@@ -13,7 +13,7 @@ const _PLAYBOOKS = {
         title: "Product Hunt Launch Action Guide",
         desc:  "Complete Product Hunt launch workflow: timing, pre-launch buildup, launch day SOP, post-launch review, with real case studies",
         url:   "https://gingiris.gumroad.com/l/zxamur",
-        tag:   "🚀 PH Launch",
+        tag:   "PH Launch",
         cta:   "Get PH Launch Playbook",
         why:   "The competitor cold-started via Product Hunt — this playbook teaches you to replicate the same path",
     },
@@ -21,7 +21,7 @@ const _PLAYBOOKS = {
         title: "AI Product Global Launch Guide (with Case Studies)",
         desc:  "AI product global launch strategy: multi-wave launch cadence, community buildup, media outreach, with 10+ real case studies",
         url:   "https://gingiris.gumroad.com/l/nxkifd",
-        tag:   "🌍 Global Launch",
+        tag:   "Global Launch",
         cta:   "Get Launch Strategy Guide",
         why:   "The competitor experienced multiple launch spikes — this guide helps you plan the same growth milestones",
     },
@@ -29,7 +29,7 @@ const _PLAYBOOKS = {
         title: "AI Global B2B Product Full-Lifecycle Growth Guide",
         desc:  "B2B SaaS full lifecycle growth strategy: ICP definition, GTM path, Enterprise sales playbook, customer success framework",
         url:   "https://gingiris.gumroad.com/l/zaarq",
-        tag:   "🏢 B2B Growth",
+        tag:   "B2B Growth",
         cta:   "Get B2B Growth Guide",
         why:   "The competitor has validated a B2B enterprise monetization path — this guide helps you systematically replicate it",
     },
@@ -37,7 +37,7 @@ const _PLAYBOOKS = {
         title: "Gingiris Complete Global Launch Playbook Bundle",
         desc:  "Includes all playbooks above + exclusive tool templates, get the complete Gingiris growth methodology in one bundle",
         url:   "https://gingiris.gumroad.com/l/gingiris-complete-global-launch-bundle",
-        tag:   "📦 Complete Bundle",
+        tag:   "Complete Bundle",
         cta:   "Get Complete Playbook Bundle",
         why:   "",
     },
@@ -56,29 +56,28 @@ function renderPlaybooks(report) {
     const bundle = _PLAYBOOKS.bundle;
 
     el.innerHTML = `
-    <div class="bg-gradient-to-br from-gray-900 via-gray-900 to-indigo-950/30 border border-indigo-800/40 rounded-xl p-6">
+    <div class="vis-pb rounded-xl p-6">
 
         <!-- Header -->
         <div class="flex items-center gap-2 mb-1">
-            <span class="text-xs font-medium text-indigo-400 uppercase tracking-widest">Gingiris Toolkit Recommendation</span>
+            <span class="vis-eyebrow">Gingiris Toolkit Recommendation</span>
         </div>
         <p class="text-sm text-gray-400 mb-5">
             You just completed a deep analysis of <strong class="text-white">${_pbEsc(name)}</strong> — here are the actionable playbooks to replicate this growth path
         </p>
 
         <!-- Primary recommendation -->
-        <div class="bg-gray-800/60 border border-indigo-700/50 rounded-xl p-5 mb-4 relative overflow-hidden">
+        <div class="vis-pb-main rounded-xl p-5 mb-4 relative overflow-hidden">
             <div class="absolute top-0 right-0 bg-indigo-600 text-white text-xs font-medium px-3 py-1 rounded-bl-lg">Most Relevant</div>
 
             <div class="flex items-start gap-4">
-                <div class="text-2xl flex-shrink-0 mt-0.5">📘</div>
                 <div class="flex-1 min-w-0">
                     <div class="flex items-center gap-2 mb-1">
                         <span class="text-xs bg-indigo-900/60 text-indigo-300 border border-indigo-700/50 px-2 py-0.5 rounded-full">${main.tag}</span>
                     </div>
                     <h4 class="text-base font-semibold text-white mb-1.5 leading-snug">${_pbEsc(main.title)}</h4>
                     <p class="text-sm text-gray-400 mb-2 leading-relaxed">${_pbEsc(main.desc)}</p>
-                    ${main.why ? `<p class="text-xs text-indigo-300 bg-indigo-950/50 border border-indigo-800/40 rounded-lg px-3 py-2 mb-3">💡 ${_pbEsc(main.why)}</p>` : ''}
+                    ${main.why ? `<p class="text-xs text-indigo-300 bg-indigo-950/50 border border-indigo-800/40 rounded-lg px-3 py-2 mb-3">${_pbEsc(main.why)}</p>` : ''}
                     <a href="${_pbEscAttr(main.url)}" target="_blank" rel="noopener"
                        onclick="_trackPlaybook('${pick}')"
                        class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium px-5 py-2.5 rounded-lg transition-colors">
@@ -91,7 +90,6 @@ function renderPlaybooks(report) {
         <!-- Bundle upsell -->
         <div class="flex items-center justify-between bg-gray-800/40 border border-gray-700/50 rounded-lg px-4 py-3">
             <div class="flex items-center gap-3">
-                <span class="text-lg">📦</span>
                 <div>
                     <div class="text-sm font-medium text-gray-200">Want the complete methodology?</div>
                     <div class="text-xs text-gray-500">Gingiris Complete Global Launch Playbook Bundle — Complete bundle, get everything at once</div>

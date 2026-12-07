@@ -7,10 +7,20 @@ class WorkspaceCompatibility(unittest.IsolatedAsyncioTestCase):
   tree=ast.parse((ROOT/'app.py').read_text());nodes=[n for n in tree.body if isinstance(n,ast.AsyncFunctionDef) and n.name in ('shared_report_page','shared_report_page_zh')]
   for n in nodes:n.decorator_list=[];n.returns=None;[setattr(a,'annotation',None) for a in n.args.args]
   async def serve(path,job_id,zh):return path,job_id,zh
-  scope={'_serve_report_shell':serve};exec(compile(ast.Module(body=nodes,type_ignores=[]),'routes','exec'),scope)
-  class Request:query_params={};headers={}
+  meta={}
+  async def lookup(job_id):return meta.get(job_id)
+  scope={'_serve_report_shell':serve,'_lookup_report_meta':lookup};exec(compile(ast.Module(body=nodes,type_ignores=[]),'routes','exec'),scope)
+  class Request:
+   query_params={};headers={}
+   class url:query=''
   self.assertEqual(await scope['shared_report_page']('abc',Request()),('static/workspace.html','abc',False))
   self.assertEqual(await scope['shared_report_page_zh']('abc',Request()),('static/zh/workspace.html','abc',True))
+  meta['zhjob']={'product_name':'X','url':'','lang':'zh'}
+  r=await scope['shared_report_page']('zhjob',Request())
+  self.assertEqual((r.status_code,r.headers['location']),(302,'/zh/report/zhjob'))
+  class FromZh(Request):
+   query_params={'lang':'en'};headers={'referer':'https://www.analook.com/zh/report/zhjob'}
+  self.assertEqual(await scope['shared_report_page']('zhjob',FromZh()),('static/workspace.html','zhjob',False))
  def test_workspace_preserves_business_inputs(self):
   for p in ['static/workspace.html','static/zh/workspace.html']:
    s=(ROOT/p).read_text()
@@ -28,9 +38,10 @@ class WorkspaceCompatibility(unittest.IsolatedAsyncioTestCase):
   for file,target,report in [('static/workspace.html','/zh/workspace.html','/zh/report/'),('static/zh/workspace.html','/workspace.html','/report/')]:
    text=(ROOT/file).read_text();code=re.search(r"document.getElementById\('lang-switch-btn'\)\.addEventListener\('click', function\(e\)\{(.*?)\n                  \}\);",text,re.S).group(1)
    for job,expected in [(None,target),('abc',report+'abc')]:
+    suffix='&lang=en' if job and report=='/report/' else ''
     harness='const e={preventDefault(){}}; const location={origin:"https://www.analook.com",search:"?url=example.com&oss_repo=owner/repo&payment=success"};const window={currentJobId:'+json.dumps(job)+',location:{assign(v){console.log(v)}}};'+code
     value=subprocess.check_output(['node','-e',harness],text=True).strip()
-    self.assertEqual(value,expected+'?url=example.com&oss_repo=owner%2Frepo')
+    self.assertEqual(value,expected+'?url=example.com&oss_repo=owner%2Frepo'+suffix)
    self.assertIn('id="workspace-home"',text)
 
  def test_auth_callback_retains_existing_origin_allowlist(self):

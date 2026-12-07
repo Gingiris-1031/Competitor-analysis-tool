@@ -5,7 +5,7 @@ const _PLAYBOOKS = {
         title: "Open-Source Project Integrated Marketing Action Manual",
         desc:  "开源项目从 0 到 10K Stars 的完整营销执行框架：社区冷启动、GitHub Trending、HN/PH 发布节奏、开发者内容策略",
         url:   "https://gingiris.gumroad.com/l/vhmkew",
-        tag:   "🌟 开源增长",
+        tag:   "开源增长",
         cta:   "获取开源营销手册",
         why:   "你刚分析的竞品是开源产品 — 这份手册覆盖完整复制路径",
     },
@@ -13,7 +13,7 @@ const _PLAYBOOKS = {
         title: "Product Hunt Launch Action Guide",
         desc:  "Product Hunt 发布全流程：选时机、造势期、发布当天执行 SOP、复盘优化，含真实案例拆解",
         url:   "https://gingiris.gumroad.com/l/zxamur",
-        tag:   "🚀 PH 发布",
+        tag:   "PH 发布",
         cta:   "获取 PH 发布手册",
         why:   "竞品通过 Product Hunt 完成冷启动 — 这份手册教你复制同样的路径",
     },
@@ -21,7 +21,7 @@ const _PLAYBOOKS = {
         title: "AI Product Global Launch Guide (with Case Studies)",
         desc:  "AI 产品出海全球发布策略：多波 Launch 节奏、社区造势、媒体触达，含 10+ 真实案例拆解",
         url:   "https://gingiris.gumroad.com/l/nxkifd",
-        tag:   "🌍 全球发布",
+        tag:   "全球发布",
         cta:   "获取发布策略指南",
         why:   "竞品经历多次 Launch 爆发期 — 这份指南帮你规划同样的增长节点",
     },
@@ -29,7 +29,7 @@ const _PLAYBOOKS = {
         title: "AI Global B2B Product Full-Lifecycle Growth Guide",
         desc:  "B2B SaaS 全生命周期增长策略：ICP 定义、GTM 路径、Enterprise 销售动作、客户成功体系",
         url:   "https://gingiris.gumroad.com/l/zaarq",
-        tag:   "🏢 B2B 增长",
+        tag:   "B2B 增长",
         cta:   "获取 B2B 增长指南",
         why:   "竞品已验证 B2B 企业级变现路径 — 这份指南帮你系统复制",
     },
@@ -37,7 +37,7 @@ const _PLAYBOOKS = {
         title: "Gingiris Complete Global Launch Playbook Bundle",
         desc:  "包含以上全部手册 + 独家工具模板，一次获取 Gingiris 完整增长方法论",
         url:   "https://gingiris.gumroad.com/l/gingiris-complete-global-launch-bundle",
-        tag:   "📦 全套合集",
+        tag:   "全套合集",
         cta:   "获取完整 Playbook Bundle",
         why:   "",
     },
@@ -56,29 +56,28 @@ function renderPlaybooks(report) {
     const bundle = _PLAYBOOKS.bundle;
 
     el.innerHTML = `
-    <div class="bg-gradient-to-br from-gray-900 via-gray-900 to-indigo-950/30 border border-indigo-800/40 rounded-xl p-6">
+    <div class="vis-pb rounded-xl p-6">
 
         <!-- Header -->
         <div class="flex items-center gap-2 mb-1">
-            <span class="text-xs font-medium text-indigo-400 uppercase tracking-widest">Gingiris 工具包推荐</span>
+            <span class="vis-eyebrow">Gingiris 工具包推荐</span>
         </div>
         <p class="text-sm text-gray-400 mb-5">
             你刚完成了对 <strong class="text-white">${_pbEsc(name)}</strong> 的深度拆解 — 以下是帮你直接复制这套增长路径的执行手册
         </p>
 
         <!-- Primary recommendation -->
-        <div class="bg-gray-800/60 border border-indigo-700/50 rounded-xl p-5 mb-4 relative overflow-hidden">
+        <div class="vis-pb-main rounded-xl p-5 mb-4 relative overflow-hidden">
             <div class="absolute top-0 right-0 bg-indigo-600 text-white text-xs font-medium px-3 py-1 rounded-bl-lg">最相关推荐</div>
 
             <div class="flex items-start gap-4">
-                <div class="text-2xl flex-shrink-0 mt-0.5">📘</div>
                 <div class="flex-1 min-w-0">
                     <div class="flex items-center gap-2 mb-1">
                         <span class="text-xs bg-indigo-900/60 text-indigo-300 border border-indigo-700/50 px-2 py-0.5 rounded-full">${main.tag}</span>
                     </div>
                     <h4 class="text-base font-semibold text-white mb-1.5 leading-snug">${_pbEsc(main.title)}</h4>
                     <p class="text-sm text-gray-400 mb-2 leading-relaxed">${_pbEsc(main.desc)}</p>
-                    ${main.why ? `<p class="text-xs text-indigo-300 bg-indigo-950/50 border border-indigo-800/40 rounded-lg px-3 py-2 mb-3">💡 ${_pbEsc(main.why)}</p>` : ''}
+                    ${main.why ? `<p class="text-xs text-indigo-300 bg-indigo-950/50 border border-indigo-800/40 rounded-lg px-3 py-2 mb-3">${_pbEsc(main.why)}</p>` : ''}
                     <a href="${_pbEscAttr(main.url)}" target="_blank" rel="noopener"
                        onclick="_trackPlaybook('${pick}')"
                        class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium px-5 py-2.5 rounded-lg transition-colors">
@@ -91,7 +90,6 @@ function renderPlaybooks(report) {
         <!-- Bundle upsell -->
         <div class="flex items-center justify-between bg-gray-800/40 border border-gray-700/50 rounded-lg px-4 py-3">
             <div class="flex items-center gap-3">
-                <span class="text-lg">📦</span>
                 <div>
                     <div class="text-sm font-medium text-gray-200">想要完整方法论？</div>
                     <div class="text-xs text-gray-500">Gingiris Complete Global Launch Playbook Bundle — 全套合集，一次获取</div>

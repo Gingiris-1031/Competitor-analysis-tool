@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+    <script src="/js/attribution.js?v=20260618"></script>
+
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Analook MCP Server — 为 AI 智能体提供竞品分析</title>
+<meta name="description" content="在 Claude Desktop、Cursor 或任何兼容 MCP 的客户端中使用 Analook。无需安装——添加 URL 和可撤销的 MCP API 密钥即可。" />
+<link rel="canonical" href="https://www.analook.com/zh/docs/mcp.html" />
+<meta property="og:title" content="Analook MCP Server — 为 AI 智能体提供竞品分析" />
+<meta property="og:description" content="通过 Analook MCP server 在 Claude Desktop 或 Cursor 中运行竞品分析。60 秒完成配置。" />
+<meta property="og:url" content="https://www.analook.com/zh/docs/mcp.html" />
+<meta property="og:image" content="https://www.analook.com/assets/og/docs-mcp.png" />
+<meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://www.analook.com/assets/og/docs-mcp.png">
+<link rel="icon" href="/favicon.ico" />
+<meta name="supabase-url"  content="https://nkunysycqapregxubcil.supabase.co">
+<meta name="supabase-anon" content="sb_publishable_LuA9_i4yYn1ZKXzxJWY5AA_C0P6INGh">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Josefin+Slab:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>tailwind.config={darkMode:'class',theme:{extend:{fontFamily:{serif:['"Josefin Slab"','Georgia','serif'],sans:['Inter','-apple-system','system-ui','sans-serif'],mono:['"JetBrains Mono"','Menlo','monospace']}}}}</script>
+<style>
+pre{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace;font-size:13px;line-height:1.55}
+code.inline{padding:1px 6px;border-radius:6px;font-size:.9em}
+.copy-btn{transition:background .15s,color .15s}
+.copy-btn.copied{background:var(--vis-green)!important;color:#000!important}
+</style>
+    <script src="/js/posthog.js?v=20260814"></script>
+<link href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-regular.css" rel="stylesheet"/><link href="/css/analook-vis.css?v=20261207b" rel="stylesheet"/><link href="/css/site-chrome.css?v=20261207" rel="stylesheet"/>
+<link rel="alternate" hreflang="en" href="https://www.analook.com/docs/mcp.html"/>
+<link rel="alternate" hreflang="zh" href="https://www.analook.com/zh/docs/mcp.html"/>
+<link rel="alternate" hreflang="x-default" href="https://www.analook.com/docs/mcp.html"/>
+<link href="/css/vis-content.css?v=20261207" rel="stylesheet"/>
+</head>
+<body class="vis-page min-h-screen">
+<div class="top-accent"></div>
+
+<!-- ac:header --><header class="ac-header"><div class="ac-bar"><a class="ac-brand" href="/zh/" aria-label="Analook 首页">Analook</a><a class="ac-by" href="https://gingiris.com/" rel="noopener" target="_blank"><img alt="Gingiris" height="24" src="/assets/brand-vnext/gingiris-logo.svg" width="76"/></a><nav class="ac-nav" aria-label="主导航"><details class="ac-menu"><summary>产品</summary><div class="ac-drop"><a href="/zh/workspace.html"><b>竞品研究报告</b><small>流量、关键词、定价与定位</small></a><a href="/zh/growth-audit.html"><b>产品增长诊断</b><small>你的产品对比市场</small></a><a href="/zh/open-source-growth-attribution.html"><b>开源项目诊断</b><small>星标、社区与发布计划</small></a><a href="/zh/autopilot.html"><b>增长自动巡检</b><small>每周竞品监控</small></a><a href="/zh/docs/mcp.html"><b>MCP 与 API</b><small>在 Claude、Cursor 里调用</small></a></div></details><a href="/zh/reports/">样例报告</a><a href="/zh/comparison.html">对比</a><a href="/zh/docs/mcp.html">MCP 与 API</a><a href="/zh/blog/">博客</a><a href="/zh/pricing.html">定价</a></nav><div class="ac-actions"><a class="ac-lang" href="/docs/mcp.html" hreflang="en" onclick="location.href=this.pathname+location.search+location.hash;return false">EN</a><a class="ac-cta" href="/zh/workspace.html">进入工作台 ↗</a></div></div></header><!-- /ac:header -->
+
+<main class="max-w-4xl mx-auto px-6 py-10">
+
+    <div class="vis-hero mb-10">
+        <h1 class="font-serif text-4xl md:text-5xl leading-tight tracking-tight mb-3">Analook MCP Server</h1>
+        <p class="text-[color:var(--ink-muted)] leading-relaxed">
+            在 Claude Desktop、Cursor 或任何兼容 MCP 的客户端中使用 Analook——无需安装，无需本地进程。
+            一个 HTTPS 端点，一个可撤销的 MCP API 密钥，以及十三个工具，让你在智能体工作流中直接运行和读取竞品分析。
+        </p>
+        <div class="mt-4 flex items-center gap-3 text-sm">
+            <span class="bg-blue-900/40 text-[color:var(--ink)] border border-blue-800 px-3 py-1 rounded-full">
+                端点：<code class="inline">https://www.analook.com/mcp</code>
+            </span>
+            <span class="bg-gray-800 text-[color:var(--ink-muted)] border border-[color:var(--border)] px-3 py-1 rounded-full">
+                传输协议：Streamable HTTP
+            </span>
+            <span class="bg-gray-800 text-[color:var(--ink-muted)] border border-[color:var(--border)] px-3 py-1 rounded-full">
+                协议版本：MCP 2024-11-05
+            </span>
+        </div>
+    </div>
+
+    <!-- Claude Desktop -->
+    <section class="mb-10">
+        <h2 class="text-xl font-semibold mb-3">Claude Desktop</h2>
+        <p class="text-sm text-[color:var(--ink-muted)] mb-3">
+            编辑 <code class="inline">~/Library/Application Support/Claude/claude_desktop_config.json</code>
+            （macOS）或 <code class="inline">%APPDATA%\Claude\claude_desktop_config.json</code>（Windows），然后添加：
+        </p>
+        <div class="relative">
+            <pre id="cfg-claude" class="card-subtle rounded-lg p-4 overflow-x-auto"><code>{
+  "mcpServers": {
+    "analook": {
+      "url": "https://www.analook.com/mcp",
+      "headers": {
+        "Authorization": "Bearer anl_mcp_&lt;YOUR_API_KEY&gt;"
+      }
+    }
+  }
+}</code></pre>
+            <button class="copy-btn absolute top-3 right-3 text-xs bg-blue-600 text-white px-3 py-1 rounded" data-copy="cfg-claude">复制</button>
+        </div>
+        <p class="text-xs text-[color:var(--ink-faint)] mt-2">编辑后重启 Claude Desktop。然后让 Claude：「用 Analook 分析 linear.app」。</p>
+    </section>
+
+    <!-- Cursor -->
+    <section class="mb-10">
+        <h2 class="text-xl font-semibold mb-3">Cursor</h2>
+        <p class="text-sm text-[color:var(--ink-muted)] mb-3">
+            打开 Settings → MCP → Add new MCP server。使用与上方相同的 JSON，或手动填写：
+        </p>
+        <div class="relative">
+            <pre id="cfg-cursor" class="card-subtle rounded-lg p-4 overflow-x-auto"><code>Name:     analook
+URL:      https://www.analook.com/mcp
+Headers:  Authorization: Bearer anl_mcp_&lt;YOUR_API_KEY&gt;</code></pre>
+            <button class="copy-btn absolute top-3 right-3 text-xs bg-blue-600 text-white px-3 py-1 rounded" data-copy="cfg-cursor">复制</button>
+        </div>
+    </section>
+
+    <!-- Create API key -->
+    <section class="mb-10">
+        <h2 class="text-xl font-semibold mb-3">创建 MCP API 密钥</h2>
+        <ol class="list-decimal list-inside text-sm text-[color:var(--ink)] space-y-2 ml-2">
+            <li>登录 <a href="/" class="text-[color:var(--ink)] underline">analook.com</a></li>
+            <li>在下方创建一个命名的 MCP 密钥并复制，密钥仅显示一次</li>
+            <li>将其粘贴到上方 <code class="inline">Bearer anl_mcp_&lt;...&gt;</code> 的位置</li>
+            <li>如果密钥泄露或设备丢失，请立即撤销该密钥</li>
+        </ol>
+        <p class="text-xs text-[color:var(--ink-faint)] mt-3">
+            密钥与你的 Analook 账户绑定，以哈希形式存储在服务端，可随时撤销，无需退出网站登录。
+        </p>
+        <div id="mcp-key-panel" class="card-subtle mt-5 p-5">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                    <h3 class="font-medium">你的 MCP 密钥</h3>
+                    <p id="mcp-key-status" class="text-sm text-[color:var(--ink-muted)] mt-1">请登录以创建和管理可撤销的密钥。</p>
+                </div>
+                <button id="mcp-key-sign-in" class="btn-primary rounded-lg px-4 py-2 text-sm font-medium">登录</button>
+            </div>
+            <div id="mcp-key-controls" class="hidden mt-4">
+                <label class="block text-xs text-[color:var(--ink-muted)] mb-2" for="mcp-key-name">密钥名称</label>
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <input id="mcp-key-name" maxlength="80" value="Claude Desktop" class="flex-1 rounded-lg border border-[color:var(--border-strong)] bg-[#0A0A0A] px-3 py-2 text-sm" />
+                    <button id="mcp-key-create" class="btn-primary rounded-lg px-4 py-2 text-sm font-medium">创建密钥</button>
+                </div>
+                <p class="text-xs text-[color:var(--ink-faint)] mt-2">完整密钥仅显示一次。请将其保存到 MCP 客户端，而不是文档或聊天记录中。</p>
+                <div id="mcp-key-once" class="hidden mt-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3">
+                    <div class="text-xs text-amber-200 mb-2">请立即复制此密钥——之后将无法再次查看。</div>
+                    <div class="flex gap-2"><code id="mcp-key-raw" class="min-w-0 flex-1 break-all text-sm text-amber-100"></code><button id="mcp-key-copy" class="copy-btn shrink-0 rounded bg-blue-600 px-3 py-1 text-xs text-white">复制</button></div>
+                </div>
+                <div id="mcp-key-list" class="mt-4 space-y-2"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Tools -->
+    <section class="mb-10">
+        <h2 class="text-xl font-semibold mb-4">可用工具</h2>
+        <div class="space-y-3">
+            <div class="tool-card rounded-lg p-4">
+                <div class="flex items-center justify-between mb-1">
+                    <code class="text-sm font-semibold text-[color:var(--ink)]">analyze_competitor(url, product_name?, lang?)</code>
+                    <span class="text-xs text-amber-400">消耗积分 · 需要登录</span>
+                </div>
+                <p class="text-sm text-[color:var(--ink-muted)]">启动跨 15+ 个数据源的完整分析。返回 <code class="inline">job_id</code>。</p>
+                <p class="text-xs text-[color:var(--ink-faint)] mt-2">示例：<code class="inline">analyze_competitor(url="lovable.dev")</code></p>
+            </div>
+            <div class="tool-card rounded-lg p-4">
+                <div class="flex items-center justify-between mb-1">
+                    <code class="text-sm font-semibold text-[color:var(--ink)]">get_report_status(job_id)</code>
+                    <span class="text-xs text-amber-400">仅限所有者</span>
+                </div>
+                <p class="text-sm text-[color:var(--ink-muted)]">轮询直到 <code class="inline">status="completed"</code>。典型运行时间为 2–5 分钟。</p>
+            </div>
+            <div class="tool-card rounded-lg p-4">
+                <div class="flex items-center justify-between mb-1">
+                    <code class="text-sm font-semibold text-[color:var(--ink)]">get_report(job_id)</code>
+                    <span class="text-xs text-amber-400">仅限所有者</span>
+                </div>
+                <p class="text-sm text-[color:var(--ink-muted)]">完整结构化 JSON 报告——网站、SEO/流量、社交媒体、Product Hunt、GitHub、定价、融资、AI 洞察、增长攻略。</p>
+            </div>
+            <div class="tool-card rounded-lg p-4">
+                <div class="flex items-center justify-between mb-1">
+                    <code class="text-sm font-semibold text-[color:var(--ink)]">get_report_markdown(job_id)</code>
+                    <span class="text-xs text-amber-400">仅限所有者</span>
+                </div>
+                <p class="text-sm text-[color:var(--ink-muted)]">人类可读的 Markdown 格式——可直接传递给智能体或粘贴到文档中。</p>
+            </div>
+            <div class="tool-card rounded-lg p-4">
+                <div class="flex items-center justify-between mb-1">
+                    <code class="text-sm font-semibold text-[color:var(--ink)]">list_my_reports()</code>
+                    <span class="text-xs text-amber-400">需要登录</span>
+                </div>
+                <p class="text-sm text-[color:var(--ink-muted)]">列出你最近 50 份报告（id、url、product_name、created_at、status）。</p>
+            </div>
+            <div class="tool-card rounded-lg p-4">
+                <div class="flex items-center justify-between mb-1">
+                    <code class="text-sm font-semibold text-[color:var(--ink)]">run_growth_audit(url, product_name?, lang?)</code>
+                    <span class="text-xs text-amber-400">消耗积分 · 需要登录</span>
+                </div>
+                <p class="text-sm text-[color:var(--ink-muted)]">启动三部分增长审计：执行摘要、诊断分析和 30 天行动计划。</p>
+            </div>
+            <div class="tool-card rounded-lg p-4">
+                <div class="flex items-center justify-between mb-1">
+                    <code class="text-sm font-semibold text-[color:var(--ink)]">get_growth_audit(job_id)</code>
+                    <span class="text-xs text-amber-400">仅限所有者</span>
+                </div>
+                <p class="text-sm text-[color:var(--ink-muted)]">轮询并获取已完成的增长审计，不会将内容暴露给其他 MCP 用户。</p>
+            </div>
+            <div class="tool-card rounded-lg p-4">
+                <div class="flex items-center justify-between mb-1">
+                    <code class="text-sm font-semibold text-[color:var(--ink)]">run_growth_plan(own_url, competitor_urls, own_name?, lang?)</code>
+                    <span class="text-xs text-[color:var(--ink-faint)]">早期访问 · 需要登录</span>
+                </div>
+                <p class="text-sm text-[color:var(--ink-muted)]">完整增长计划：首先输出裁决卡，然后是研究内容和包含预算、负责人及终止条件的执行计划。如果失败或不达质量标准，积分将自动退还。</p>
+            </div>
+            <div class="tool-card rounded-lg p-4">
+                <div class="flex items-center justify-between mb-1">
+                    <code class="text-sm font-semibold text-[color:var(--ink)]">get_growth_plan(job_id)</code>
+                    <span class="text-xs text-[color:var(--ink-faint)]">仅限所有者</span>
+                </div>
+                <p class="text-sm text-[color:var(--ink-muted)]">轮询增长计划：获取当前阶段，裁决卡一旦就绪即返回，随后返回完整 Markdown 报告。</p>
+            </div>
+            <div class="tool-card rounded-lg p-4">
+                <div class="flex items-center justify-between mb-1">
+                    <code class="text-sm font-semibold text-[color:var(--ink)]">estimate_cost(task)</code>
+                    <span class="text-xs text-[color:var(--ink-faint)]">免费</span>
+                </div>
+                <p class="text-sm text-[color:var(--ink-muted)]">在执行任务前了解所需积分数量。</p>
+            </div>
+            <div class="tool-card rounded-lg p-4">
+                <div class="flex items-center justify-between mb-1">
+                    <code class="text-sm font-semibold text-[color:var(--ink)]">get_balance()</code>
+                    <span class="text-xs text-[color:var(--ink-faint)]">免费</span>
+                </div>
+                <p class="text-sm text-[color:var(--ink-muted)]">查看网页端与 MCP 共享的积分余额，以及本月该密钥的剩余可用额度。</p>
+            </div>
+            <div class="tool-card rounded-lg p-4">
+                <div class="flex items-center justify-between mb-1">
+                    <code class="text-sm font-semibold text-[color:var(--ink)]">list_usage(limit?)</code>
+                    <span class="text-xs text-[color:var(--ink-faint)]">免费</span>
+                </div>
+                <p class="text-sm text-[color:var(--ink-muted)]">查看账户的近期扣费与退款记录。</p>
+            </div>
+            <div class="tool-card rounded-lg p-4">
+                <div class="flex items-center justify-between mb-1">
+                    <code class="text-sm font-semibold text-[color:var(--ink)]">browse_public_reports(category?)</code>
+                    <span class="text-xs text-[color:var(--ink-faint)]">公开</span>
+                </div>
+                <p class="text-sm text-[color:var(--ink-muted)]">在消耗积分进行新分析之前，先浏览已公开发布的报告。</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Example workflow -->
+    <section class="mb-10">
+        <h2 class="text-xl font-semibold mb-3">智能体工作流示例</h2>
+        <p class="text-sm text-[color:var(--ink-muted)] mb-3">向你的智能体提问：<em>「分析我的前 3 名竞争对手，告诉我我在哪里处于劣势。」</em></p>
+        <div class="relative">
+            <pre id="ex-flow" class="card-subtle rounded-lg p-4 overflow-x-auto"><code>1. analyze_competitor(url="linear.app")        → job_id: "abc123"
+2. analyze_competitor(url="notion.so")         → job_id: "def456"
+3. analyze_competitor(url="asana.com")         → job_id: "ghi789"
+4. [wait 3 min]
+5. get_report("abc123"), get_report("def456"), get_report("ghi789")
+6. Agent synthesizes: "Linear leads on DX (open-source energy + GitHub stars),
+   Notion on content (blog traffic 3x yours), Asana on enterprise (pricing tier
+   gap). Your weak spot: zero Product Hunt presence across 3 launches — all 3
+   competitors launched 4+ times."</code></pre>
+            <button class="copy-btn absolute top-3 right-3 text-xs bg-blue-600 text-white px-3 py-1 rounded" data-copy="ex-flow">复制</button>
+        </div>
+    </section>
+
+    <!-- Rate / limits -->
+    <section class="mb-10">
+        <h2 class="text-xl font-semibold mb-3">限制与定价</h2>
+        <ul class="text-sm text-[color:var(--ink-muted)] space-y-1.5 list-disc list-inside">
+            <li>MCP 与网页端共享同一积分余额；每项任务在两端消耗相同积分（可用 <code class="inline">estimate_cost</code> 查询）</li>
+            <li>任务开始时预扣积分，失败时自动退还</li>
+            <li>仅限所有者的读取工具、余额查询、使用情况和费用估算均免费；公开报告库的浏览仅暴露链接</li>
+            <li>报告默认持久保存——在任何未来会话中均可通过 job_id 访问</li>
+            <li>每个密钥可设置每月积分预算；套餐和充值详情请见<a href="/pricing.html" class="text-[color:var(--ink)] underline">定价</a>页面</li>
+        </ul>
+    </section>
+
+    <!-- Troubleshooting -->
+    <section class="mb-10">
+        <h2 class="text-xl font-semibold mb-3">常见问题排查</h2>
+        <dl class="text-sm space-y-4">
+            <div>
+                <dt class="text-[color:var(--ink)] font-medium">每次调用都返回 AUTH_REQUIRED</dt>
+                <dd class="text-[color:var(--ink-faint)] mt-0.5">检查 API 密钥前缀是否正确，或在上方密钥管理面板中创建新密钥并撤销旧密钥。</dd>
+            </div>
+            <div>
+                <dt class="text-[color:var(--ink)] font-medium">INSUFFICIENT_CREDITS</dt>
+                <dd class="text-[color:var(--ink-faint)] mt-0.5">前往 <a href="/pricing.html" class="text-[color:var(--ink)] underline">/pricing</a> 充值，或等待每月重置。</dd>
+            </div>
+            <div>
+                <dt class="text-[color:var(--ink)] font-medium">工具有响应但智能体显示"未连接"</dt>
+                <dd class="text-[color:var(--ink-faint)] mt-0.5">完全重启 MCP 客户端——Claude Desktop 在重新加载时会缓存服务器状态。</dd>
+            </div>
+            <div>
+                <dt class="text-[color:var(--ink)] font-medium">仍然无法解决？</dt>
+                <dd class="text-[color:var(--ink-faint)] mt-0.5">发送邮件至 <a href="mailto:iris@gingiris.com" class="text-[color:var(--ink)] underline">iris@gingiris.com</a>，请附上你的 job_id 和失败的调用信息。</dd>
+            </div>
+        </dl>
+    </section>
+
+    <p class="text-xs text-[color:var(--ink-faint)] border-t border-[color:var(--border)] pt-6">
+        基于官方 <a href="https://modelcontextprotocol.io" class="underline">Model Context Protocol</a> 构建 · 源码托管于
+        <a href="https://clawhub.ai/user/gingiris" class="underline">GitHub</a>。
+    </p>
+</main>
+
+<script src="/js/health.js"></script>
+<script src="/js/auth.js?v=20261207e"></script>
+<script>
+document.querySelectorAll('.copy-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const target = document.getElementById(btn.dataset.copy);
+        if (!target) return;
+        navigator.clipboard.writeText(target.innerText).then(() => {
+            const old = btn.textContent;
+            btn.textContent = '已复制 ✓';
+            btn.classList.add('copied');
+            setTimeout(() => {
+                btn.textContent = old;
+                btn.classList.remove('copied');
+            }, 1500);
+        });
+    });
+});
+
+(() => {
+    const status = document.getElementById('mcp-key-status');
+    const signIn = document.getElementById('mcp-key-sign-in');
+    const controls = document.getElementById('mcp-key-controls');
+    const create = document.getElementById('mcp-key-create');
+    const name = document.getElementById('mcp-key-name');
+    const once = document.getElementById('mcp-key-once');
+    const raw = document.getElementById('mcp-key-raw');
+    const copy = document.getElementById('mcp-key-copy');
+    const list = document.getElementById('mcp-key-list');
+
+    function token() { return window._analookAuth?.getToken?.() || null; }
+    function setStatus(message) { status.textContent = message; }
+    function keyRow(key) {
+        const row = document.createElement('div');
+        row.className = 'flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 rounded-lg border border-[color:var(--border)] px-3 py-2';
+        const state = key.revoked_at ? '已撤销' : '有效';
+        const used = key.last_used_at ? `上次使用于 ${new Date(key.last_used_at).toLocaleDateString()}` : '从未使用';
+        row.innerHTML = `<div><div class="text-sm font-medium">${escapeHtml(key.name || 'MCP key')} <span class="text-xs text-[color:var(--ink-faint)]">${escapeHtml(key.key_prefix || '')}…</span></div><div class="text-xs text-[color:var(--ink-faint)]">${state} · ${used}</div></div>`;
+        if (!key.revoked_at) {
+            const revoke = document.createElement('button');
+            revoke.className = 'rounded border border-red-400/40 px-3 py-1 text-xs text-red-200 hover:bg-red-400/10';
+            revoke.textContent = '撤销';
+            revoke.onclick = () => revokeKey(key.id);
+            row.appendChild(revoke);
+        }
+        return row;
+    }
+    function escapeHtml(value) { const el = document.createElement('div'); el.textContent = String(value || ''); return el.innerHTML; }
+    async function api(path, options = {}) {
+        const accessToken = token();
+        if (!accessToken) throw new Error('请先登录。');
+        const response = await fetch(path, { ...options, headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${accessToken}`, ...(options.headers || {}) } });
+        const body = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(body.error || '请求失败');
+        return body;
+    }
+    async function loadKeys() {
+        if (!token()) return;
+        setStatus('正在加载你的 MCP 密钥……');
+        try {
+            const data = await api('/api/mcp/keys');
+            list.replaceChildren();
+            (data.keys || []).forEach(key => list.appendChild(keyRow(key)));
+            if (!(data.keys || []).length) list.innerHTML = '<p class="text-sm text-[color:var(--ink-faint)]">暂无密钥。请为你的 MCP 客户端创建一个。</p>';
+            setStatus('建议为每个客户端或设备创建独立密钥。');
+        } catch (error) { setStatus(error.message || '无法加载密钥。'); }
+    }
+    async function revokeKey(id) {
+        if (!confirm('撤销此 MCP 密钥？已连接的客户端将立即停止工作。')) return;
+        try { await api(`/api/mcp/keys/${encodeURIComponent(id)}`, { method: 'DELETE' }); await loadKeys(); }
+        catch (error) { setStatus(error.message || '无法撤销密钥。'); }
+    }
+    async function refresh() {
+        if (!token()) { raw.textContent = ''; once.classList.add('hidden'); controls.classList.add('hidden'); signIn.classList.remove('hidden'); setStatus('请登录以创建和管理可撤销的密钥。'); return; }
+        signIn.classList.add('hidden'); controls.classList.remove('hidden'); await loadKeys();
+    }
+    signIn.onclick = () => window._analookAuth?.showModal?.();
+    create.onclick = async () => {
+        create.disabled = true; const label = create.textContent; create.textContent = '创建中……';
+        try {
+            const data = await api('/api/mcp/keys', { method: 'POST', body: JSON.stringify({ name: name.value.trim() || 'MCP key' }) });
+            raw.textContent = data.key || ''; once.classList.remove('hidden'); await loadKeys();
+        } catch (error) { setStatus(error.message || '无法创建密钥。'); }
+        finally { create.disabled = false; create.textContent = label; }
+    };
+    copy.onclick = async () => { try { await navigator.clipboard.writeText(raw.textContent); copy.textContent = '已复制 ✓'; setTimeout(() => { copy.textContent = '复制'; }, 1500); } catch (_) { setStatus('复制失败——请手动选择密钥并复制。'); } };
+    let observedToken = null;
+    const watchAuth = () => {
+        const nextToken = token();
+        if (nextToken !== observedToken) {
+            observedToken = nextToken;
+            refresh();
+        }
+    };
+    watchAuth();
+    setInterval(watchAuth, 1000);
+})();
+</script>
+<!-- ac:footer --><footer class="ac-footer"><div class="ac-wrap"><div class="ac-about"><a class="ac-brand" href="/zh/">Analook</a><p>Analook 是 Gingiris 出品的竞品研究与增长诊断工具。Gingiris 团队操盘过 30+ 次 Product Hunt 日榜第一。每条结论都对应公开来源，缺的数据如实说明，不靠猜。</p><a class="ac-gingiris" href="https://gingiris.com/" rel="noopener" target="_blank">Gingiris 出品 ↗</a></div><div class="ac-cols"><div><h2>产品</h2><ul><li><a href="/zh/workspace.html">竞品研究报告</a></li><li><a href="/zh/growth-audit.html">产品增长诊断</a></li><li><a href="/zh/open-source-growth-attribution.html">开源项目诊断</a></li><li><a href="/zh/autopilot.html">增长自动巡检</a></li><li><a href="/timeline.html">官网演进时间线</a></li><li><a href="/scorecard.html">增长记分卡</a></li><li><a href="/zh/docs/mcp.html">MCP 与 API</a></li><li><a href="/zh/pricing.html">定价</a></li></ul></div><div><h2>报告与研究</h2><ul><li><a href="/zh/reports/">全部样例报告</a></li><li><a href="/reports/cursor.html">Cursor 拆解</a></li><li><a href="/reports/linear.html">Linear 拆解</a></li><li><a href="/reports/vercel.html">Vercel 拆解</a></li><li><a href="/research/">研究</a></li><li><a href="/research/competitive-intelligence-market-2026.html">2026 竞品情报市场地图</a></li></ul></div><div><h2>对比</h2><ul><li><a href="/compare/similarweb.html">Analook 对比 SimilarWeb</a></li><li><a href="/compare/semrush.html">Analook 对比 Semrush</a></li><li><a href="/compare/ahrefs.html">Analook 对比 Ahrefs</a></li><li><a href="/compare/crayon.html">Analook 对比 Crayon</a></li><li><a href="/compare/klue.html">Analook 对比 Klue</a></li><li><a href="/compare/visualping.html">Analook 对比 Visualping</a></li><li><a href="/compare/owler.html">Analook 对比 Owler</a></li><li><a href="/zh/comparison.html">全部对比</a></li></ul></div><div><h2>替代方案</h2><ul><li><a href="/alternatives/similarweb.html">SimilarWeb 替代方案</a></li><li><a href="/alternatives/semrush.html">Semrush 替代方案</a></li><li><a href="/alternatives/ahrefs.html">Ahrefs 替代方案</a></li><li><a href="/alternatives/klue.html">Klue 替代方案</a></li><li><a href="/alternatives/crayon.html">Crayon 替代方案</a></li><li><a href="/alternatives/moz.html">Moz 替代方案</a></li><li><a href="/alternatives/spyfu.html">SpyFu 替代方案</a></li><li><a href="/alternatives/">全部替代方案</a></li></ul></div><div><h2>资源</h2><ul><li><a href="/zh/blog/">博客</a></li><li><a href="/blog/competitive-analysis-guide-2026.html">竞品分析指南</a></li><li><a href="/blog/competitive-analysis-template-2026.html">竞品分析模板</a></li><li><a href="/blog/how-to-find-competitor-traffic-sources.html">查竞品流量来源</a></li><li><a href="/blog/product-hunt-launch-strategy.html">Product Hunt 发布策略</a></li><li><a href="https://gingiris.tools/" rel="noopener" target="_blank">Gingiris 增长手册</a></li><li><a href="/llms.txt">llms.txt</a></li></ul></div><div><h2>公司</h2><ul><li><a href="https://gingiris.com/" rel="noopener" target="_blank">Gingiris</a></li><li><a href="/zh/contact.html">联系我们</a></li><li><a href="/zh/terms.html">服务条款</a></li><li><a href="/zh/privacy.html">隐私政策</a></li></ul></div></div><div class="ac-legal"><span>© 2026 Gingiris. 保留所有权利。</span><span>analook.com</span></div></div></footer><!-- /ac:footer -->
+</body>
+</html>

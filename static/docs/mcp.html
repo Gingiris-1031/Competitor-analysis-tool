@@ -23,38 +23,26 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <script>tailwind.config={darkMode:'class',theme:{extend:{fontFamily:{serif:['"Josefin Slab"','Georgia','serif'],sans:['Inter','-apple-system','system-ui','sans-serif'],mono:['"JetBrains Mono"','Menlo','monospace']}}}}</script>
 <style>
-:root{--bg:#0A0A0A;--card:#141414;--elev:#1A1A1C;--border:rgba(255,255,255,0.08);--border-strong:rgba(255,255,255,0.18);--ink:#F5F1EB;--ink-muted:#A1A1A0;--ink-faint:#6B6864;--accent:#FB923C}
-body{font-family:Inter,-apple-system,system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
-.font-serif{font-family:"Josefin Slab",Georgia,serif}
-.font-mono{font-family:"JetBrains Mono",Menlo,monospace}
-.top-accent{background:linear-gradient(90deg,#FB923C 0%,#EC4899 50%,#F59E0B 100%);height:4px}
-.card{background:var(--elev);border:1px solid var(--border);border-radius:14px}
-.card-subtle{background:var(--card);border:1px solid var(--border);border-radius:12px}
-.callout{background:var(--card);border:1px solid var(--border);border-radius:14px}
-.btn-primary{background:var(--ink);color:var(--bg)}.btn-primary:hover{background:#fff}
-.link-soft{color:var(--ink-muted);transition:color .15s}.link-soft:hover{color:var(--ink)}
-</style>
-<style>
-    body { background: #0a0a0a; color: #e5e7eb; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; }
-    pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; line-height: 1.55; }
-    code.inline { background: #1f2937; padding: 1px 6px; border-radius: 4px; font-size: 0.9em; color: #93c5fd; }
-    .copy-btn { transition: all 0.15s; }
-    .copy-btn:hover { background: #1e40af; }
-    .copy-btn.copied { background: #059669; }
-    .tool-card { background: #0f172a; border: 1px solid #1f2937; }
-    .tool-card:hover { border-color: #334155; }
+pre{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace;font-size:13px;line-height:1.55}
+code.inline{padding:1px 6px;border-radius:6px;font-size:.9em}
+.copy-btn{transition:background .15s,color .15s}
+.copy-btn.copied{background:var(--vis-green)!important;color:#000!important}
 </style>
     <script src="/js/posthog.js?v=20260814"></script>
 <link href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-regular.css" rel="stylesheet"/><link href="/css/analook-vis.css?v=20261207b" rel="stylesheet"/><link href="/css/site-chrome.css?v=20261207" rel="stylesheet"/>
+<link rel="alternate" hreflang="en" href="https://www.analook.com/docs/mcp.html"/>
+<link rel="alternate" hreflang="zh" href="https://www.analook.com/zh/docs/mcp.html"/>
+<link rel="alternate" hreflang="x-default" href="https://www.analook.com/docs/mcp.html"/>
+<link href="/css/vis-content.css?v=20261207" rel="stylesheet"/>
 </head>
-<body class="min-h-screen">
+<body class="vis-page min-h-screen">
 <div class="top-accent"></div>
 
-<!-- ac:header --><header class="ac-header"><div class="ac-bar"><a class="ac-brand" href="/" aria-label="Analook Home">Analook</a><a class="ac-by" href="https://gingiris.com/" rel="noopener" target="_blank"><img alt="Gingiris" height="24" src="/assets/brand-vnext/gingiris-logo.svg" width="76"/></a><nav class="ac-nav" aria-label="Main"><details class="ac-menu"><summary>Products</summary><div class="ac-drop"><a href="/workspace.html"><b>Competitor report</b><small>Traffic, keywords, pricing and positioning</small></a><a href="/growth-audit.html"><b>Growth Audit</b><small>Your product against the market</small></a><a href="/open-source-growth-attribution.html"><b>Open-source diagnosis</b><small>Stars, community and launch plan</small></a><a href="/autopilot.html"><b>Growth Autopilot</b><small>Weekly competitor monitoring</small></a><a href="/docs/mcp.html"><b>MCP & API</b><small>Run Analook inside Claude or Cursor</small></a></div></details><a href="/reports/">Sample reports</a><a href="/comparison.html">Compare</a><a href="/docs/mcp.html">MCP & API</a><a href="/blog/">Blog</a><a href="/pricing.html">Pricing</a></nav><div class="ac-actions"><a class="ac-lang" href="/zh/" hreflang="zh">中文</a><a class="ac-cta" href="/workspace.html">Open app ↗</a></div></div></header><!-- /ac:header -->
+<!-- ac:header --><header class="ac-header"><div class="ac-bar"><a class="ac-brand" href="/" aria-label="Analook Home">Analook</a><a class="ac-by" href="https://gingiris.com/" rel="noopener" target="_blank"><img alt="Gingiris" height="24" src="/assets/brand-vnext/gingiris-logo.svg" width="76"/></a><nav class="ac-nav" aria-label="Main"><details class="ac-menu"><summary>Products</summary><div class="ac-drop"><a href="/workspace.html"><b>Competitor report</b><small>Traffic, keywords, pricing and positioning</small></a><a href="/growth-audit.html"><b>Growth Audit</b><small>Your product against the market</small></a><a href="/open-source-growth-attribution.html"><b>Open-source diagnosis</b><small>Stars, community and launch plan</small></a><a href="/autopilot.html"><b>Growth Autopilot</b><small>Weekly competitor monitoring</small></a><a href="/docs/mcp.html"><b>MCP & API</b><small>Run Analook inside Claude or Cursor</small></a></div></details><a href="/reports/">Sample reports</a><a href="/comparison.html">Compare</a><a href="/docs/mcp.html">MCP & API</a><a href="/blog/">Blog</a><a href="/pricing.html">Pricing</a></nav><div class="ac-actions"><a class="ac-lang" href="/zh/docs/mcp.html" hreflang="zh" onclick="location.href=this.pathname+location.search+location.hash;return false">中文</a><a class="ac-cta" href="/workspace.html">Open app ↗</a></div></div></header><!-- /ac:header -->
 
 <main class="max-w-4xl mx-auto px-6 py-10">
 
-    <div class="mb-10">
+    <div class="vis-hero mb-10">
         <h1 class="font-serif text-4xl md:text-5xl leading-tight tracking-tight mb-3">Analook MCP Server</h1>
         <p class="text-[color:var(--ink-muted)] leading-relaxed">
             Use Analook from Claude Desktop, Cursor, or any MCP-compatible client — no installs, no local processes.
@@ -76,7 +64,7 @@ body{font-family:Inter,-apple-system,system-ui,sans-serif;background:var(--bg);c
 
     <!-- Claude Desktop -->
     <section class="mb-10">
-        <h2 class="text-xl font-semibold mb-3">🖥️ Claude Desktop</h2>
+        <h2 class="text-xl font-semibold mb-3">Claude Desktop</h2>
         <p class="text-sm text-[color:var(--ink-muted)] mb-3">
             Edit <code class="inline">~/Library/Application Support/Claude/claude_desktop_config.json</code>
             (macOS) or <code class="inline">%APPDATA%\Claude\claude_desktop_config.json</code> (Windows) and add:
@@ -99,7 +87,7 @@ body{font-family:Inter,-apple-system,system-ui,sans-serif;background:var(--bg);c
 
     <!-- Cursor -->
     <section class="mb-10">
-        <h2 class="text-xl font-semibold mb-3">⌨️ Cursor</h2>
+        <h2 class="text-xl font-semibold mb-3">Cursor</h2>
         <p class="text-sm text-[color:var(--ink-muted)] mb-3">
             Open Settings → MCP → Add new MCP server. Use the same JSON as above, or manually:
         </p>
@@ -113,7 +101,7 @@ Headers:  Authorization: Bearer anl_mcp_&lt;YOUR_API_KEY&gt;</code></pre>
 
     <!-- Create API key -->
     <section class="mb-10">
-        <h2 class="text-xl font-semibold mb-3">🔑 Create an MCP API key</h2>
+        <h2 class="text-xl font-semibold mb-3">Create an MCP API key</h2>
         <ol class="list-decimal list-inside text-sm text-[color:var(--ink)] space-y-2 ml-2">
             <li>Sign in to <a href="/" class="text-[color:var(--ink)] underline">analook.com</a></li>
             <li>Create a named MCP key below and copy it once</li>
@@ -149,7 +137,7 @@ Headers:  Authorization: Bearer anl_mcp_&lt;YOUR_API_KEY&gt;</code></pre>
 
     <!-- Tools -->
     <section class="mb-10">
-        <h2 class="text-xl font-semibold mb-4">🛠️ Available tools</h2>
+        <h2 class="text-xl font-semibold mb-4">Available tools</h2>
         <div class="space-y-3">
             <div class="tool-card rounded-lg p-4">
                 <div class="flex items-center justify-between mb-1">
@@ -248,7 +236,7 @@ Headers:  Authorization: Bearer anl_mcp_&lt;YOUR_API_KEY&gt;</code></pre>
 
     <!-- Example workflow -->
     <section class="mb-10">
-        <h2 class="text-xl font-semibold mb-3">💡 Example agent workflow</h2>
+        <h2 class="text-xl font-semibold mb-3">Example agent workflow</h2>
         <p class="text-sm text-[color:var(--ink-muted)] mb-3">Ask your agent: <em>"Analyze my top 3 competitors and tell me where I'm losing."</em></p>
         <div class="relative">
             <pre id="ex-flow" class="card-subtle rounded-lg p-4 overflow-x-auto"><code>1. analyze_competitor(url="linear.app")        → job_id: "abc123"
@@ -266,7 +254,7 @@ Headers:  Authorization: Bearer anl_mcp_&lt;YOUR_API_KEY&gt;</code></pre>
 
     <!-- Rate / limits -->
     <section class="mb-10">
-        <h2 class="text-xl font-semibold mb-3">📊 Limits & pricing</h2>
+        <h2 class="text-xl font-semibold mb-3">Limits & pricing</h2>
         <ul class="text-sm text-[color:var(--ink-muted)] space-y-1.5 list-disc list-inside">
             <li>MCP and the web app spend one shared credit balance; each task costs the same credits in both (check with <code class="inline">estimate_cost</code>)</li>
             <li>Credits are reserved when a job starts and refunded automatically if it fails</li>
@@ -278,7 +266,7 @@ Headers:  Authorization: Bearer anl_mcp_&lt;YOUR_API_KEY&gt;</code></pre>
 
     <!-- Troubleshooting -->
     <section class="mb-10">
-        <h2 class="text-xl font-semibold mb-3">🛠️ Troubleshooting</h2>
+        <h2 class="text-xl font-semibold mb-3">Troubleshooting</h2>
         <dl class="text-sm space-y-4">
             <div>
                 <dt class="text-[color:var(--ink)] font-medium">AUTH_REQUIRED on every call</dt>
@@ -378,7 +366,7 @@ document.querySelectorAll('.copy-btn').forEach(btn => {
         catch (error) { setStatus(error.message || 'Unable to revoke key.'); }
     }
     async function refresh() {
-        if (!token()) { controls.classList.add('hidden'); signIn.classList.remove('hidden'); setStatus('Sign in to create and manage revocable keys.'); return; }
+        if (!token()) { raw.textContent = ''; once.classList.add('hidden'); controls.classList.add('hidden'); signIn.classList.remove('hidden'); setStatus('Sign in to create and manage revocable keys.'); return; }
         signIn.classList.add('hidden'); controls.classList.remove('hidden'); await loadKeys();
     }
     signIn.onclick = () => window._analookAuth?.showModal?.();

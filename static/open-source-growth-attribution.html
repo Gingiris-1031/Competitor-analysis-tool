@@ -19,11 +19,12 @@
   <script src="/js/posthog.js?v=20260814"></script>
     <link rel="stylesheet" href="/assets/brand-vnext/independent-tools.css">
 <link href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-regular.css" rel="stylesheet"/><link href="/css/analook-vis.css?v=20261207b" rel="stylesheet"/><link href="/css/site-chrome.css?v=20261207" rel="stylesheet"/>
+<link href="/css/vis-content.css?v=20261207" rel="stylesheet"/>
 </head>
-<body><div class="accent"></div>
+<body class="vis-page"><div class="accent"></div>
   <nav class="nav container"><a class="brand" href="/"><strong class="serif">Analook</strong><small>Competitor intelligence</small></a><div class="nav-links"><a href="/">Product</a><a href="/growth-audit.html">Growth Audit</a><a href="/pricing.html">Pricing</a><a class="lang" href="/zh/open-source-growth-attribution.html" hreflang="zh-CN">ZH</a><a class="pill-link" href="#analyze">Analyze a repo</a></div></nav>
   <main>
-    <section class="hero container" id="analyze"><div class="eyebrow">Open-source growth intelligence · Public evidence</div><h1 class="serif">Find what actually drove their <em>GitHub stars</em></h1><p class="hero-copy">Paste a repository. Analook reconstructs growth stages, distribution channels and the content that moved attention — with original links, confidence scores and clear uncertainty.</p>
+    <section class="hero container" id="analyze"><div class="eyebrow">Open-source growth intelligence · Public evidence</div><div class="vis-hero"><h1 class="serif">Find what actually drove their <em>GitHub stars</em></h1><p class="hero-copy">Paste a repository. Analook reconstructs growth stages, distribution channels and the content that moved attention — with original links, confidence scores and clear uncertainty.</p></div>
       <form class="repo-form" id="repo-form"><div class="repo-pill"><span class="repo-prefix mono">github.com/</span><input id="repo-input" class="repo-input" autocomplete="url" inputmode="url" aria-label="GitHub repository URL" placeholder="calesthio/OpenMontage"><button class="repo-button" type="submit">Analyze free →</button></div><div class="form-error" id="repo-error" role="alert"></div></form>
       <div class="trust-row"><span>2 free reports</span><span>Original content links</span><span>Directional, not fake precision</span><span>No card required</span></div>
     </section>

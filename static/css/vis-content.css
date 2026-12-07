@@ -1,0 +1,63 @@
+/* Gingiris VIS for reading pages: written in by scripts/site_chrome.py (body.vis-page, .vis-hero). */
+html{overflow-x:clip}
+.vis-page{background:#fff!important;color:#000!important;font-family:var(--vis-serif)!important;font-size:17px}
+.vis-page main{padding-top:0!important;font-family:var(--vis-serif)}
+.vis-page main :where(p,li,td,th,dd,dt,label,div,span,a,summary,small,figcaption,blockquote){font-family:var(--vis-serif)}
+.vis-page main :where(code,pre,kbd,samp,.font-mono,.mono),.vis-page main :where(code,pre) *{font-family:"JetBrains Mono",Menlo,monospace!important}
+.vis-page main :where(p,li){line-height:1.7}
+.vis-page main :where(.text-xs){font-size:14px!important}
+.vis-page main :where(.text-sm){font-size:15.5px!important}
+
+/* Title band, same green field and black rule as the homepage hero. */
+.vis-hero{position:relative;isolation:isolate;margin:0 0 56px!important;padding:64px 0 52px!important}
+.vis-hero::before{content:"";position:absolute;inset:0 calc(50% - 50vw);background:var(--vis-green);border-bottom:1px solid #000;z-index:-1}
+.vis-hero h1{margin-top:0!important;font-family:var(--vis-display)!important;font-weight:400!important;color:#000!important;font-size:clamp(40px,5.4vw,72px)!important;line-height:1.02!important;letter-spacing:-.02em}
+html[lang^="zh"] .vis-hero h1{letter-spacing:0;line-height:1.15!important}
+.vis-hero p,.vis-hero .text-\[color\:var\(--ink-muted\)\]{color:#1f2a22!important;font-size:19px!important;max-width:760px}
+.vis-hero a{color:#000!important;text-decoration:underline;text-underline-offset:4px}
+.vis-hero .section-eyebrow,.vis-hero .eyebrow{color:#2d3b30!important}
+.vis-hero [class*="rounded-full"],.vis-hero .tag,.vis-hero .pill{background:#fff!important;border:1px solid #000!important;color:#000!important}
+
+/* Eyebrows: small serif in sentence case, as on gingiris.com. */
+.vis-page .section-eyebrow,.vis-page .eyebrow{font-family:var(--vis-serif)!important;font-size:15px!important;letter-spacing:.02em!important;text-transform:none!important;color:var(--vis-muted)!important}
+
+/* Headings */
+.vis-page main h2{font-family:var(--vis-display)!important;font-weight:400!important;font-size:clamp(28px,3vw,38px)!important;line-height:1.15!important;color:#000!important;margin-top:8px}
+.vis-page main h3{font-family:var(--vis-display)!important;font-weight:600!important;color:#000!important}
+.vis-page main > section,.vis-page main > div > section{margin-bottom:56px}
+
+/* Flat cards with black ink, no shadows. */
+.vis-page main :where(.card,.callout,.report-card,.tool-card,.feature-card){background:#fff!important;border:1px solid #000!important;border-radius:20px!important;box-shadow:none!important;transform:none!important}
+.vis-page main :where(.card-subtle,.card-cream,.card-cream-subtle){background:var(--vis-paper)!important;border:1px solid #000!important;border-radius:20px!important;box-shadow:none!important}
+.vis-page main :where(.report-card,.tool-card,a.card,a.card-subtle):hover{background:var(--vis-green-soft)!important}
+.vis-page main :where(.tag,.badge,[class*="rounded-full"][class*="text-[11px]"],[class*="rounded-full"][class*="text-xs"]){background:var(--vis-green-soft)!important;border:1px solid #000!important;color:#000!important;border-radius:999px!important}
+
+/* Links and buttons */
+.vis-page main a:not([class*="btn"]):not(.button):not(.card):not(.card-subtle):not(.report-card){color:var(--vis-forest)}
+.vis-page main :where(.btn-primary,.copy-btn,button.bg-blue-600,a.bg-blue-600){background:#000!important;color:#fff!important;border:1px solid #000!important;border-radius:999px!important}
+.vis-page main :where(.btn-primary,.copy-btn):hover{background:var(--vis-forest)!important}
+
+/* Code */
+.vis-page main pre{background:var(--vis-paper)!important;border:1px solid #000!important;border-radius:16px!important;color:#000!important}
+.vis-page main :not(pre)>code,.vis-page main code.inline{background:var(--vis-green-soft)!important;color:#000!important;border-radius:6px;padding:1px 6px}
+
+/* Tables */
+.vis-page main table{border-collapse:collapse;width:100%}
+.vis-page main :where(th,td){padding:10px 14px!important;border-bottom:1px solid var(--vis-line)!important;text-align:left;vertical-align:top}
+.vis-page main thead th,.vis-page main tr:first-child th{border-bottom:1px solid #000!important;font-weight:600}
+
+/* Prose */
+.vis-page .prose{color:#000!important;max-width:760px}
+.vis-page .prose :where(p,li){color:#262d27!important;font-size:18px}
+.vis-page .prose blockquote{border-left:3px solid var(--vis-green)!important;background:var(--vis-paper);padding:12px 18px;border-radius:0 14px 14px 0}
+.vis-page .prose hr{border-color:#000}
+
+/* Josefin Slab is light; keep secondary text dark enough to read. */
+.vis-page main{--vis-muted:#3b443d;--ink-muted:#3b443d!important;--ink-faint:#5d665f!important}
+.vis-page main :where(.text-gray-400,.text-gray-500,.text-gray-600,.text-slate-400,.text-slate-500){color:#3b443d!important}
+/* Long-form readability: ink-dark body copy, sentence-case headings. */
+.vis-page main :where(p,li,td,dd,blockquote){color:#1f241f!important}
+.vis-page main :where(.text-xs,.text-\[11px\],small){color:#4a514a!important}
+.vis-page main :where(h1,h2,h3,h4){text-transform:none!important;letter-spacing:-.01em}
+.vis-page main .pv2-black :where(h2,h3,p,li,b){color:#fff!important}
+.vis-page main .pv2-black :where(.pv2-sub,.pv2-eyebrow,small){color:#cfd3cc!important}
