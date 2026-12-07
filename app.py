@@ -50,6 +50,7 @@ from modules.clink_payment import (
     mark_event_seen as clink_mark_seen,
     CLINK_PRODUCTS,
     PLAN_CREDITS as CLINK_PLAN_CREDITS,
+    plan_available as clink_plan_available,
 )
 
 # Active payment provider: 'clink' (default) or 'polar' (legacy fallback)
@@ -487,7 +488,7 @@ async def create_checkout_session(request: Request):
     plan = body.get("plan", "")
     # Validate against active provider's product list
     active_products = CLINK_PRODUCTS if _PAYMENT_PROVIDER == "clink" else POLAR_PRODUCTS
-    if plan not in active_products and plan not in CLINK_PLAN_CREDITS:
+    if (plan not in active_products and plan not in CLINK_PLAN_CREDITS) or not clink_plan_available(plan):
         return JSONResponse({"error": f"Invalid plan: {plan}"}, status_code=400)
 
     # Get user info if authenticated

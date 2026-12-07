@@ -18,6 +18,8 @@ from collections import OrderedDict
 
 import httpx
 
+from .credit_catalog import SUBSCRIPTIONS, TOPUP_PACKS, pricing_version
+
 log = logging.getLogger(__name__)
 
 # UAT: https://uat-api.clinkbill.com/api  |  Prod: https://api.clinkbill.com/api
@@ -62,6 +64,7 @@ CLINK_PRODUCTS: dict[str, str] = {
     "growth_audit":  os.environ.get("CLINK_PRODUCT_GROWTH_AUDIT", ""),
     "autopilot":     os.environ.get("CLINK_PRODUCT_AUTOPILOT", ""),
     "autopilot_team":os.environ.get("CLINK_PRODUCT_AUTOPILOT_TEAM", ""),
+    **{f"topup_{p['usd']}": os.environ.get(f"CLINK_PRODUCT_TOPUP_{p['usd']}", "") for p in TOPUP_PACKS},
 }
 
 # Corresponding Clink price IDs (one price per product for simple plans).
@@ -72,6 +75,7 @@ CLINK_PRICES: dict[str, str] = {
     "growth_audit":  os.environ.get("CLINK_PRICE_GROWTH_AUDIT", ""),
     "autopilot":     os.environ.get("CLINK_PRICE_AUTOPILOT", ""),
     "autopilot_team":os.environ.get("CLINK_PRICE_AUTOPILOT_TEAM", ""),
+    **{f"topup_{p['usd']}": os.environ.get(f"CLINK_PRICE_TOPUP_{p['usd']}", "") for p in TOPUP_PACKS},
 }
 
 # Pricing in USD cents (for non-registered product mode fallback)
@@ -83,6 +87,7 @@ PLAN_AMOUNTS_CENTS: dict[str, int] = {
     "growth_audit":  19,    # $19/mo (Growth Audit subscription, 3 audits/mo)
     "autopilot":     49,    # $49/mo
     "autopilot_team":149,   # $149/mo
+    **{f"topup_{p['usd']}": p["usd"] for p in TOPUP_PACKS},
 }
 
 PLAN_CREDITS: dict[str, int] = {
@@ -94,6 +99,34 @@ PLAN_CREDITS: dict[str, int] = {
     "autopilot_team":100,
     "free":           2,
 }
+
+TOPUP_PLANS = {f"topup_{p['usd']}" for p in TOPUP_PACKS}
+V2_FREE_CREDITS = int(os.environ.get("ANALOOK_V2_FREE_CREDITS", "30"))
+
+
+def plan_credits(plan: str, default: int = 0) -> int:
+    """Credits a plan grants under the active pricing version."""
+    if pricing_version() == "v2":
+        if plan in SUBSCRIPTIONS:
+            return SUBSCRIPTIONS[plan]["credits_per_month"]
+        if plan in TOPUP_PLANS:
+            return next(p["credits"] for p in TOPUP_PACKS if f"topup_{p['usd']}" == plan)
+        if plan == "free":
+            return V2_FREE_CREDITS
+    elif plan in TOPUP_PLANS:
+        return 0
+    return PLAN_CREDITS.get(plan, default)
+
+
+def plan_amount_usd(plan: str) -> int:
+    if pricing_version() == "v2" and plan in SUBSCRIPTIONS:
+        return SUBSCRIPTIONS[plan]["usd_per_month"]
+    return PLAN_AMOUNTS_CENTS[plan]
+
+
+def plan_available(plan: str) -> bool:
+    return plan not in TOPUP_PLANS or pricing_version() == "v2"
+
 
 # Subscription plans (monthly recurring) vs one-time plans
 SUBSCRIPTION_PLANS = {"pro", "team", "autopilot", "autopilot_team"}
@@ -175,7 +208,7 @@ async def create_checkout(
             {
                 "name": f"Analook {plan_display}",
                 "quantity": 1,
-                "unitAmount": PLAN_AMOUNTS_CENTS[product_key],
+                "unitAmount": plan_amount_usd(product_key),
                 "currency": "USD",
             }
         ]
@@ -423,7 +456,7 @@ async def _grant_credits(user_id: str, plan: str, source_event_id: str | None = 
         new_balance = max(current_balance, plan_quota)
     Never downgrades a user with accumulated credits.
     """
-    credits = PLAN_CREDITS.get(plan, 0)
+    credits = plan_credits(plan, 0)
     if not credits:
         return
     try:
@@ -435,7 +468,7 @@ async def _grant_credits(user_id: str, plan: str, source_event_id: str | None = 
         sb = get_supabase()
         if not sb:
             return
-        if plan == "single_report":
+        if plan == "single_report" or plan in TOPUP_PLANS:
             # One-time top-up: increment the balance. The add_credits() Postgres
             # RPC was never created in the DB (PGRST202 "function not found"), so
             # the old sb.rpc("add_credits") call threw, got swallowed by the
@@ -448,12 +481,12 @@ async def _grant_credits(user_id: str, plan: str, source_event_id: str | None = 
             sb.table("profiles").update(
                 {"credits_balance": current + credits}
             ).eq("id", user_id).execute()
-            log.info("Clink granted %d single-report credit(s) to %s: %d→%d",
-                     credits, user_id, current, current + credits)
+            log.info("Clink granted %d one-time credit(s) for %s to %s: %d→%d",
+                     credits, plan, user_id, current, current + credits)
             profile = await get_user_profile(user_id)
             if profile:
                 await record_account_credit_event(
-                    profile, credits, "purchase_single_report",
+                    profile, credits, "purchase_single_report" if plan == "single_report" else "purchase_topup",
                     source_event_id=source_event_id,
                     metadata={"provider": "clink"},
                 )
@@ -461,7 +494,8 @@ async def _grant_credits(user_id: str, plan: str, source_event_id: str | None = 
 
         cur = sb.table("profiles").select("credits_balance").eq("id", user_id).single().execute()
         current = (cur.data or {}).get("credits_balance") or 0
-        new_balance = max(current, credits)
+        # v2 credits roll over: each paid period adds its grant on top of the balance.
+        new_balance = current + credits if pricing_version() == "v2" else max(current, credits)
         sb.table("profiles").update({
             "plan_type":             plan,
             "credits_monthly_quota": credits,
@@ -486,7 +520,7 @@ async def _grant_credits(user_id: str, plan: str, source_event_id: str | None = 
 
 async def _update_user_plan(user_id: str, plan: str, source_event_id: str | None = None) -> None:
     """Update subscription plan. Same balance-preservation rule as _grant_credits."""
-    credits = PLAN_CREDITS.get(plan, 2)
+    credits = plan_credits(plan, 2)
     try:
         from .supabase_client import get_supabase, get_user_profile
         from .insforge_client import record_account_credit_event
@@ -498,7 +532,8 @@ async def _update_user_plan(user_id: str, plan: str, source_event_id: str | None
             return
         cur = sb.table("profiles").select("credits_balance").eq("id", user_id).single().execute()
         current = (cur.data or {}).get("credits_balance") or 0
-        new_balance = max(current, credits)
+        # v2 credits roll over: each paid period adds its grant on top of the balance.
+        new_balance = current + credits if pricing_version() == "v2" else max(current, credits)
         sb.table("profiles").update({
             "plan_type":             plan,
             "credits_monthly_quota": credits,
