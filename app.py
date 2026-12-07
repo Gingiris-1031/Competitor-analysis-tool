@@ -670,7 +670,6 @@ async def api_v1_analyze(request: Request):
         "credit_charge": getattr(request.state, "credit_charge", None),
         "lang": detected_lang,
         "cancelled": False,
-        "credit_charge": getattr(request.state, "credit_charge", None),
     }
 
     background_tasks = BackgroundTasks()
