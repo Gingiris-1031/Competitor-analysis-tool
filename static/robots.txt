@@ -2,7 +2,6 @@
 User-agent: *
 Allow: /
 Disallow: /api/
-Disallow: /js/
 
 # Allow AI search engines (GEO optimization)
 User-agent: ChatGPT-User

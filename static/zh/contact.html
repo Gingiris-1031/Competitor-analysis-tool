@@ -28,16 +28,11 @@ body{font-family:Inter,-apple-system,system-ui,sans-serif;background:var(--bg);c
 .link-soft{color:var(--ink-muted);transition:color .15s}.link-soft:hover{color:var(--ink)}
 </style>
     <script src="/js/posthog.js?v=20260814"></script>
-<link href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-regular.css" rel="stylesheet"/><link href="/css/analook-vis.css?v=20261207" rel="stylesheet"/></head>
+<link href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-regular.css" rel="stylesheet"/><link href="/css/analook-vis.css?v=20261207" rel="stylesheet"/><link href="/css/site-chrome.css?v=20261207" rel="stylesheet"/>
+</head>
 <body class="min-h-screen">
 <div class="top-accent"></div>
-    <header class="border-b border-[color:var(--border)] py-5">
-        <div class="max-w-3xl mx-auto px-6 flex items-center gap-3">
-            <a href="/zh/" class="text-xl font-bold text-white hover:text-[color:var(--ink)] transition-colors">Analook</a>
-            <span class="text-[color:var(--ink-faint)]">/</span>
-            <span class="text-[color:var(--ink-muted)] text-sm">联系我们</span>
-        </div>
-    </header>
+    <!-- ac:header --><header class="ac-header"><div class="ac-bar"><a class="ac-brand" href="/zh/" aria-label="Analook 首页">Analook</a><a class="ac-by" href="https://gingiris.com/" rel="noopener" target="_blank"><img alt="Gingiris" height="24" src="/assets/brand-vnext/gingiris-logo.svg" width="76"/></a><nav class="ac-nav" aria-label="主导航"><details class="ac-menu"><summary>产品</summary><div class="ac-drop"><a href="/zh/workspace.html"><b>竞品研究报告</b><small>流量、关键词、定价与定位</small></a><a href="/zh/growth-audit.html"><b>产品增长诊断</b><small>你的产品对比市场</small></a><a href="/zh/open-source-growth-attribution.html"><b>开源项目诊断</b><small>星标、社区与发布计划</small></a><a href="/autopilot.html"><b>增长自动巡检</b><small>每周竞品监控</small></a><a href="/docs/mcp.html"><b>MCP 与 API</b><small>在 Claude、Cursor 里调用</small></a></div></details><a href="/zh/reports/">样例报告</a><a href="/comparison.html">对比</a><a href="/docs/mcp.html">MCP 与 API</a><a href="/blog/">博客</a><a href="/zh/pricing.html">定价</a></nav><div class="ac-actions"><a class="ac-lang" href="/contact.html" hreflang="en">EN</a><a class="ac-cta" href="/zh/workspace.html">进入工作台 ↗</a></div></div></header><!-- /ac:header -->
 
     <main class="max-w-3xl mx-auto px-6 py-10">
         <h1 class="text-2xl font-bold mb-2">联系我们</h1>
@@ -77,9 +72,8 @@ body{font-family:Inter,-apple-system,system-ui,sans-serif;background:var(--bg);c
             </div>
         </div>
 
-        <footer class="mt-20 pt-10 border-t border-[color:var(--border)] text-center text-[color:var(--ink-faint)] text-xs">
-            <p><a href="/zh/" class="link-soft">首页</a> · <a href="/zh/pricing.html" class="link-soft">定价</a> · <a href="/terms.html" class="link-soft">服务条款</a> · <a href="/privacy.html" class="link-soft">隐私政策</a> · <a href="/contact.html" class="link-soft">English</a></p>
-        </footer>
+
     </main>
+<!-- ac:footer --><footer class="ac-footer"><div class="ac-wrap"><div class="ac-about"><a class="ac-brand" href="/zh/">Analook</a><p>Analook 是 Gingiris 出品的竞品研究与增长诊断工具。Gingiris 团队操盘过 30+ 次 Product Hunt 日榜第一。每条结论都对应公开来源，缺的数据如实说明，不靠猜。</p><a class="ac-gingiris" href="https://gingiris.com/" rel="noopener" target="_blank">Gingiris 出品 ↗</a></div><div class="ac-cols"><div><h2>产品</h2><ul><li><a href="/zh/workspace.html">竞品研究报告</a></li><li><a href="/zh/growth-audit.html">产品增长诊断</a></li><li><a href="/zh/open-source-growth-attribution.html">开源项目诊断</a></li><li><a href="/autopilot.html">增长自动巡检</a></li><li><a href="/timeline.html">官网演进时间线</a></li><li><a href="/scorecard.html">增长记分卡</a></li><li><a href="/docs/mcp.html">MCP 与 API</a></li><li><a href="/zh/pricing.html">定价</a></li></ul></div><div><h2>报告与研究</h2><ul><li><a href="/zh/reports/">全部样例报告</a></li><li><a href="/reports/cursor.html">Cursor 拆解</a></li><li><a href="/reports/linear.html">Linear 拆解</a></li><li><a href="/reports/vercel.html">Vercel 拆解</a></li><li><a href="/research/">研究</a></li><li><a href="/research/competitive-intelligence-market-2026.html">2026 竞品情报市场地图</a></li></ul></div><div><h2>对比</h2><ul><li><a href="/compare/similarweb.html">Analook 对比 SimilarWeb</a></li><li><a href="/compare/semrush.html">Analook 对比 Semrush</a></li><li><a href="/compare/ahrefs.html">Analook 对比 Ahrefs</a></li><li><a href="/compare/crayon.html">Analook 对比 Crayon</a></li><li><a href="/compare/klue.html">Analook 对比 Klue</a></li><li><a href="/compare/visualping.html">Analook 对比 Visualping</a></li><li><a href="/compare/owler.html">Analook 对比 Owler</a></li><li><a href="/comparison.html">全部对比</a></li></ul></div><div><h2>替代方案</h2><ul><li><a href="/alternatives/similarweb.html">SimilarWeb 替代方案</a></li><li><a href="/alternatives/semrush.html">Semrush 替代方案</a></li><li><a href="/alternatives/ahrefs.html">Ahrefs 替代方案</a></li><li><a href="/alternatives/klue.html">Klue 替代方案</a></li><li><a href="/alternatives/crayon.html">Crayon 替代方案</a></li><li><a href="/alternatives/moz.html">Moz 替代方案</a></li><li><a href="/alternatives/spyfu.html">SpyFu 替代方案</a></li><li><a href="/alternatives/">全部替代方案</a></li></ul></div><div><h2>资源</h2><ul><li><a href="/blog/">博客</a></li><li><a href="/blog/competitive-analysis-guide-2026.html">竞品分析指南</a></li><li><a href="/blog/competitive-analysis-template-2026.html">竞品分析模板</a></li><li><a href="/blog/how-to-find-competitor-traffic-sources.html">查竞品流量来源</a></li><li><a href="/blog/product-hunt-launch-strategy.html">Product Hunt 发布策略</a></li><li><a href="https://gingiris.tools/" rel="noopener" target="_blank">Gingiris 增长手册</a></li><li><a href="/llms.txt">llms.txt</a></li></ul></div><div><h2>公司</h2><ul><li><a href="https://gingiris.com/" rel="noopener" target="_blank">Gingiris</a></li><li><a href="/zh/contact.html">联系我们</a></li><li><a href="/terms.html">服务条款</a></li><li><a href="/privacy.html">隐私政策</a></li></ul></div></div><div class="ac-legal"><span>© 2026 Gingiris. 保留所有权利。</span><span>analook.com</span></div></div></footer><!-- /ac:footer -->
 </body>
 </html>
