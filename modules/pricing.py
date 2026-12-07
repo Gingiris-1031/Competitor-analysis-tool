@@ -23,6 +23,44 @@ _PRICE_RE = re.compile(
     re.IGNORECASE,
 )
 _DOLLAR_RE = re.compile(r'\$\s*(\d[\d,]*(?:\.\d{1,2})?)')
+# "3.9% + $0.40" style payment / marketplace pricing.
+_TXN_FEE_RE = re.compile(r'(\d{1,2}(?:\.\d{1,2})?)\s*%\s*\+\s*\$\s*(\d+(?:\.\d{1,2})?)')
+# A dollar amount explicitly billed per period or per seat.
+_RECURRING_RE = re.compile(
+    r'\$\s*\d[\d,]*(?:\.\d{1,2})?\s*(?:/|per\s+|a\s+)\s*(?:mo\b|month|user|seat|member)',
+    re.IGNORECASE,
+)
+
+
+_SAVINGS_WORDS = ("save", "saving", "compared", "lose", "cost you", "instead of")
+
+
+def _has_recurring_price(plain: str) -> bool:
+    """True when a real per-period/per-seat price is stated (not savings copy)."""
+    for m in _RECURRING_RE.finditer(plain):
+        before = plain[max(0, m.start() - 40):m.start()].lower()
+        if not any(w in before for w in _SAVINGS_WORDS):
+            return True
+    return False
+
+
+def _find_transaction_fee(plain: str) -> dict | None:
+    """Return the headline per-transaction fee when the page states one."""
+    lower = plain.lower()
+    if "transaction" not in lower and "per sale" not in lower and "no monthly fee" not in lower:
+        return None
+    matches = list(_TXN_FEE_RE.finditer(plain))
+    if not matches:
+        return None
+    # Pages that compare providers list several fees; the site's own fee is
+    # the one repeated most often (title, hero and FAQ).
+    counts: dict[tuple, int] = {}
+    for m in matches:
+        key = (float(m.group(1)), float(m.group(2)))
+        counts[key] = counts.get(key, 0) + 1
+    percent, fixed = max(counts, key=lambda k: (counts[k], -matches.index(
+        next(m for m in matches if (float(m.group(1)), float(m.group(2))) == k))))
+    return {"percent": percent, "fixed_usd": fixed}
 
 
 def _parse_price(s: str) -> float:
@@ -98,6 +136,10 @@ async def analyze_pricing(url: str, product_name: str) -> dict:
 
 def _extract_pricing(soup: BeautifulSoup, plain: str, source_url: str, product_name: str) -> dict:
     """从 HTML 提取定价结构"""
+    fee = _find_transaction_fee(plain)
+    if fee and not _has_recurring_price(plain):
+        return _transaction_fee_pricing(fee, plain, source_url)
+
     tiers = []
     
     # Strategy 1: find price cards / plan sections
@@ -170,6 +212,35 @@ def _extract_pricing(soup: BeautifulSoup, plain: str, source_url: str, product_n
     }
 
 
+def _transaction_fee_pricing(fee: dict, plain: str, source_url: str) -> dict:
+    pct, fixed = fee["percent"], fee["fixed_usd"]
+    label = f"{pct:g}% + ${fixed:.2f}"
+    no_monthly = "no monthly fee" in plain.lower()
+    insights = [_T(
+        f"Usage-based: {label} per successful transaction" + (", no monthly fee" if no_monthly else ""),
+        f"按交易抽成：每笔成功交易 {label}" + ("，无月费" if no_monthly else ""),
+    )]
+    return {
+        "found": True,
+        "source_url": source_url,
+        "model": "transaction-fee",
+        "free_plan": False,
+        "free_trial": False,
+        "annual_discount": None,
+        "transaction_fee": {**fee, "label": label, "no_monthly_fee": no_monthly},
+        "tiers": [{
+            "name": _T("Per transaction", "按笔收费"),
+            "price_monthly": None,
+            "price_annual_monthly": None,
+            "fee_percent": pct,
+            "fee_fixed_usd": fixed,
+            "features": [],
+            "highlight": True,
+        }],
+        "insights": insights,
+    }
+
+
 def _find_price_cards(soup: BeautifulSoup) -> list:
     """尝试从 HTML 结构中识别定价卡片"""
     tiers = []
@@ -233,7 +304,7 @@ def _find_price_cards(soup: BeautifulSoup) -> list:
         
         # A generic page heading (or no nearby heading) is not enough
         # evidence to label a price as a plan.
-        if plan_name == "Plan" or plan_name in seen_prices:
+        if plan_name == "Plan" or plan_name in seen_prices or re.search(r'[$€£]\s*\d', plan_name):
             continue
         seen_prices.add(plan_name)
         

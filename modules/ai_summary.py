@@ -1523,7 +1523,12 @@ def _build_pricing_insight(pricing: dict, lang: str = "zh") -> str:
         per_month = _T(lang, "/mo", "/月")
         annual_pfx = _T(lang, " (annual ${0}/mo)", "（年付 ${0}/月）")
         for t in tiers:
-            price_str = free_word if t.get("price_monthly") == 0 else f"${t.get('price_monthly', '?')}{per_month}"
+            if t.get("fee_percent") is not None:
+                price_str = _T(lang,
+                    f"{t['fee_percent']:g}% + ${t.get('fee_fixed_usd') or 0:.2f} per transaction",
+                    f"每笔 {t['fee_percent']:g}% + ${t.get('fee_fixed_usd') or 0:.2f}")
+            else:
+                price_str = free_word if t.get("price_monthly") == 0 else f"${t.get('price_monthly', '?')}{per_month}"
             if t.get("price_annual_monthly"):
                 price_str += annual_pfx.format(t['price_annual_monthly'])
             features_str = " / ".join(t.get("features", [])[:3])

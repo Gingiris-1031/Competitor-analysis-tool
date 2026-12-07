@@ -1,0 +1,312 @@
+import os
+import unittest
+from datetime import datetime, timezone
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock, patch
+
+from modules import credit_catalog, credit_service
+
+
+class CatalogTests(unittest.TestCase):
+    def test_legacy_prices_until_v2_enabled(self):
+        with patch.dict(os.environ, {"ANALOOK_CREDIT_PRICING": ""}):
+            self.assertEqual(1, credit_catalog.task_credits("quick_scan"))
+            self.assertEqual(10, credit_catalog.task_credits("run_growth_audit"))
+            self.assertEqual(250, credit_catalog.task_credits("run_growth_plan"))
+
+    def test_v2_prices(self):
+        with patch.dict(os.environ, {"ANALOOK_CREDIT_PRICING": "v2"}):
+            self.assertEqual(15, credit_catalog.task_credits("quick_scan"))
+            self.assertEqual(110, credit_catalog.task_credits("run_growth_audit"))
+            self.assertEqual(5, credit_catalog.task_credits("page_screenshots", pages=5))
+            self.assertEqual(20, credit_catalog.task_credits("page_screenshots", pages=500))
+            quote = credit_catalog.estimate("quick_scan")
+            self.assertEqual(1.5, quote["list_price_usd"])
+            self.assertEqual("v2", quote["pricing_version"])
+
+    def test_estimate_validation(self):
+        self.assertEqual("UNKNOWN_TASK", credit_catalog.estimate("nope")["error"])
+        self.assertEqual("INVALID_ARGUMENT", credit_catalog.estimate("run_growth_plan", competitors=0)["error"])
+        self.assertEqual(4, len(credit_catalog.catalogue()["topup_packs"]))
+
+
+def _sc(sb, required=True):
+    return patch.multiple(
+        "modules.supabase_client",
+        get_supabase=MagicMock(return_value=sb),
+        supabase_required=MagicMock(return_value=required),
+        ensure_data_profile=MagicMock(return_value=True),
+        normalize_new_free_tier_credits=MagicMock(return_value=False),
+    )
+
+
+def _rpc_returning(data=None, exc=None):
+    sb = MagicMock()
+    call = sb.rpc.return_value.execute
+    if exc:
+        call.side_effect = exc
+    else:
+        call.return_value = SimpleNamespace(data=data)
+    return sb
+
+
+class ChargeTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.mirror = patch.object(credit_service, "_mirror", AsyncMock())
+        self.mirror.start()
+
+    async def asyncTearDown(self):
+        self.mirror.stop()
+
+    async def test_web_charge_uses_one_atomic_rpc(self):
+        sb = _rpc_returning(data=40)
+        with _sc(sb):
+            result = await credit_service.charge({"id": "u1"}, 60, reason="run_growth_audit_debit")
+        self.assertTrue(result["ok"])
+        self.assertEqual("profile", result["charge"]["source"])
+        name, args = sb.rpc.call_args.args
+        self.assertEqual("charge_credits", name)
+        self.assertEqual(60, args["p_amount"])
+
+    async def test_insufficient_balance(self):
+        with _sc(_rpc_returning(data=None)):
+            result = await credit_service.charge({"id": "u1"}, 60, reason="x")
+        self.assertEqual({"ok": False, "error": "INSUFFICIENT_CREDITS"}, result)
+
+    async def test_pre_migration_fallback_reverses_partial_debit(self):
+        sb = _rpc_returning(exc=Exception("PGRST202 Could not find the function"))
+        deduct = AsyncMock(side_effect=[True, True, False])
+        back = AsyncMock(return_value=True)
+        with _sc(sb), patch("modules.supabase_client.deduct_credit", deduct), \
+                patch.object(credit_service, "_credit_back_legacy", back):
+            result = await credit_service.charge({"id": "u1"}, 10, reason="x")
+        self.assertFalse(result["ok"])
+        back.assert_awaited_once_with("u1", 2)
+
+    async def test_dev_mode_is_free_only_without_supabase_config(self):
+        with _sc(None, required=False):
+            self.assertTrue((await credit_service.charge({"id": "u"}, 5, reason="x"))["ok"])
+        with _sc(None, required=True):
+            self.assertEqual("SERVICE_DEGRADED", (await credit_service.charge({"id": "u"}, 5, reason="x"))["error"])
+
+    async def test_mcp_key_spends_shared_account_balance(self):
+        user = {"id": "u1", "auth_type": "mcp_api_key", "mcp_key_id": "k1"}
+        sb = _rpc_returning(data=99)
+        with _sc(sb), \
+                patch("modules.insforge_client.reserve_mcp_key_budget", AsyncMock(return_value=True)), \
+                patch("modules.insforge_client.consume_mcp_credit", AsyncMock(return_value=None)):
+            result = await credit_service.charge(user, 15, reason="quick_scan_debit", surface="mcp")
+        self.assertTrue(result["ok"])
+        self.assertEqual("profile", result["charge"]["source"])
+        self.assertEqual("k1", result["charge"]["key_id"])
+
+    async def test_mcp_legacy_account_credits_spent_first(self):
+        user = {"id": "u1", "auth_type": "mcp_api_key", "mcp_key_id": "k1"}
+        sb = _rpc_returning(data=99)
+        with _sc(sb), \
+                patch("modules.insforge_client.reserve_mcp_key_budget", AsyncMock(return_value=True)), \
+                patch("modules.insforge_client.consume_mcp_credit", AsyncMock(return_value=2)):
+            result = await credit_service.charge(user, 1, reason="x", surface="mcp")
+        self.assertEqual("mcp_account", result["charge"]["source"])
+        sb.rpc.assert_not_called()
+
+    async def test_unknown_legacy_debit_outcome_does_not_charge_profile(self):
+        user = {"id": "u1", "auth_type": "mcp_api_key", "mcp_key_id": "k1"}
+        sb = _rpc_returning(data=99)
+        release = AsyncMock()
+        with _sc(sb), \
+                patch("modules.insforge_client.reserve_mcp_key_budget", AsyncMock(return_value=True)), \
+                patch("modules.insforge_client.consume_mcp_credit", AsyncMock(side_effect=RuntimeError("timeout"))), \
+                patch("modules.insforge_client.release_mcp_key_budget", release):
+            result = await credit_service.charge(user, 15, reason="x", surface="mcp")
+        self.assertEqual("CHARGE_FAILED", result["error"])
+        sb.rpc.assert_not_called()
+        release.assert_awaited_once()
+
+    async def test_key_budget_blocks_and_releases_on_failure(self):
+        user = {"id": "u1", "auth_type": "mcp_api_key", "mcp_key_id": "k1"}
+        with _sc(_rpc_returning(data=1)), \
+                patch("modules.insforge_client.reserve_mcp_key_budget", AsyncMock(return_value=False)):
+            result = await credit_service.charge(user, 15, reason="x", surface="mcp")
+        self.assertEqual("KEY_BUDGET_EXCEEDED", result["error"])
+
+        release = AsyncMock()
+        with _sc(_rpc_returning(data=None)), \
+                patch("modules.insforge_client.reserve_mcp_key_budget", AsyncMock(return_value=True)), \
+                patch("modules.insforge_client.consume_mcp_credit", AsyncMock(return_value=None)), \
+                patch("modules.insforge_client.release_mcp_key_budget", release):
+            result = await credit_service.charge(user, 15, reason="x", surface="mcp")
+        self.assertEqual("INSUFFICIENT_CREDITS", result["error"])
+        release.assert_awaited_once_with("k1", 15, datetime.now(timezone.utc).strftime("%Y-%m"))
+
+    async def test_balance_reports_what_one_job_can_spend(self):
+        profile = AsyncMock(return_value={"credits_balance": 30})
+        with patch("modules.supabase_client.get_user_profile", profile), \
+                patch("modules.insforge_client.get_mcp_account_balance", AsyncMock(return_value=40)):
+            web = await credit_service.get_balance({"id": "u1"})
+            mcp = await credit_service.get_balance({"id": "u1", "auth_type": "mcp_api_key"})
+        self.assertEqual(30, web["credits_balance"])
+        self.assertEqual(40, mcp["credits_balance"])
+        self.assertEqual(40, web["legacy_mcp_credits"])
+
+    async def test_refund_is_idempotent(self):
+        record = {"charge_id": "c1", "user_id": "u1", "amount": 60, "source": "profile",
+                  "key_id": None, "refunded": 0, "surface": "web"}
+        sb = _rpc_returning(data=60)
+        with _sc(sb):
+            self.assertEqual(60, await credit_service.refund(record, reason="failed"))
+            self.assertEqual(0, await credit_service.refund(record, reason="failed"))
+        self.assertEqual(1, sb.rpc.call_count)
+        self.assertEqual(("refund_credit_charge", {"p_charge_id": "c1", "p_amount": 60}), sb.rpc.call_args.args)
+
+    async def test_refund_releases_budget_in_reserved_month(self):
+        record = {"charge_id": "c1", "user_id": "u1", "amount": 15, "source": "profile",
+                  "key_id": "k1", "budget_period": "2026-11", "refunded": 0, "surface": "mcp"}
+        release = AsyncMock()
+        with _sc(_rpc_returning(data=15)), \
+                patch("modules.insforge_client.release_mcp_key_budget", release):
+            await credit_service.refund(record, reason="failed")
+        release.assert_awaited_once_with("k1", 15, "2026-11")
+
+    async def test_legacy_mcp_charge_refunds_to_mcp_account(self):
+        record = {"charge_id": "c1", "user_id": "u1", "amount": 15, "source": "mcp_account",
+                  "key_id": "k1", "budget_period": "2026-12", "refunded": 0, "surface": "mcp"}
+        sb = _rpc_returning(data=15)
+        refund_mcp = AsyncMock(return_value=True)
+        with _sc(sb), \
+                patch("modules.insforge_client.refund_mcp_credit", refund_mcp), \
+                patch("modules.insforge_client.release_mcp_key_budget", AsyncMock()), \
+                patch("modules.credit_service._credit_back_legacy", AsyncMock()) as profile_refund:
+            self.assertEqual(15, await credit_service.refund(record, reason="failed"))
+        refund_mcp.assert_awaited_once_with("k1", 15)
+        profile_refund.assert_not_called()
+        sb.rpc.assert_not_called()
+
+    async def test_failed_refund_can_be_retried(self):
+        record = {"charge_id": "c1", "user_id": "u1", "amount": 10, "source": "profile",
+                  "key_id": None, "refunded": 0}
+        with _sc(_rpc_returning(exc=Exception("network"))):
+            self.assertEqual(0, await credit_service.refund(record, reason="failed"))
+        self.assertEqual(0, record["refunded"])
+
+
+class SurfaceTests(unittest.IsolatedAsyncioTestCase):
+    async def test_estimate_cost_needs_no_auth(self):
+        from modules import mcp_app
+        with patch("modules.mcp_app._resolve_user", AsyncMock(return_value=None)):
+            quote = await mcp_app.estimate_cost("run_growth_audit")
+            listing = await mcp_app.estimate_cost()
+            bad = await mcp_app.estimate_cost("nope")
+        self.assertIn("credits", quote)
+        self.assertIn("tasks", listing)
+        self.assertEqual("INVALID_ARGUMENT", bad["error"])
+
+    async def test_mcp_analyze_reports_required_credits(self):
+        from modules import mcp_app
+        user = {"id": "u1", "auth_type": "mcp_api_key", "mcp_key_id": "k1"}
+        with patch("modules.mcp_app._resolve_user", AsyncMock(return_value=user)), \
+                patch("modules.credit_service.charge",
+                      AsyncMock(return_value={"ok": False, "error": "INSUFFICIENT_CREDITS"})):
+            result = await mcp_app.analyze_competitor("https://example.com")
+        self.assertEqual("INSUFFICIENT_CREDITS", result["error"])
+        self.assertIn("required_credits", result)
+
+    async def test_failed_job_refunds_its_charge(self):
+        import app
+        record = {"charge_id": "c1", "user_id": "u1", "amount": 10, "source": "profile", "refunded": 0}
+        refund = AsyncMock(return_value=10)
+        with patch("modules.credit_service.refund", refund):
+            await app._refund_job_charge({"credit_charge": record}, "growth_audit_failed_refund")
+            await app._refund_job_charge({}, "noop")
+        refund.assert_awaited_once()
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+class GrowthAuditResumeTest(unittest.IsolatedAsyncioTestCase):
+    async def test_checkpoint_keeps_charge_for_resumed_refund(self):
+        import app as app_module
+
+        charge = {"charge_id": "c1", "user_id": "u1", "amount": 60, "source": "profile",
+                  "key_id": None, "refunded": 0}
+        sb = MagicMock()
+        with patch("modules.supabase_client.get_supabase", return_value=sb):
+            await app_module._checkpoint_growth_audit("ga-1", {
+                "status": "running", "url": "https://x.com", "user_id": "u1", "credit_charge": charge,
+            })
+        saved = sb.table.return_value.upsert.call_args.args[0]["report"]
+        sb.table.return_value.select.return_value.eq.return_value.limit.return_value.execute.return_value = \
+            SimpleNamespace(data=[{"id": "ga-1", "user_id": None, "url": "https://x.com",
+                                   "product_name": "x", "report": saved, "status": "running"}])
+        app_module._growth_audit_jobs.pop("ga-1", None)
+        with patch("modules.supabase_client.get_supabase", return_value=sb), \
+                patch.object(app_module, "_run_growth_audit", MagicMock()), \
+                patch.object(app_module.asyncio, "create_task", MagicMock()):
+            job = await app_module._restore_growth_audit("ga-1")
+        app_module._growth_audit_jobs.pop("ga-1", None)
+        self.assertEqual(charge, job["credit_charge"])
+
+
+class ReportPrivacyTest(unittest.TestCase):
+    def test_resume_checkpoint_is_not_served(self):
+        import app as app_module
+
+        sb = MagicMock()
+        sb.table.return_value.select.return_value.eq.return_value.limit.return_value.execute.return_value = \
+            SimpleNamespace(data=[{"id": "ga-1", "report": {
+                "_partial": True, "_growth_audit_job": {"credit_charge": {"charge_id": "c1"}}}}])
+        with patch("modules.insforge_client.get_report_record_sync", return_value=None), \
+                patch("modules.supabase_client.get_supabase", return_value=sb):
+            report = app_module._load_persisted_report("ga-1")
+        self.assertEqual({"_partial": True}, report)
+
+
+class GrowthAuditFailureTest(unittest.IsolatedAsyncioTestCase):
+    async def test_failed_audit_is_persisted_as_failed_so_it_never_resumes(self):
+        import app as app_module
+
+        app_module._growth_audit_jobs["ga-2"] = {"status": "running", "url": "https://x.com",
+                                                 "credit_charge": None, "progress": {}}
+        sb = MagicMock()
+        with patch.object(app_module, "run_growth_audit", AsyncMock(return_value={"error": "boom"})), \
+                patch("modules.supabase_client.get_supabase", return_value=sb):
+            await app_module._run_growth_audit("ga-2", "https://x.com")
+        job = app_module._growth_audit_jobs.pop("ga-2")
+        self.assertEqual("failed", job["status"])
+        sb.table.return_value.update.assert_called_once_with({"status": "failed"})
+
+    async def test_failure_before_any_checkpoint_still_records_failed_row(self):
+        import app as app_module
+
+        sb = MagicMock()
+        sb.table.return_value.update.return_value.eq.return_value.execute.return_value = SimpleNamespace(data=[])
+        with patch("modules.supabase_client.get_supabase", return_value=sb):
+            await app_module._mark_growth_audit_failed("ga-4", {"url": "https://x.com", "user_id": "u1"})
+        row = sb.table.return_value.upsert.call_args.args[0]
+        self.assertEqual(("ga-4", "failed"), (row["id"], row["status"]))
+        self.assertNotIn("_growth_audit_job", row["report"])
+
+    async def test_failure_after_sections_saved_keeps_row(self):
+        import app as app_module
+
+        sb = MagicMock()
+        sb.table.return_value.update.return_value.eq.return_value.execute.return_value = SimpleNamespace(data=[{"id": "ga-5"}])
+        with patch("modules.supabase_client.get_supabase", return_value=sb):
+            await app_module._mark_growth_audit_failed("ga-5", {"url": "https://x.com"})
+        sb.table.return_value.upsert.assert_not_called()
+
+    async def test_failed_row_restores_as_failed_without_resuming(self):
+        import app as app_module
+
+        sb = MagicMock()
+        sb.table.return_value.select.return_value.eq.return_value.limit.return_value.execute.return_value = \
+            SimpleNamespace(data=[{"id": "ga-3", "url": "https://x.com", "status": "failed",
+                                   "report": {"_growth_audit_job": {"credit_charge": {"charge_id": "c"}}}}])
+        run = MagicMock()
+        with patch("modules.supabase_client.get_supabase", return_value=sb), \
+                patch.object(app_module, "_run_growth_audit", run):
+            job = await app_module._restore_growth_audit("ga-3")
+        self.assertEqual("failed", job["status"])
+        run.assert_not_called()
