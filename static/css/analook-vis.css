@@ -100,3 +100,4 @@ html body.analook-case-study,.analook-case-study header,.analook-case-study foot
 .tool-card{background:#fff!important;border-color:var(--vis-line)!important;color:#000!important}
 code.inline{background:var(--vis-blue-soft)!important;color:#000!important}
 .text-amber-400{color:#7a5a00!important}
+[class*="bg-amber-9"]{background:#fff4d6!important;border-color:#c9a64a!important}
