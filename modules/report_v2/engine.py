@@ -1,6 +1,7 @@
 """Orchestrates collect → A chapters → card/A0 → B chapters → redlines + score → targeted rewrites."""
 import asyncio
 import json
+import re
 import time
 
 from . import chapters as C
@@ -14,10 +15,18 @@ SELL_SCORE = 75
 LENGTH_FACTOR = 0.7
 A_MAX_CHARS, B_MAX_CHARS = 12000, 15000
 FIT_SYSTEM = (
-    "你是报告编辑。把下面这一章压缩到 {limit} 字以内，只输出改好的本章 Markdown。"
+    "你是报告编辑。这一章现在 {now} 字，必须压缩到 {limit} 字以内（约删掉 {cut}%），只输出改好的本章 Markdown。"
     "必须保留：章节标题、每条判断和它的置信度、证据编号（如 E12）、所有带出处的数字、最后的「所以我们该：」行。"
     "删掉：重复的证据复述、铺垫、和其它章节重复的背景；表格只留决策需要的行。不要新增任何事实或数字。"
 )
+PATCH_SYSTEM = (
+    "你是报告编辑。下面这一章被审稿人指出了具体问题。只改有问题的句子或表格行，其余一字不动。"
+    '只输出 JSON：{"edits":[{"old":"原文中一字不差的片段","new":"改好的片段"}]}。'
+    "改法：数字缺证据编号的，补上证据表里对应的编号；证据表里找不到的数字，删掉这个数字或整句；"
+    "把一家公司的事实写到另一家的，按证据表改正；结论与数据矛盾的，按数据改结论并降低置信度；"
+    "整段英文要翻译成中文，必须保留的原文用「」括起。不要新增证据表里没有的事实或数字，不要删「所以我们该：」行。"
+)
+DECISION = "所以我们该"
 
 
 def render_card(card: dict) -> str:
@@ -85,17 +94,61 @@ class Engine:
         self.chapters[cid] = text
         self.progress("chapter", cid)
 
-    async def _fit(self, text: str, max_chars: int) -> str:
-        """One compression pass for an over-long chapter; keeps the original if the edit fails or grows."""
+    async def _fit(self, text: str, max_chars: int, attempts: int = 3) -> str:
+        """Compress an over-long chapter, retrying until it fits; keeps the shortest valid edit, else the original."""
+        best = text
+        for _ in range(attempts):
+            if len(best) <= max_chars:
+                break
+            target = int(max_chars * 0.85)
+            sys = FIT_SYSTEM.format(now=len(best), limit=target, cut=max(10, round(100 - 100 * target / len(best))))
+            try:
+                async with self.sem:
+                    fitted = await self.llm.chat(sys, best, max_tokens=6000 if max_chars > 3000 else 3500, temperature=0.1)
+            except (RuntimeError, ValueError):
+                break
+            if not fitted.strip() or len(fitted) >= len(best) or (DECISION in text and DECISION not in fitted):
+                break
+            best = fitted
+        return best
+
+    async def _patch(self, cid: str, problems: list) -> None:
+        """Fix flagged sentences in place instead of rewriting the chapter, so fixes do not create new problems."""
+        text = self.chapters.get(cid)
+        if not text:
+            return
+        user = (f"本章原文：\n{text}\n\n审稿指出的问题：\n- " + "\n- ".join(problems[:12]) +
+                f"\n\n证据表：\n{self.reg.render()[:30000]}")
         try:
             async with self.sem:
-                fitted = await self.llm.chat(FIT_SYSTEM.format(limit=int(max_chars * 0.85)), text,
-                                             max_tokens=6000 if max_chars > 3000 else 3500, temperature=0.1)
-        except (RuntimeError, ValueError):
-            return text
-        return fitted if fitted.strip() and len(fitted) < len(text) else text
+                data = await self.llm.chat_json(PATCH_SYSTEM, user, max_tokens=3000, temperature=0.1)
+        except (RuntimeError, ValueError, json.JSONDecodeError):
+            return
+        for e in data.get("edits") or []:
+            old, new = str(e.get("old") or ""), str(e.get("new") or "")
+            if old and old in text and not (DECISION in old and DECISION not in new):
+                text = text.replace(old, new, 1)
+        self.chapters[cid] = text
+        self.progress("patched", cid)
 
-    async def _enforce_length(self, passes: int = 2):
+    def _strip_units(self, issues: list) -> None:
+        """Last resort: drop the table row, line or sentence that still breaks a deterministic redline."""
+        for i in issues:
+            cid, unit = i.get("chapter"), (i.get("detail") or "").strip()
+            if i["type"] not in ("unsourced_number", "english_leak") or cid not in self.chapters or len(unit) < 8:
+                continue
+            text, head = self.chapters[cid], unit[:60]
+            line = next((ln for ln in text.splitlines() if head in ln), None)
+            if line is None or DECISION in line and DECISION in unit:
+                continue
+            if line.strip().startswith("|") or i["type"] == "english_leak" or line.strip() == unit:
+                text = text.replace(line + "\n", "", 1) if line + "\n" in text else text.replace(line, "", 1)
+            else:
+                m = re.search(re.escape(head.rstrip("。！？；")) + r"[^。！？；\n]*[。！？；]?", line)
+                text = text.replace(m.group(0), "", 1) if m else text
+            self.chapters[cid] = text
+
+    async def _enforce_length(self, passes: int = 3):
         """Compress every chapter past its share until A and B fit their caps."""
         lim = self._limits()
         for _ in range(passes):
@@ -183,23 +236,34 @@ class Engine:
             except (RuntimeError, ValueError) as exc:
                 self.progress("judge_failed", str(exc)[:200])
                 judged = {"total": 0, "items": [], "redlines": [{"type": "judge_failed", "chapter": "report", "quote": str(exc)[:200]}]}
-            red = R.redlines(issues) + judged["redlines"]
+            judge_red = await S.verify(self.llm, judged["redlines"], self._checkable(), self.reg.render())
+            red = R.redlines(issues) + judge_red
             rounds.append({"round": rnd, "score": judged["total"], "items": judged["items"],
-                           "redlines": red, "issues": issues})
+                           "redlines": red, "issues": issues, "judge_flagged": len(judged["redlines"])})
             self.progress("scored", rnd, judged["total"], len(red))
             if (judged["total"] >= self.target and not red) or rnd == self.max_rounds:
                 break
             fixes: dict = {}
-            for i in issues + judged["redlines"]:
-                fixes.setdefault(i.get("chapter") or "card", []).append(f"[{i['type']}] {i.get('detail') or i.get('quote', '')} {i.get('why', '')}".strip())
-            for item in judged["items"]:
-                if item["score"] < item["max"] * 0.8 and item["fix"]:
-                    for ch in item["chapters"][:2]:
-                        fixes.setdefault(ch, []).append(f"[{item['id']} {item['name']} {item['score']}/{item['max']}] {item['fix']}")
-            tasks = [self._write(cid, f) for cid, f in fixes.items() if cid in C.ALL_CHAPTERS or cid == "A0"]
-            if "card" in fixes:
-                tasks.append(self._card(fixes["card"]))
+            for i in (issues if rnd == 0 else R.redlines(issues)) + judge_red:
+                for ch in str(i.get("chapter") or "card").replace("/", ",").split(","):
+                    fixes.setdefault(ch.strip() or "card", []).append(
+                        f"[{i['type']}] {i.get('detail') or i.get('quote', '')} {i.get('why', '')}".strip())
+            card_fixes = fixes.pop("card", None) or fixes.pop("结论卡", None)
+            if rnd == 0:
+                for item in judged["items"]:
+                    if item["score"] < item["max"] * 0.8 and item["fix"]:
+                        for ch in item["chapters"][:2]:
+                            fixes.setdefault(ch, []).append(f"[{item['id']} {item['name']} {item['score']}/{item['max']}] {item['fix']}")
+                tasks = [self._write(cid, f) for cid, f in fixes.items() if cid in C.ALL_CHAPTERS or cid == "A0"]
+            else:
+                tasks = [self._patch(cid, f) for cid, f in fixes.items() if cid in self.chapters]
+            if card_fixes:
+                tasks.append(self._card(card_fixes))
             await asyncio.gather(*tasks)
+            if rnd == self.max_rounds - 1:
+                await self._enforce_length()
+                self._strip_units(R.redlines(R.check(self._checkable(), self.card, self.reg.ids(), self.lang, self.audit_date,
+                                                     evidence_text=self.reg.render(), limits=self._limits())))
         final = rounds[-1]
         sellable = final["score"] >= SELL_SCORE and not final["redlines"]
         md = self.markdown()

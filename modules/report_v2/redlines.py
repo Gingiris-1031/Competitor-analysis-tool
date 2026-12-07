@@ -40,6 +40,7 @@ def check(chapters: dict, card: dict, valid_ids: set, lang: str, audit_date: str
           limits: dict | None = None) -> list:
     issues = []
     evidence_numbers = {n.replace(",", "") for n in re.findall(r"\d[\d,]*(?:\.\d+)?", evidence_text)}
+    evidence_lower = evidence_text.lower()
     ay, am = _audit_month(audit_date)
     for cid, text in chapters.items():
         bad_ids = sorted({f"E{n}" for n in CITE.findall(text)} - valid_ids)
@@ -63,7 +64,9 @@ def check(chapters: dict, card: dict, valid_ids: set, lang: str, audit_date: str
                 issues.append({"type": "unsourced_number", "chapter": cid, "detail": unit[:160]})
         if lang == "zh" and cid not in EXEMPT_LANG:
             for line in text.splitlines():
-                clean = re.sub(r"https?://\S+|`[^`]*`|「[^」]*」|“[^”]*”|\bE\d+\b|[*#|>\-]", " ", line)
+                clean = re.sub(r"https?://\S+|`[^`]*`|「[^」]*」|“[^”]*”|\"[^\"]*\"|\bE\d+\b|[*#|>\-]", " ", line)
+                clean = " ".join(p for p in re.split(r"[/,;:()（）、]", clean)
+                                 if len(p.strip()) < 4 or p.strip().lower() not in evidence_lower)
                 letters = len(re.findall(r"[A-Za-z]", clean))
                 cjk = len(re.findall(r"[\u4e00-\u9fff]", clean))
                 if letters > 60 and cjk < 6:

@@ -272,3 +272,51 @@ def test_growth_plan_accepts_english():
     spec, err = validate({"own_url": "https://waffo.ai", "competitor_urls": "creem.io", "lang": "en"})
     assert err is None and spec["lang"] == "en"
     assert validate({"own_url": "https://waffo.ai", "competitor_urls": "creem.io", "lang": "fr"})[1]
+
+
+def test_patch_applies_exact_edits_and_keeps_decision_line():
+    from modules.report_v2.engine import Engine
+
+    class FakeLLM:
+        async def chat_json(self, *a, **k):
+            return {"edits": [{"old": "月访问 50 万", "new": "月访问 50 万（E3）"}, {"old": "不存在的句子", "new": "x"},
+                              {"old": "**所以我们该：** 改首屏。", "new": ""}]}
+
+    class Reg:
+        def render(self, *a):
+            return "E3 月访问 50 万"
+
+    eng = Engine.__new__(Engine)
+    eng.sem, eng.llm, eng.reg, eng.progress = asyncio.Semaphore(1), FakeLLM(), Reg(), lambda *a: None
+    eng.chapters = {"A4": "对手月访问 50 万。\n**所以我们该：** 改首屏。"}
+    asyncio.run(eng._patch("A4", ["[unsourced_number] 对手月访问 50 万。"]))
+    assert eng.chapters["A4"] == "对手月访问 50 万（E3）。\n**所以我们该：** 改首屏。"
+
+
+def test_verify_keeps_only_confirmed_judge_redlines():
+    from modules.report_v2 import scorer
+
+    class FakeLLM:
+        async def chat_json(self, *a, **k):
+            return {"confirmed": [1]}
+
+    flagged = [{"type": "entity_mixup", "chapter": "A6", "quote": "a"}, {"type": "conclusion_contradicts_data", "chapter": "B1", "quote": "b"}]
+    assert asyncio.run(scorer.verify(FakeLLM(), flagged, {"A6": "a", "B1": "b"}, "")) == [flagged[1]]
+
+
+def test_english_quoted_verbatim_from_evidence_is_not_a_leak():
+    line = "| 首屏 CTA | Global Revenue, Simplified for Developers（E39） | Build with AI. Sell with Creem and ship faster today（E10） |"
+    text = f"{line}\n置信度：中，置信度：中\n**所以我们该：** 改。"
+    issues = R.check({"A3": text}, {}, {"E10", "E39"}, "zh", "2026-12-07",
+                     evidence_text="Global Revenue, Simplified for Developers. Build with AI. Sell with Creem and ship faster today")
+    assert "english_leak" not in {i["type"] for i in issues}
+
+
+def test_strip_units_drops_unsourced_table_row_and_sentence():
+    from modules.report_v2.engine import Engine
+
+    eng = Engine.__new__(Engine)
+    eng.chapters = {"A5": "| 词 | 量 |\n|---|---|\n| arr meaning | 6,600 |\n对手粉丝 12,000 人。我们落后。\n**所以我们该：** 写博客。"}
+    eng._strip_units([{"type": "unsourced_number", "chapter": "A5", "detail": "| arr meaning | 6,600 |"},
+                      {"type": "unsourced_number", "chapter": "A5", "detail": "对手粉丝 12,000 人。"}])
+    assert eng.chapters["A5"] == "| 词 | 量 |\n|---|---|\n我们落后。\n**所以我们该：** 写博客。"

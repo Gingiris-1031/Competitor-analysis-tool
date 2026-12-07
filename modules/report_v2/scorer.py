@@ -46,5 +46,29 @@ async def score(llm, report_md: str, evidence_text: str) -> dict:
     return {"total": round(total, 1), "items": items, "redlines": red}
 
 
+VERIFY_SYSTEM = """你是事实核查员。另一位审稿人怀疑报告里有下面这些红线问题。逐条对照证据表和原文核实，只保留确实成立的：
+- entity_mixup 成立：原文把甲公司的数据、账号或产品写成了乙公司的；
+- conclusion_contradicts_data 成立：原文结论和证据表数据方向相反；只是置信度偏高、措辞偏强、或证据表没覆盖到，不算；
+- conflict_averaged 成立：两个来源数字冲突，原文取了平均或只写其一且没说明。
+只输出 JSON：{"confirmed":[成立的序号]}"""
+
+
+async def verify(llm, flagged: list, chapters: dict, evidence_text: str) -> list:
+    """Second, focused pass over judge-flagged redlines; drops the ones a fact check does not uphold."""
+    if not flagged:
+        return []
+    lines = [f"[{n}] {r.get('type')}｜{r.get('chapter')}｜原文：{r.get('quote', '')}｜理由：{r.get('why', '')}"
+             for n, r in enumerate(flagged)]
+    involved = {c.strip() for r in flagged for c in str(r.get("chapter") or "").replace("/", ",").split(",")}
+    text = "\n\n".join(chapters[c] for c in sorted(involved) if c in chapters)
+    user = f"待核实：\n" + "\n".join(lines) + f"\n\n证据表：\n{evidence_text[:30000]}\n\n相关章节原文：\n{text[:20000]}"
+    try:
+        data = await llm.chat_json(VERIFY_SYSTEM, user, role="judge", max_tokens=1500, temperature=0)
+    except (RuntimeError, ValueError):
+        return flagged
+    keep = {int(i) for i in data.get("confirmed") or [] if str(i).isdigit()}
+    return [r for n, r in enumerate(flagged) if n in keep]
+
+
 def dumps(result: dict) -> str:
     return json.dumps(result, ensure_ascii=False, indent=1)
