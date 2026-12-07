@@ -361,3 +361,13 @@ def test_fit_always_reaches_budget_even_when_llm_will_not_cut():
     text = "## A1. 产品\n" + "这是一句可以删掉的话。" * 50 + "\n**所以我们该：** 改首屏。"
     out = asyncio.run(eng._fit(text, 200))
     assert len(out) <= 200 and out.endswith("**所以我们该：** 改首屏。")
+
+
+def test_word_count_counts_cjk_and_latin_words_not_markup():
+    assert R.word_count("| Creem 有 634 个关键词（E3） |\n|---|\nhttps://x.com/a") == len("有个关键词") + 3
+
+
+def test_list_items_trim_as_whole_lines():
+    from modules.report_v2.engine import _units
+
+    assert [u[1] for u in _units("**1. 第一句。第二句。**") if u[2]] == ["**1. 第一句。第二句。**"]

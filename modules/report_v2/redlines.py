@@ -36,6 +36,12 @@ def _grounded(unit: str, evidence_numbers: set) -> bool:
     return bool(nums) and nums <= evidence_numbers
 
 
+
+def word_count(text: str) -> int:
+    """字数 the way Word counts it: each CJK character, plus each Latin word or number; markup and URLs are free."""
+    text = re.sub(r"https?://\S+", "", text)
+    return len(re.findall(r"[\u4e00-\u9fff]", text)) + len(re.findall(r"[A-Za-z0-9][A-Za-z0-9.,%$'’-]*", text))
+
 def check(chapters: dict, card: dict, valid_ids: set, lang: str, audit_date: str, *, evidence_text: str = "",
           limits: dict | None = None) -> list:
     issues = []
@@ -84,9 +90,9 @@ def check(chapters: dict, card: dict, valid_ids: set, lang: str, audit_date: str
         if "所以我们该" not in text and cid not in ("A0", "card"):
             issues.append({"type": "missing_decision", "chapter": cid, "detail": "缺少\"所以我们该\"决策行"})
         limit = (limits or {}).get(cid)
-        if limit and len(text) > limit * 1.5:
+        if limit and word_count(text) > limit * 1.5:
             issues.append({"type": "over_length", "chapter": cid,
-                           "detail": f"本章 {len(text)} 字，超过上限 {limit} 字：删掉重复证据和铺垫，压缩到 {limit} 字以内"})
+                           "detail": f"本章 {word_count(text)} 字，超过上限 {limit} 字：删掉重复证据和铺垫，压缩到 {limit} 字以内"})
     issues += check_card(card)
     return issues
 

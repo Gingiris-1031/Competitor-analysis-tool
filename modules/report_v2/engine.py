@@ -45,7 +45,7 @@ def _units(text: str) -> list:
         nxt = lines[i + 1].strip() if i + 1 < len(lines) else ""
         if not st or st.startswith("#") or DECISION in ln or _TABLE_SEP.match(st) or (st.startswith("|") and _TABLE_SEP.match(nxt)):
             out.append([i, ln, False])
-        elif st.startswith("|"):
+        elif st.startswith("|") or re.match(r"(?:[-*>]|\d+[.、)]|\*\*)", st):
             out.append([i, ln, True])
         else:
             out += [[i, piece, True] for piece in _SENT.findall(ln)] or [[i, ln, False]]
@@ -216,22 +216,23 @@ class Engine:
             self.chapters[cid] = text
 
     async def _enforce_length(self, passes: int = 3):
-        """Shave only the excess over each cap, taking it first from chapters past their own limit."""
-        lim = self._limits()
+        """Shave only the excess 字数 over each cap, taking it first from chapters past their own limit."""
+        lim, wc = self._limits(), R.word_count
         for _ in range(passes):
             jobs = []
             for part, cap in (("A", A_MAX_CHARS), ("B", B_MAX_CHARS)):
-                keys = [k for k in self.chapters if k.startswith(part)]
-                if sum(len(self.chapters[k]) for k in keys) <= cap:
+                keys = [k for k in self.chapters if k.startswith(part) and wc(self.chapters[k])]
+                size = {k: wc(self.chapters[k]) for k in keys}
+                total = sum(size.values())
+                if total <= cap:
                     continue
-                total = sum(len(self.chapters[k]) for k in keys)
-                over = {k: max(0, len(self.chapters[k]) - lim[k]) for k in keys}
+                over = {k: max(0, size[k] - lim[k]) for k in keys}
                 cut = total - int(cap * 0.97)
                 if sum(over.values()) >= cut:
                     share = {k: cut * over[k] / sum(over.values()) for k in keys}
                 else:
-                    share = {k: cut * len(self.chapters[k]) / total for k in keys}
-                jobs += [(k, int(len(self.chapters[k]) - share[k])) for k in keys if share[k] >= 1]
+                    share = {k: cut * size[k] / total for k in keys}
+                jobs += [(k, int(len(self.chapters[k]) * (1 - share[k] / size[k]))) for k in keys if share[k] >= 1]
             if not jobs:
                 return
 
@@ -242,7 +243,7 @@ class Engine:
     def _length_issues(self) -> list:
         issues = []
         for part, cap in (("A", A_MAX_CHARS), ("B", B_MAX_CHARS)):
-            sizes = {k: len(v) for k, v in self.chapters.items() if k.startswith(part)}
+            sizes = {k: R.word_count(v) for k, v in self.chapters.items() if k.startswith(part)}
             total = sum(sizes.values())
             if total > cap:
                 worst = max(sizes, key=sizes.get)
@@ -313,7 +314,7 @@ class Engine:
             red = R.redlines(issues) + judge_red
             rounds.append({"round": rnd, "score": judged["total"], "items": judged["items"],
                            "redlines": red, "issues": issues, "judge_flagged": len(judged["redlines"]),
-                           "chars": {p: sum(len(v) for k, v in self.chapters.items() if k.startswith(p)) for p in "AB"}})
+                           "chars": {p: sum(R.word_count(v) for k, v in self.chapters.items() if k.startswith(p)) for p in "AB"}})
             self.progress("scored", rnd, judged["total"], len(red), rounds[-1]["chars"])
             if (judged["total"] >= self.target and not red) or rnd == self.max_rounds:
                 break
@@ -341,8 +342,8 @@ class Engine:
         final = rounds[-1]
         sellable = final["score"] >= SELL_SCORE and not final["redlines"]
         md = self.markdown()
-        a_chars = sum(len(v) for k, v in self.chapters.items() if k.startswith("A"))
-        b_chars = sum(len(v) for k, v in self.chapters.items() if k.startswith("B"))
+        a_chars = sum(R.word_count(v) for k, v in self.chapters.items() if k.startswith("A"))
+        b_chars = sum(R.word_count(v) for k, v in self.chapters.items() if k.startswith("B"))
         return {"status": "sellable" if sellable else "not_sellable", "score": final["score"], "rounds": rounds,
                 "markdown": md, "card": self.card, "evidence": self.reg.items, "gaps": self.reg.gaps,
                 "data_cost_usd": col["data_cost_usd"], "provider_calls": col["provider_calls"], "llm_usage": self.llm.usage,
