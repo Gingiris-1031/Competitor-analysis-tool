@@ -1,5 +1,7 @@
 """LLM judge for the 100-point rubric (v2 plan §6.2). A different model from the writer by default."""
+import asyncio
 import json
+import re
 
 RUBRIC = [
     ("R1", "结论卡可直接用", 15, ["card", "A0"], "一句话判断明确且有证据；转折、渠道、借鉴、避坑都具体；3 个动作各有预算、负责人、指标、停止条件；客户看完知道这周做什么。"),
@@ -28,7 +30,22 @@ def rubric_text() -> str:
     return "\n".join(f"{rid} {name}（满分 {mx}，看 {','.join(ch)}）：{crit}" for rid, name, mx, ch, crit in RUBRIC)
 
 
-async def score(llm, report_md: str, evidence_text: str) -> dict:
+async def score(llm, report_md: str, evidence_text: str, passes: int = 2) -> dict:
+    """Average independent judge passes so one lenient or harsh read cannot decide the gate; redlines are pooled."""
+    results = await asyncio.gather(*(_score_once(llm, report_md, evidence_text) for _ in range(passes)),
+                                   return_exceptions=True)
+    ok = [r for r in results if isinstance(r, dict)]
+    if not ok:
+        raise next(r for r in results if isinstance(r, BaseException))
+    items = []
+    for n, item in enumerate(ok[0]["items"]):
+        item = dict(item, score=round(sum(r["items"][n]["score"] for r in ok) / len(ok), 1))
+        items.append(item)
+    return {"total": round(sum(i["score"] for i in items), 1), "items": items,
+            "redlines": [red for r in ok for red in r["redlines"]], "passes": len(ok)}
+
+
+async def _score_once(llm, report_md: str, evidence_text: str) -> dict:
     user = (f"评分表：\n{rubric_text()}\n\n证据表（节选）：\n{evidence_text[:30000]}\n\n报告全文：\n{report_md}")
     data = await llm.chat_json(JUDGE_SYSTEM, user, role="judge", max_tokens=5000, temperature=0)
     by_id = {i.get("id"): i for i in data.get("items") or []}
@@ -48,9 +65,11 @@ async def score(llm, report_md: str, evidence_text: str) -> dict:
 
 VERIFY_SYSTEM = """你是事实核查员。另一位审稿人怀疑报告里有下面这些红线问题。逐条对照证据表和原文核实，只保留确实成立的：
 - entity_mixup 成立：原文把甲公司的数据、账号或产品写成了乙公司的；
-- conclusion_contradicts_data 成立：原文结论和证据表数据方向相反；只是置信度偏高、措辞偏强、或证据表没覆盖到，不算；
+- conclusion_contradicts_data 成立：原文结论和证据表数据方向相反；
 - conflict_averaged 成立：两个来源数字冲突，原文取了平均或只写其一且没说明。
-只输出 JSON：{"confirmed":[成立的序号]}"""
+以下都不算：原文已写明来源冲突并分别列出各自数字；原文写「本次未采集到」「官网未公开」；已标为假设、估算或预测的数字；置信度偏高、措辞偏强、证据表没覆盖到。
+每条成立的都必须从证据表一字不差地摘一段能证明问题的原文（至少 8 个字），摘不出来就不算成立。
+只输出 JSON：{"confirmed":[{"n":序号,"evidence":"证据表原文片段"}]}"""
 
 
 async def verify(llm, flagged: list, chapters: dict, evidence_text: str) -> list:
@@ -66,7 +85,12 @@ async def verify(llm, flagged: list, chapters: dict, evidence_text: str) -> list
         data = await llm.chat_json(VERIFY_SYSTEM, user, role="judge", max_tokens=1500, temperature=0)
     except (RuntimeError, ValueError):
         return flagged
-    keep = {int(i) for i in data.get("confirmed") or [] if str(i).isdigit()}
+    squash = lambda t: re.sub(r"\s+", "", str(t))
+    haystack, keep = squash(evidence_text), set()
+    for c in data.get("confirmed") or []:
+        quote = squash(c.get("evidence", "")) if isinstance(c, dict) else ""
+        if len(quote) >= 8 and quote in haystack and str(c.get("n")).isdigit():
+            keep.add(int(c["n"]))
     return [r for n, r in enumerate(flagged) if n in keep]
 
 

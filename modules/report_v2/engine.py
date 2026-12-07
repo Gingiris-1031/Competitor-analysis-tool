@@ -108,7 +108,7 @@ def best_round(rounds: list) -> int:
     return max(clean, key=lambda n: (rounds[n]["score"], n)) if clean else len(rounds) - 1
 
 class Engine:
-    def __init__(self, brand: dict, competitors: list, *, lang="zh", market_db="us", target=80, max_rounds=2,
+    def __init__(self, brand: dict, competitors: list, *, lang="zh", market_db="us", target=80, max_rounds=3,
                  data_budget_usd=4.0, concurrency=6, progress=None, on_draft=None):
         self.on_draft = on_draft
         self.brand, self.competitors = brand, competitors
@@ -333,7 +333,7 @@ class Engine:
                     fixes.setdefault(ch.strip() or "card", []).append(
                         f"[{i['type']}] {i.get('detail') or i.get('quote', '')} {i.get('why', '')}".strip())
             card_fixes = fixes.pop("card", None) or fixes.pop("结论卡", None)
-            if rnd == 0:
+            if rnd < self.max_rounds - 1:
                 for item in judged["items"]:
                     if item["score"] < item["max"] * 0.8 and item["fix"]:
                         for ch in item["chapters"][:2]:

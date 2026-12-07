@@ -298,10 +298,10 @@ def test_verify_keeps_only_confirmed_judge_redlines():
 
     class FakeLLM:
         async def chat_json(self, *a, **k):
-            return {"confirmed": [1]}
+            return {"confirmed": [{"n": 1, "evidence": "Creem 月访问 50 万"}, {"n": 0, "evidence": "证据表里没有的话"}]}
 
     flagged = [{"type": "entity_mixup", "chapter": "A6", "quote": "a"}, {"type": "conclusion_contradicts_data", "chapter": "B1", "quote": "b"}]
-    assert asyncio.run(scorer.verify(FakeLLM(), flagged, {"A6": "a", "B1": "b"}, "")) == [flagged[1]]
+    assert asyncio.run(scorer.verify(FakeLLM(), flagged, {"A6": "a", "B1": "b"}, "E3 Creem 月访问 50 万")) == [flagged[1]]
 
 
 def test_english_quoted_verbatim_from_evidence_is_not_a_leak():
@@ -380,3 +380,18 @@ def test_best_round_keeps_clean_high_score_over_later_failures():
     assert best_round([r(70, ["x"]), r(77), r(0)]) == 1
     assert best_round([r(70, ["x"]), r(80, ["y"])]) == 1
     assert best_round([r(76), r(76)]) == 1
+
+
+def test_score_averages_judge_passes_and_pools_redlines():
+    from modules.report_v2 import scorer
+
+    class FakeLLM:
+        calls = 0
+
+        async def chat_json(self, *a, **k):
+            FakeLLM.calls += 1
+            v = 8 if FakeLLM.calls == 1 else 6
+            return {"items": [{"id": "R2", "score": v}], "redlines": [{"type": "entity_mixup", "quote": str(v)}]}
+
+    out = asyncio.run(scorer.score(FakeLLM(), "md", "ev"))
+    assert out["items"][1]["score"] == 7 and len(out["redlines"]) == 2
