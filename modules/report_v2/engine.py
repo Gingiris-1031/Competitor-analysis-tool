@@ -141,8 +141,6 @@ class Engine:
         async with self.sem:
             text = await self.llm.chat(self._sys(cid, title, int(max_chars * LENGTH_FACTOR)), user,
                                        max_tokens=6000 if cid == "B6" else 3500)
-        if len(text) > max_chars:
-            text = await self._fit(text, max_chars)
         self.chapters[cid] = text
         self.progress("chapter", cid)
 
