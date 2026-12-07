@@ -27,6 +27,7 @@ PATCH_SYSTEM = (
     "整段英文要翻译成中文，必须保留的原文用「」括起。不要新增证据表里没有的事实或数字，不要删「所以我们该：」行。"
 )
 DECISION = "所以我们该"
+STRIPPABLE = {"unsourced_number", "english_leak", "entity_mixup", "conclusion_contradicts_data", "conflict_averaged"}
 RANK_SYSTEM = (
     "你是报告编辑。这一章超长，要删掉一部分句子或表格行。下面每行是一个可删单元，格式为「序号｜内容」。"
     "按「最该删」到「最不该删」排序，把至少一半单元的序号列出来。优先删：重复别处的背景、证据复述、铺垫、"
@@ -203,16 +204,18 @@ class Engine:
         self.progress("patched", cid)
 
     def _strip_units(self, issues: list) -> None:
-        """Last resort: drop the table row, line or sentence that still breaks a deterministic redline."""
+        """Last resort: drop the table row, line or sentence that still breaks a redline after it was patched."""
         for i in issues:
-            cid, unit = i.get("chapter"), (i.get("detail") or "").strip()
-            if i["type"] not in ("unsourced_number", "english_leak") or cid not in self.chapters or len(unit) < 8:
+            unit = (i.get("detail") or i.get("quote") or "").strip()
+            cid = next((c.strip() for c in str(i.get("chapter") or "").replace("/", ",").split(",")
+                        if c.strip() in self.chapters and unit[:60] in self.chapters[c.strip()]), None)
+            if i["type"] not in STRIPPABLE or cid is None or len(unit) < 8:
                 continue
             text, head = self.chapters[cid], unit[:60]
             line = next((ln for ln in text.splitlines() if head in ln), None)
             if line is None or DECISION in line and DECISION in unit:
                 continue
-            if line.strip().startswith("|") or i["type"] == "english_leak" or line.strip() == unit:
+            if line.strip().startswith("|") or i["type"] == "english_leak" or line.strip() == unit or len(unit) >= len(line.strip()) * 0.8:
                 text = text.replace(line + "\n", "", 1) if line + "\n" in text else text.replace(line, "", 1)
             else:
                 m = re.search(re.escape(head.rstrip("。！？；")) + r"[^。！？；\n]*[。！？；]?", line)
@@ -346,8 +349,9 @@ class Engine:
             await asyncio.gather(*tasks)
             if rnd == self.max_rounds - 1:
                 await self._enforce_length()
-                self._strip_units(R.redlines(R.check(self._checkable(), self.card, self.reg.ids(), self.lang, self.audit_date,
-                                                     evidence_text=self.reg.render(), limits=self._limits())))
+                self._strip_units(judge_red + R.redlines(R.check(self._checkable(), self.card, self.reg.ids(), self.lang,
+                                                                 self.audit_date, evidence_text=self.reg.render(),
+                                                                 limits=self._limits())))
         pick = best_round(rounds)
         self.chapters, self.card = snapshots[pick]
         final = rounds[pick]

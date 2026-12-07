@@ -395,3 +395,12 @@ def test_score_averages_judge_passes_and_pools_redlines():
 
     out = asyncio.run(scorer.score(FakeLLM(), "md", "ev"))
     assert out["items"][1]["score"] == 7 and len(out["redlines"]) == 2
+
+
+def test_strip_units_removes_judge_flagged_sentence_still_present_after_patch():
+    from modules.report_v2.engine import Engine
+
+    eng = Engine.__new__(Engine)
+    eng.chapters = {"A3": "Logo 墙已撤除，说明它没用（E10）。官网改了首屏（E6）。\n**所以我们该：** 改首屏。"}
+    eng._strip_units([{"type": "conclusion_contradicts_data", "chapter": "A0/A3", "quote": "Logo 墙已撤除，说明它没用（E10）。"}])
+    assert eng.chapters["A3"] == "官网改了首屏（E6）。\n**所以我们该：** 改首屏。"
