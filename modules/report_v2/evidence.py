@@ -40,6 +40,15 @@ class Registry:
     def ids(self) -> set[str]:
         return {i["id"] for i in self.items}
 
+    def coverage(self) -> str:
+        by: dict = {}
+        for i in self.items:
+            by.setdefault(i["entity"], {}).setdefault(i["kind"], []).append(i["id"])
+        lines = [f"- {ent}：" + "；".join(f"{k}（{','.join(ids[:6])}{'…' if len(ids) > 6 else ''}）" for k, ids in kinds.items())
+                 for ent, kinds in by.items()]
+        return ("本次已采集的全部数据类别（本章证据表只列与本章相关的条目，其余在别章使用；"
+                "不要把这里列出的类别写成「未采集」「缺失」）：\n" + "\n".join(lines))
+
     def render(self, kinds: tuple | None = None) -> str:
         rows = [i for i in self.items if not kinds or i["kind"] in kinds or i["kind"] == "brand_brief"]
         lines = [f"[{i['id']}] {i['entity']} · {i['kind']} · {i['source']} · {i['date']}"

@@ -32,7 +32,7 @@ def _audit_month(audit_date: str) -> tuple[int, int]:
 
 
 def _grounded(unit: str, evidence_numbers: set) -> bool:
-    nums = {n.replace(",", "") for n in re.findall(r"\d[\d,]*(?:\.\d+)?", unit) if len(n.replace(",", "")) >= 3}
+    nums = {n.replace(",", "") for n in re.findall(r"\d[\d,]*(?:\.\d+)?", unit) if len(n.replace(",", "")) >= 2}
     return bool(nums) and nums <= evidence_numbers
 
 
@@ -63,7 +63,7 @@ def check(chapters: dict, card: dict, valid_ids: set, lang: str, audit_date: str
                 issues.append({"type": "unsourced_number", "chapter": cid, "detail": unit[:160]})
         if lang == "zh" and cid not in EXEMPT_LANG:
             for line in text.splitlines():
-                clean = re.sub(r"https?://\S+|`[^`]*`|\bE\d+\b|[*#|>\-]", " ", line)
+                clean = re.sub(r"https?://\S+|`[^`]*`|「[^」]*」|“[^”]*”|\bE\d+\b|[*#|>\-]", " ", line)
                 letters = len(re.findall(r"[A-Za-z]", clean))
                 cjk = len(re.findall(r"[\u4e00-\u9fff]", clean))
                 if letters > 60 and cjk < 6:

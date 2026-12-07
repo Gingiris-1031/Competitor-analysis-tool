@@ -158,17 +158,27 @@ async def _social(reg: Registry, ent: dict, client: aisa.AisaClient, site: dict)
                 source="X 帖子（经 AIsa）")
 
 
+PRODUCT_CONTEXT = re.compile(r"\b(ai|app|apps|saas|software|startup|platform|tool|tools|api|developer|developers|founder|pricing|subscription)\b")
+
+
+def _about(text: str, name: str, dom: str) -> bool:
+    """A result counts only if it names the domain, or names the product in a software context."""
+    if dom.lower() in text:
+        return True
+    return name.lower() in text and bool(PRODUCT_CONTEXT.search(text))
+
+
 async def _mentions(reg: Registry, ent: dict, client: aisa.AisaClient):
     name, dom = ent["name"], domain_of(ent["url"])
-    queries = {"reviews": f'"{name}" review OR reddit OR complaints', "launch": f'"{name}" launch OR funding OR "product hunt"',
+    queries = {"reviews": f'"{dom}" review OR reddit OR complaints', "launch": f'"{name}" "{dom}" launch OR funding OR "product hunt"',
                "alternatives": f'"{name}" alternatives vs'}
     results = await asyncio.gather(*[client.web_search(q, 6) for q in queries.values()])
     found = 0
     for (kind, _), (rows, err) in zip(queries.items(), results):
         for r in rows:
-            text = f"{r.get('title')} {r.get('snippet')}".lower()
-            if name.lower() not in text and dom.split(".")[0] not in text:
-                continue  # drop results that are not about this entity
+            text = f"{r.get('title')} {r.get('snippet')} {r.get('url')}".lower()
+            if not _about(text, name, dom):
+                continue  # drop results about a namesake (e.g. Chevy Bolt for bolt.new)
             found += 1
             reg.add(name, "web_" + kind, f"{r.get('title')}｜{r.get('snippet')}", r.get("url") or "",
                     date=str(r.get("age") or ""), source="Brave 搜索结果（第三方页面摘要）", confidence="medium")

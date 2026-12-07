@@ -65,12 +65,14 @@ class Engine:
             context = "已完成的研究章节：\n\n" + "\n\n".join(self.chapters[k] for k in sorted(self.chapters) if k.startswith("A") and k != "A0")
         elif cid.startswith("A"):
             _, title, kinds, max_chars, instr = spec
-            context = "证据表：\n" + self.reg.render(kinds)
+            context = "证据表：\n" + self.reg.render(kinds) + "\n\n" + self.reg.coverage()
         else:
             _, title, deps, max_chars, instr = spec
             context = ("结论卡：\n" + render_card(self.card) + "\n\n相关研究章节：\n\n" +
                        "\n\n".join(self.chapters.get(d, "") for d in deps) +
                        "\n\n证据 ID 只能引用研究章节里出现过的 ID。")
+            if cid in ("B1", "B6"):
+                context += "\n\n完整证据表（写对比和事实时以此为准）：\n" + self.reg.render()
         user = f"{context}\n\n本章任务：{instr}\n\n{P.notes(cid)}"
         if fixes:
             user += ("\n\n这是上一版本章：\n" + self.chapters.get(cid, "") +
@@ -109,7 +111,8 @@ class Engine:
                 "\n\n输出格式：\n" + C.CARD_SCHEMA)
         if fixes:
             user += "\n\n上一版结论卡：\n" + json.dumps(self.card, ensure_ascii=False) + "\n\n必须修正：\n- " + "\n- ".join(fixes)
-        sys = C.CARD_SYSTEM.format(lang_rule=C.LANG_RULES.get(self.lang, C.LANG_RULES["zh"]))
+        sys = C.CARD_SYSTEM.format(lang_rule=C.LANG_RULES.get(self.lang, C.LANG_RULES["zh"]), brand=self.brand["name"],
+                                   competitors="、".join(c["name"] for c in self.competitors))
         for attempt in range(3):
             try:
                 self.card = await self.llm.chat_json(sys, user, max_tokens=6000, temperature=0.2 + 0.1 * attempt)

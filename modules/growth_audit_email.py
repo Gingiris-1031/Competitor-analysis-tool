@@ -25,13 +25,14 @@ def _copy(product_name: str, report_url: str, lang: str) -> tuple[str, str]:
         title = "Your Growth Audit is ready"
         body = f"The executive summary, full diagnosis, and 30-day action plan for {product} are ready to review."
         cta = "Open your report"
-    email_html = f"""<!doctype html><html><body style=\"margin:0;background:#f7f4ec;font-family:-apple-system,Arial,sans-serif;color:#1d2b25\">
-<main style=\"max-width:560px;margin:32px auto;padding:36px;background:#fffdfa;border:1px solid #d7ded4;border-radius:20px\">
-  <p style=\"margin:0 0 24px;font:italic 28px Georgia,serif\">Analook</p>
-  <h1 style=\"font-size:25px;margin:0 0 12px\">{title}</h1>
-  <p style=\"color:#5c6e63;line-height:1.65\">{body}</p>
-  <a href=\"{url}\" style=\"display:inline-block;margin-top:14px;padding:13px 22px;background:#183b2a;border-radius:999px;color:#fff;text-decoration:none;font-weight:700\">{cta} →</a>
-  <p style=\"margin:28px 0 0;color:#87958b;font-size:12px\">Analook · Gingiris Growth Framework</p>
+    email_html = f"""<!doctype html><html><body style=\"margin:0;background:#ffffff;font-family:-apple-system,'PingFang SC',Arial,sans-serif;color:#000000\">
+<main style=\"max-width:560px;margin:32px auto;padding:36px;background:#ffffff;border:1px solid #000000;border-radius:24px\">
+  <div style=\"height:4px;background:#C0D696;border-radius:2px;margin:0 0 24px\"></div>
+  <p style=\"margin:0 0 24px;font:700 28px 'Josefin Slab',Georgia,serif;letter-spacing:-0.5px\">Analook</p>
+  <h1 style=\"font-size:24px;margin:0 0 12px;font-weight:700\">{title}</h1>
+  <p style=\"color:#333333;line-height:1.7\">{body}</p>
+  <a href=\"{url}\" style=\"display:inline-block;margin-top:14px;padding:13px 24px;background:#000000;border-radius:999px;color:#ffffff;text-decoration:none;font-weight:700\">{cta} →</a>
+  <p style=\"margin:28px 0 0;color:#666666;font-size:12px\">Analook · <span style=\"background:#B0D5DF;padding:1px 6px;border-radius:999px\">A Gingiris product</span></p>
 </main></body></html>"""
     return subject, email_html
 

@@ -173,7 +173,7 @@ _EMAIL_FROM = "Iris from Analook <iris@gingiris.com>"
 
 def _findings_list_html(items: list, color: str, empty_label: str) -> str:
     if not items:
-        return f'<li style="color:#A1A1A0;font-style:italic">{empty_label}</li>'
+        return f'<li style="color:#666666;font-style:italic">{empty_label}</li>'
     rows = []
     for f in items[:6]:
         title = (f.get("title") or "Untitled").replace("<", "&lt;")
@@ -207,7 +207,7 @@ def _digest_html(
     bolded = ""
     for i, p in enumerate(parts):
         if i % 2 == 1:
-            bolded += f'<strong style="color:#F5F1EB">{p}</strong>'
+            bolded += f'<strong style="color:#000000">{p}</strong>'
         else:
             bolded += p
     summary_html = f"<p>{bolded}</p>"
@@ -216,73 +216,73 @@ def _digest_html(
     if audit_share_url:
         cta_html = (
             f'<a href="{audit_share_url}" '
-            f'style="display:inline-block;background:#F5F1EB;color:#0A0A0A;'
+            f'style="display:inline-block;background:#000000;color:#ffffff;'
             f'padding:10px 22px;border-radius:9999px;text-decoration:none;'
             f'font-weight:600;font-size:14px;margin-top:12px">View full report →</a>'
         )
 
     return f"""<!DOCTYPE html>
 <html><head><meta charset="UTF-8"><title>Weekly Autopilot — {product_name}</title></head>
-<body style="margin:0;padding:0;background:#0A0A0A;font-family:-apple-system,Inter,sans-serif;color:#F5F1EB">
+<body style="margin:0;padding:0;background:#ffffff;font-family:-apple-system,'PingFang SC',Arial,sans-serif;color:#000000">
 <div style="max-width:560px;margin:0 auto;padding:32px 24px">
-  <div style="height:3px;background:linear-gradient(90deg,#FB923C,#EC4899,#F59E0B);border-radius:2px;margin-bottom:28px"></div>
-  <p style="font-family:Georgia,serif;font-style:italic;font-size:28px;color:#F5F1EB;margin:0 0 6px 0">
+  <div style="height:3px;background:#C0D696;border-radius:2px;margin-bottom:28px"></div>
+  <p style="font-family:'Josefin Slab',Georgia,serif;font-weight:700;font-size:28px;color:#000000;margin:0 0 6px 0">
     Weekly Autopilot
   </p>
-  <p style="color:#A1A1A0;font-size:13px;margin:0 0 28px 0">
-    {product_name} · <a href="{target_url}" style="color:#A1A1A0">{target_url}</a>
+  <p style="color:#666666;font-size:13px;margin:0 0 28px 0">
+    {product_name} · <a href="{target_url}" style="color:#666666">{target_url}</a>
   </p>
 
-  <div style="background:#141414;border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:20px;margin-bottom:18px">
-    <p style="font-size:11px;letter-spacing:0.15em;color:#FB923C;text-transform:uppercase;margin:0 0 10px 0">
+  <div style="background:#ffffff;border:1px solid #000000;border-radius:20px;padding:20px;margin-bottom:18px">
+    <p style="font-size:11px;letter-spacing:0.15em;color:#000000;text-transform:uppercase;margin:0 0 10px 0">
       This week's recap
     </p>
-    <div style="font-size:15px;line-height:1.7;color:#D1D5DB">
+    <div style="font-size:15px;line-height:1.7;color:#333333">
       {summary_html}
     </div>
     {cta_html}
   </div>
 
   <div style="display:flex;gap:12px;margin-bottom:18px">
-    <div style="flex:1;background:#141414;border:1px solid rgba(34,197,94,0.25);border-radius:10px;padding:14px;text-align:center">
-      <div style="font-size:24px;color:#22C55E;font-weight:700">{len(diff.get('resolved') or [])}</div>
-      <div style="font-size:11px;color:#A1A1A0;text-transform:uppercase;letter-spacing:0.1em">Resolved</div>
+    <div style="flex:1;background:#ffffff;border:1px solid #C0D696;border-radius:10px;padding:14px;text-align:center">
+      <div style="font-size:24px;color:#000000;font-weight:700">{len(diff.get('resolved') or [])}</div>
+      <div style="font-size:11px;color:#666666;text-transform:uppercase;letter-spacing:0.1em">Resolved</div>
     </div>
-    <div style="flex:1;background:#141414;border:1px solid rgba(239,68,68,0.25);border-radius:10px;padding:14px;text-align:center">
-      <div style="font-size:24px;color:#EF4444;font-weight:700">{len(diff.get('new') or [])}</div>
-      <div style="font-size:11px;color:#A1A1A0;text-transform:uppercase;letter-spacing:0.1em">New</div>
+    <div style="flex:1;background:#ffffff;border:1px solid #000000;border-radius:10px;padding:14px;text-align:center">
+      <div style="font-size:24px;color:#000000;font-weight:700">{len(diff.get('new') or [])}</div>
+      <div style="font-size:11px;color:#666666;text-transform:uppercase;letter-spacing:0.1em">New</div>
     </div>
-    <div style="flex:1;background:#141414;border:1px solid rgba(251,146,60,0.25);border-radius:10px;padding:14px;text-align:center">
-      <div style="font-size:24px;color:#FB923C;font-weight:700">{len(diff.get('persistent') or [])}</div>
-      <div style="font-size:11px;color:#A1A1A0;text-transform:uppercase;letter-spacing:0.1em">Open</div>
+    <div style="flex:1;background:#ffffff;border:1px solid #B0D5DF;border-radius:10px;padding:14px;text-align:center">
+      <div style="font-size:24px;color:#000000;font-weight:700">{len(diff.get('persistent') or [])}</div>
+      <div style="font-size:11px;color:#666666;text-transform:uppercase;letter-spacing:0.1em">Open</div>
     </div>
   </div>
 
-  <div style="background:#141414;border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:20px;margin-bottom:14px">
+  <div style="background:#ffffff;border:1px solid #000000;border-radius:20px;padding:20px;margin-bottom:14px">
     <p style="font-size:11px;letter-spacing:0.15em;color:#22C55E;text-transform:uppercase;margin:0 0 10px 0">✓ Resolved this period</p>
     <ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.6">
       {_findings_list_html(diff.get('resolved') or [], '#22C55E', 'Nothing resolved yet.')}
     </ul>
   </div>
 
-  <div style="background:#141414;border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:20px;margin-bottom:14px">
+  <div style="background:#ffffff;border:1px solid #000000;border-radius:20px;padding:20px;margin-bottom:14px">
     <p style="font-size:11px;letter-spacing:0.15em;color:#EF4444;text-transform:uppercase;margin:0 0 10px 0">⚠ New this period</p>
     <ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.6">
       {_findings_list_html(diff.get('new') or [], '#EF4444', 'No new issues — clean week.')}
     </ul>
   </div>
 
-  <div style="background:#141414;border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:20px;margin-bottom:24px">
-    <p style="font-size:11px;letter-spacing:0.15em;color:#FB923C;text-transform:uppercase;margin:0 0 10px 0">↻ Still open</p>
+  <div style="background:#ffffff;border:1px solid #000000;border-radius:20px;padding:20px;margin-bottom:24px">
+    <p style="font-size:11px;letter-spacing:0.15em;color:#000000;text-transform:uppercase;margin:0 0 10px 0">↻ Still open</p>
     <ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.6">
-      {_findings_list_html(diff.get('persistent') or [], '#FB923C', 'Nothing carried over.')}
+      {_findings_list_html(diff.get('persistent') or [], '#000000', 'Nothing carried over.')}
     </ul>
   </div>
 
   <p style="font-size:12px;color:#6B6864;text-align:center;margin:28px 0 8px 0;line-height:1.7">
     You're receiving this because you subscribed to Autopilot tracking for {product_name}.<br>
-    <a href="https://www.analook.com/autopilot" style="color:#A1A1A0">Manage subscriptions</a> ·
-    <a href="https://www.analook.com/autopilot?unsub={sub_id}" style="color:#A1A1A0">Unsubscribe</a>
+    <a href="https://www.analook.com/autopilot" style="color:#666666">Manage subscriptions</a> ·
+    <a href="https://www.analook.com/autopilot?unsub={sub_id}" style="color:#666666">Unsubscribe</a>
   </p>
   <p style="font-size:11px;color:#6B6864;text-align:center;margin:0">— Iris @ Analook</p>
 </div>
