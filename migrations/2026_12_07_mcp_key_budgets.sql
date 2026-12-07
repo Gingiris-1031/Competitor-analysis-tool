@@ -98,5 +98,8 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION public.reserve_mcp_key_budget(TEXT, INTEGER) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.reserve_mcp_key_budget(TEXT, INTEGER) TO service_role;
 REVOKE ALL ON FUNCTION public.release_mcp_key_budget(TEXT, INTEGER, TEXT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.release_mcp_key_budget(TEXT, INTEGER, TEXT) TO service_role;
 REVOKE ALL ON FUNCTION public.refund_mcp_credit(TEXT, INTEGER) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.refund_mcp_credit(TEXT, INTEGER) TO service_role;

@@ -319,7 +319,7 @@
     </script>
 <link rel="stylesheet" href="/css/gingiris-home-bridge.css?v=20261207">
 <meta name="robots" content="noindex,follow">
-<link href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-regular.css" rel="stylesheet"/><link href="/css/analook-vis.css?v=20261207" rel="stylesheet"/><link href="/css/site-chrome.css?v=20261207" rel="stylesheet"/>
+<link href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-regular.css" rel="stylesheet"/><link href="/css/analook-vis.css?v=20261207b" rel="stylesheet"/><link href="/css/site-chrome.css?v=20261207" rel="stylesheet"/>
 </head>
 <body class="min-h-screen">
     <!-- Top gradient accent stripe (Oginify-style) -->
@@ -353,7 +353,7 @@
                         <div id="auth-dropdown-email" class="px-4 py-2 text-xs text-[color:var(--ink-muted)] border-b border-[color:var(--warm-border)] truncate"></div>
                         <button id="redeem-code-btn"
                                 class="w-full text-left px-4 py-2 text-sm text-[color:var(--ink)] hover:bg-[color:var(--cream-elev)] transition-colors">
-                            🎁 Redeem Code
+                            Redeem code
                         </button>
                         <button id="auth-logout-btn"
                                 class="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-[color:var(--cream-elev)] transition-colors">
@@ -370,9 +370,8 @@
             <div class="flex flex-col items-center gap-3 mb-8">
                 <p class="text-[11px] uppercase tracking-[0.22em] text-[color:var(--ink-muted)]">Built by the team behind</p>
                 <a href="https://gingiris.com" target="_blank" rel="noopener" class="flex items-center gap-2 opacity-70 hover:opacity-100 transition-opacity">
-                    <img src="/assets/gingiris-logo.svg" alt="Gingiris" class="w-5 h-5" />
-                    <span class="text-sm font-medium text-[color:var(--ink-muted)]">Gingiris</span>
-                    <span class="text-[11px] text-[color:var(--ink-faint)]">— Growth tools for founders</span>
+                    <img src="/assets/brand-vnext/gingiris-logo.svg" alt="Gingiris" class="h-5 w-auto" />
+                                        <span class="text-[11px] text-[color:var(--ink-faint)]">— Growth tools for founders</span>
                 </a>
             </div>
 
@@ -471,7 +470,7 @@
                                 onclick="document.getElementById('pdf-input').click()">
                                 <input type="file" id="pdf-input" accept=".pdf" class="hidden"
                                     onchange="document.getElementById('pdf-filename').textContent = this.files[0]?.name || ''">
-                                <div class="text-3xl mb-2">📄</div>
+                                <div class="font-mono text-xs uppercase tracking-[0.2em] text-[color:var(--ink-muted)] mb-2">PDF</div>
                                 <p class="text-sm text-[color:var(--ink-muted)]">Click to upload PDF, or drag and drop</p>
                                 <p class="text-xs text-[color:var(--ink-faint)] mt-1">Pitch decks, product docs, competitive reports. Max 20 MB.</p>
                                 <p id="pdf-filename" class="text-xs text-[color:var(--ink)] mt-2 font-medium"></p>
@@ -510,7 +509,7 @@
                         <span id="prog-timer" class="text-xs text-gray-500">Elapsed: 0 seconds</span>
                         <button id="cancel-btn" onclick="cancelAnalysis()"
                             class="hidden text-xs text-gray-400 hover:text-red-400 border border-gray-700 hover:border-red-700 px-3 py-1.5 rounded-lg transition-colors">
-                            ⏹ Cancel
+                            Cancel
                         </button>
                     </div>
                 </div>
@@ -529,10 +528,10 @@
         <!-- Report -->
         <div id="report-section" class="hidden">
             <div class="flex items-center justify-between mb-6">
-                <h2 class="text-xl font-bold">📊 Analysis Report</h2>
+                <h2 class="text-xl font-bold">Analysis Report</h2>
                 <div class="flex gap-2">
-                    <button onclick="shareReport()" class="bg-blue-900 hover:bg-blue-800 text-sm px-4 py-2 rounded-lg border border-blue-700 transition-colors" id="share-btn">🔗 Share</button>
-                    <button onclick="exportMarkdown()" class="bg-gray-800 hover:bg-gray-700 text-sm px-4 py-2 rounded-lg border border-gray-700 transition-colors">📄 Export MD</button>
+                    <button onclick="shareReport()" class="bg-blue-900 hover:bg-blue-800 text-sm px-4 py-2 rounded-lg border border-blue-700 transition-colors" id="share-btn">Share</button>
+                    <button onclick="exportMarkdown()" class="bg-gray-800 hover:bg-gray-700 text-sm px-4 py-2 rounded-lg border border-gray-700 transition-colors">Export MD</button>
                     <button onclick="newAnalysis()" class="bg-gray-800 hover:bg-gray-700 text-sm px-4 py-2 rounded-lg border border-gray-700 transition-colors">+ New Analysis</button>
                 </div>
             </div>
@@ -639,8 +638,7 @@
             <button id="promo-close-btn"
                     class="promo-close absolute top-4 right-4 w-9 h-9 rounded-full text-xl leading-none transition-colors">✕</button>
             <div class="text-center mb-6">
-                <div class="text-4xl mb-3">🎁</div>
-                <p class="section-eyebrow mb-3">Gingiris credits</p>
+                                <p class="section-eyebrow mb-3">Gingiris credits</p>
                 <h2 class="font-serif text-3xl text-[color:var(--ink)] mb-2">Redeem a promo code</h2>
                 <p class="text-sm text-[color:var(--ink-muted)]">Enter your code to receive bonus credits instantly.</p>
             </div>
@@ -755,10 +753,10 @@
         </div>
     </div>
 
-    <script src="/js/auth.js?v=20260820-2"></script>
-    <script src="/js/referral-modal.js?v=20260820-2" defer></script>
+    <script src="/js/auth.js?v=20261207b"></script>
+    <script src="/js/referral-modal.js?v=20261207b" defer></script>
     <script src="/js/promo-modal.js" defer></script>
-    <script src="/js/app.js?v=20260901"></script>
+    <script src="/js/app.js?v=20261207b"></script>
     <script src="/js/render-research-map.js?v=20260722"></script>
     <script src="/js/health.js?v=20260707"></script>
     <script src="/js/render-github.js?v=20260818"></script>
