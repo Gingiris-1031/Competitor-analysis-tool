@@ -276,6 +276,25 @@ class GrowthAuditFailureTest(unittest.IsolatedAsyncioTestCase):
         job = app_module._growth_audit_jobs.pop("ga-2")
         self.assertEqual("failed", job["status"])
         sb.table.return_value.update.assert_called_once_with({"status": "failed"})
+
+    async def test_failure_before_any_checkpoint_still_records_failed_row(self):
+        import app as app_module
+
+        sb = MagicMock()
+        sb.table.return_value.update.return_value.eq.return_value.execute.return_value = SimpleNamespace(data=[])
+        with patch("modules.supabase_client.get_supabase", return_value=sb):
+            await app_module._mark_growth_audit_failed("ga-4", {"url": "https://x.com", "user_id": "u1"})
+        row = sb.table.return_value.upsert.call_args.args[0]
+        self.assertEqual(("ga-4", "failed"), (row["id"], row["status"]))
+        self.assertNotIn("_growth_audit_job", row["report"])
+
+    async def test_failure_after_sections_saved_keeps_row(self):
+        import app as app_module
+
+        sb = MagicMock()
+        sb.table.return_value.update.return_value.eq.return_value.execute.return_value = SimpleNamespace(data=[{"id": "ga-5"}])
+        with patch("modules.supabase_client.get_supabase", return_value=sb):
+            await app_module._mark_growth_audit_failed("ga-5", {"url": "https://x.com"})
         sb.table.return_value.upsert.assert_not_called()
 
     async def test_failed_row_restores_as_failed_without_resuming(self):
