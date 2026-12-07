@@ -34,7 +34,7 @@ function renderThesis(thesis, score, lang) {
     <div style="background:linear-gradient(135deg,rgba(255,255,255,.9),rgba(243,245,236,.88)); border:1px solid var(--warm-border); border-radius:18px; padding:22px 24px; margin-bottom:20px; box-shadow:0 16px 38px rgba(53,72,54,.06);">
         <div style="display:flex; align-items:center; gap:20px; flex-wrap:wrap;">
             <div style="display:flex; align-items:baseline; gap:4px;">
-                <span style="font-family:'Instrument Serif',Georgia,serif; font-size:52px; line-height:1; color:var(--accent);">${scoreDisplayable ? overall : '—'}</span>
+                <span style="font-family:'Josefin Slab',Georgia,serif; font-size:52px; line-height:1; color:var(--accent);">${scoreDisplayable ? overall : '—'}</span>
                 <span style="font-size:18px; color:var(--ink-faint);">${scoreDisplayable ? '/100' : t('证据不足', 'insufficient evidence')}</span>
             </div>
             <div style="flex:1; min-width:220px;">
