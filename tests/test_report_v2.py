@@ -420,3 +420,34 @@ def test_strip_units_removes_judge_flagged_sentence_still_present_after_patch():
     eng.chapters = {"A3": "Logo 墙已撤除，说明它没用（E10）。官网改了首屏（E6）。\n**所以我们该：** 改首屏。"}
     eng._strip_units([{"type": "conclusion_contradicts_data", "chapter": "A0/A3", "quote": "Logo 墙已撤除，说明它没用（E10）。"}])
     assert eng.chapters["A3"] == "官网改了首屏（E6）。\n**所以我们该：** 改首屏。"
+
+
+def test_cached_prefix_is_prepended_when_provider_has_no_cache(monkeypatch):
+    from modules.report_v2 import llm as L
+
+    monkeypatch.setattr(L, "_config", lambda role: ("https://openrouter.ai/api/v1", "k", "anthropic/claude-sonnet-4"))
+    seen = {}
+
+    class Resp:
+        status_code = 200
+
+        def json(self):
+            return {"choices": [{"message": {"content": "ok"}}], "usage": {}}
+
+    class Client:
+        def __init__(self, **k):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+        async def post(self, url, json, headers):
+            seen.update(json)
+            return Resp()
+
+    monkeypatch.setattr(L.httpx, "AsyncClient", Client)
+    assert asyncio.run(L.LLM().chat("SYS", "U", cached="EVID")) == "ok"
+    assert seen["messages"][0]["content"] == "EVID\n\nSYS"

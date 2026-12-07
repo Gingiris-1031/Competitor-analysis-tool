@@ -189,11 +189,11 @@ class Engine:
         text = self.chapters.get(cid)
         if not text:
             return
-        user = (f"本章原文：\n{text}\n\n审稿指出的问题：\n- " + "\n- ".join(problems[:12]) +
-                f"\n\n证据表：\n{self.reg.render()[:30000]}")
+        user = f"本章原文：\n{text}\n\n审稿指出的问题：\n- " + "\n- ".join(problems[:12])
         try:
             async with self.sem:
-                data = await self.llm.chat_json(PATCH_SYSTEM, user, max_tokens=3000, temperature=0.1)
+                data = await self.llm.chat_json(PATCH_SYSTEM, user, max_tokens=3000, temperature=0.1,
+                                                cached=f"证据表：\n{self.reg.render()[:30000]}")
         except (RuntimeError, ValueError, json.JSONDecodeError):
             return
         for e in data.get("edits") or []:
