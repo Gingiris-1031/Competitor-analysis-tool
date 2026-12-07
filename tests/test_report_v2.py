@@ -536,6 +536,91 @@ class CrossMachinePollTests(unittest.TestCase):
         self.assertEqual(set(calls), {"running"})
 
 
+class ResumeAfterRestartTests(unittest.TestCase):
+    SPEC = {"brand": {"name": "A", "url": "https://a.com"}, "competitors": [{"name": "B", "url": "https://b.com"}],
+            "lang": "zh"}
+
+    def _row(self, age, resumes=0, released=False):
+        import time
+        return {"id": "gp-r", "user_id": "u1", "report": {
+            "report_v2": {"status": "running"}, "snapshot_at": time.time() - age, "owner": "old-1",
+            "released": released, "resume": {"spec": self.SPEC, "user_id": "u1", "surface": "web",
+                                             "credit_charge": {"id": "c1"}, "resumes": resumes}}}
+
+    def test_stale_resumable_snapshot_keeps_running(self):
+        import app as app_module
+        self.assertTrue(app_module._report_v2_from_record(self._row(90))["view"]["resuming"])
+        self.assertEqual(app_module._report_v2_from_record(self._row(90, resumes=2))["view"]["status"], "failed")
+        self.assertEqual(app_module._report_v2_from_record(self._row(1200))["view"]["status"], "failed")
+
+    def _sweep(self, rows, claim=True):
+        import asyncio
+        from unittest import mock
+        import app as app_module
+        from modules import insforge_client
+        from modules.report_v2 import service
+        with mock.patch.object(insforge_client, "list_running_report_v2", mock.AsyncMock(return_value=rows)), \
+             mock.patch.object(insforge_client, "claim_report_v2", mock.AsyncMock(return_value=claim)) as cl, \
+             mock.patch.object(service, "resume") as res, \
+             mock.patch.object(service, "abandon", mock.AsyncMock()) as ab:
+            n = asyncio.run(app_module._resume_orphaned_report_v2())
+        return n, cl, res, ab
+
+    def test_sweeper_resumes_only_stale_or_released_jobs(self):
+        n, cl, res, _ = self._sweep([self._row(10)])
+        self.assertEqual((n, cl.await_count, res.call_count), (0, 0, 0))
+        n, cl, res, _ = self._sweep([self._row(90)])
+        self.assertEqual(n, 1)
+        self.assertEqual(cl.await_args.args[1], "old-1")
+        self.assertEqual(res.call_args.args[0], "gp-r")
+        n, _, res, _ = self._sweep([self._row(1, released=True)])
+        self.assertEqual(n, 1)
+
+    def test_sweeper_skips_lost_claims_and_abandons_repeat_failures(self):
+        n, _, res, _ = self._sweep([self._row(90)], claim=False)
+        self.assertEqual((n, res.call_count), (0, 0))
+        n, _, res, ab = self._sweep([self._row(90, resumes=2)])
+        self.assertEqual((n, res.call_count, ab.await_count), (0, 0, 1))
+
+    def test_resumed_job_keeps_charge_and_counts_resumes(self):
+        from modules.report_v2 import service
+        job = service._job_from(self._row(90)["report"]["resume"], "new-1")
+        self.assertEqual((job["owner"], job["resumes"], job["credit_charge"]), ("new-1", 1, {"id": "c1"}))
+        self.assertEqual(service.resume_state(job)["resumes"], 1)
+
+    def test_heartbeat_stops_local_copy_when_taken_over(self):
+        import asyncio
+        from unittest import mock
+        from modules.report_v2 import service
+
+        async def go():
+            task = asyncio.create_task(asyncio.sleep(10))
+            job = {"status": "running", "task": task}
+            service.jobs["gp-t"] = job
+            with mock.patch.object(service, "snapshot_hook", mock.AsyncMock(return_value=False)):
+                await service._heartbeat("gp-t", job)
+            await asyncio.sleep(0)
+            return task.cancelled(), "gp-t" in service.jobs
+        self.assertEqual(asyncio.run(go()), (True, False))
+
+    def test_shutdown_hands_off_instead_of_refunding(self):
+        import asyncio
+        from unittest import mock
+        from modules.report_v2 import service
+        job = {"status": "running", "credit_charge": {"id": "c1"}, "refunded": False}
+        with mock.patch.dict(service.jobs, {"gp-s": job}, clear=True), \
+             mock.patch.object(service, "snapshot_hook", mock.AsyncMock(return_value=True)), \
+             mock.patch.object(service, "_refund", mock.AsyncMock()) as refund:
+            asyncio.run(service.refund_unfinished())
+        self.assertEqual((job["status"], job["released"], refund.await_count), ("running", True, 0))
+        job = {"status": "running", "credit_charge": {"id": "c1"}, "refunded": False}
+        with mock.patch.dict(service.jobs, {"gp-s": job}, clear=True), \
+             mock.patch.object(service, "snapshot_hook", None), \
+             mock.patch.object(service, "_refund", mock.AsyncMock()) as refund:
+            asyncio.run(service.refund_unfinished())
+        self.assertEqual((job["status"], refund.await_count), ("failed", 1))
+
+
 class ProgressStageTests(unittest.TestCase):
     def test_review_stage_starts_when_last_plan_chapter_is_drafted(self):
         from modules.report_v2 import service

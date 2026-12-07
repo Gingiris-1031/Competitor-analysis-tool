@@ -5,6 +5,8 @@
 
 app = 'competitor-analysis-tool'
 primary_region = 'nrt'
+kill_signal = 'SIGINT'
+kill_timeout = '30s'
 
 [build]
 

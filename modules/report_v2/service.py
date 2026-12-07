@@ -29,6 +29,12 @@ jobs: dict[str, dict] = {}
 # sibling Fly machine (and MCP calls landing there) can still answer polls for it.
 snapshot_hook = None
 SNAPSHOT_EVERY_S = 10
+MAX_RESUMES = 2
+
+
+def new_owner() -> str:
+    """Token naming the machine run that currently holds a job; a sibling takes over only by matching it."""
+    return f"{os.getenv('FLY_MACHINE_ID') or 'local'}-{uuid.uuid4().hex[:8]}"
 
 
 def enabled_for(user: dict | None) -> bool:
@@ -214,6 +220,7 @@ def public_view(job_id: str, job: dict) -> dict:
         "lang": job["spec"]["lang"],
         "card": job.get("card") or res.get("card"),
         "quick": job.get("quick"),
+        "resumed": job.get("resumes", 0),
         "refunded": bool(job.get("refunded")),
     }
     if job["status"] in ("completed", "below_bar"):
@@ -246,18 +253,25 @@ def _card_ready(card: dict) -> bool:
     return bool(card.get("verdict")) and len(card.get("actions") or []) == 3
 
 
-async def _snapshot(job_id: str, job: dict) -> None:
+async def _snapshot(job_id: str, job: dict):
     if snapshot_hook is None:
-        return
+        return None
     try:
-        await asyncio.wait_for(snapshot_hook(job_id, job), timeout=8)
+        return await asyncio.wait_for(snapshot_hook(job_id, job), timeout=8)
     except Exception:
         log.warning("report_v2 snapshot failed job=%s", job_id, exc_info=True)
+        return None
 
 
 async def _heartbeat(job_id: str, job: dict) -> None:
     while job["status"] == "running":
-        await _snapshot(job_id, job)
+        if await _snapshot(job_id, job) is False:
+            # A sibling machine resumed this job (we looked dead to it); stop so only one copy runs.
+            log.warning("report_v2 job %s taken over elsewhere; stopping local copy", job_id)
+            jobs.pop(job_id, None)
+            if job.get("task"):
+                job["task"].cancel()
+            return
         await asyncio.sleep(SNAPSHOT_EVERY_S)
 
 
@@ -267,6 +281,36 @@ async def _run(job_id: str, persist) -> None:
         await _run_job(job_id, persist, hb)
     finally:
         hb.cancel()
+
+
+def resume_state(job: dict) -> dict:
+    """What a sibling machine needs to restart this job after a deploy or crash."""
+    return {"spec": job["spec"], "user_id": job["user_id"], "surface": job.get("surface"),
+            "credit_charge": job.get("credit_charge"), "resumes": job.get("resumes", 0),
+            "quick": job.get("quick")}
+
+
+def _job_from(state: dict, owner: str) -> dict:
+    return {
+        "status": "running", "stage": "collect", "spec": state["spec"], "user_id": str(state["user_id"]),
+        "surface": state.get("surface") or "web", "credit_charge": state.get("credit_charge"), "refunded": False,
+        "started_at": time.time(), "drafted": [], "round": 0, "owner": owner,
+        "resumes": int(state.get("resumes") or 0) + 1, "quick": state.get("quick"),
+    }
+
+
+def resume(job_id: str, state: dict, owner: str, persist) -> None:
+    """Restart a job another machine lost, from scratch, under the same id and the same credit charge."""
+    jobs[job_id] = _job_from(state, owner)
+    jobs[job_id]["task"] = asyncio.create_task(_run(job_id, persist))
+
+
+async def abandon(job_id: str, state: dict, owner: str) -> None:
+    """Give up on a job that was lost too many times: refund it and record the failure."""
+    job = _job_from(state, owner)
+    job.update(status="failed", stage="done", error="ServerRestart")
+    await _refund(job, "run_growth_plan_restart_refund")
+    await _snapshot(job_id, job)
 
 
 async def _stop(hb) -> None:
@@ -341,19 +385,24 @@ def start(user: dict, spec: dict, charge: dict | None, persist, *, surface: str 
     jobs[job_id] = {
         "status": "running", "stage": "collect", "spec": spec, "user_id": str(user["id"]),
         "surface": surface, "credit_charge": charge, "refunded": False,
-        "started_at": time.time(), "drafted": [], "round": 0,
+        "started_at": time.time(), "drafted": [], "round": 0, "owner": new_owner(), "resumes": 0,
     }
-    asyncio.create_task(_run(job_id, persist))
+    jobs[job_id]["task"] = asyncio.create_task(_run(job_id, persist))
     return job_id
 
 
 async def refund_unfinished() -> int:
-    """Refund jobs a shutdown would orphan; call from the app's lifespan exit."""
+    """On shutdown, hand running jobs to a sibling machine; refund them only when no hand-off is possible."""
     count = 0
-    for job_id, job in jobs.items():
-        if job["status"] == "running":
-            job.update(status="failed", stage="done", error="ServerRestart")
-            await _refund(job, "run_growth_plan_restart_refund")
-            await _snapshot(job_id, job)
+    for job_id, job in list(jobs.items()):
+        if job["status"] != "running":
+            continue
+        job["released"] = True
+        if await _snapshot(job_id, job):
             count += 1
+            continue
+        job.update(status="failed", stage="done", error="ServerRestart")
+        await _refund(job, "run_growth_plan_restart_refund")
+        await _snapshot(job_id, job)
+        count += 1
     return count

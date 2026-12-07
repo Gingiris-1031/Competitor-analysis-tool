@@ -72,7 +72,7 @@
 </head>
 <body class="vis-serif">
 <div class="gp-band"><div class="gp-wrap">
-  <div class="gp-top"><a href="/zh/"><strong>Analook</strong> · 完整增长方案</a><span><a href="/growth-plan.html" hreflang="en">EN</a> · <a href="/zh/pricing.html">定价</a></span></div>
+  <div class="gp-top"><a href="/zh/"><strong>Analook</strong> · 完整增长方案</a><span><a href="/growth-plan.html" hreflang="en" onclick="location.href=this.pathname+location.search+location.hash;return false">EN</a> · <a href="/zh/pricing.html">定价</a></span></div>
   <p class="gp-eyebrow">Growth plan · research + execution</p>
   <h1>完整增长方案</h1>
   <p class="gp-sub">研究 1–3 个竞品，给你的产品出一份可执行的增长方案。每个数字都标来源、日期和置信度；先出结论卡，再出完整报告。</p>
@@ -174,6 +174,7 @@
     const ul = el('ul', null, 'gp-steps');
     steps.forEach((s, i) => ul.appendChild(el('li', s[1] + (i === idx && s[0] === 'review' && d.round ? ' · 第 ' + d.round + ' 轮' : ''), i < idx ? 'done' : i === idx ? 'now' : '')));
     box.appendChild(ul);
+    if (d.resuming || d.resumed) box.appendChild(el('p', '服务器刚更新过，任务已在另一台服务器上自动接着跑（会从头重新生成，不额外扣积分）。', 'gp-progress-foot'));
     const time_ = el('p', '', 'gp-progress-foot'); box.appendChild(time_); box.appendChild(el('p', '可以关掉这个页面，任务会继续跑，完成后打开这个链接就能看到结果。', 'gp-progress-foot'));
     const fmt = (s) => Math.floor(s/60) + ' 分 ' + String(s%60).padStart(2,'0') + ' 秒';
     const base = d.elapsed_s || 0, at = Date.now();

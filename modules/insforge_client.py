@@ -398,6 +398,76 @@ async def save_report(
         return False
 
 
+async def snapshot_report_v2(job_id: str, user_id: str, url: str, name: str, report: dict,
+                             owner: str) -> Optional[bool]:
+    """Write a running v2 job only while `owner` holds it.
+
+    True = written, False = another machine has claimed the job, None = storage unavailable.
+    """
+    from .supabase_client import separate_data_backend
+    if not enabled():
+        return None
+    if not separate_data_backend():
+        return True if await save_report(job_id, user_id, url, name, report, "", False, "running") else None
+    row = {"id": job_id, "user_id": user_id, "url": url, "product_name": name or "", "report": report,
+           "markdown": "", "is_public": False, "status": "running"}
+    try:
+        async with httpx.AsyncClient(timeout=_TIMEOUT) as c:
+            resp = await c.patch(
+                _records_url(REPORTS_TABLE),
+                params={"id": f"eq.{job_id}", "or": f"(report->>owner.eq.{owner},report->>owner.is.null)"},
+                json=row, headers=_headers(write=True),
+            )
+            if resp.status_code >= 300:
+                return None
+            if resp.json():
+                return True
+            resp = await c.post(_records_url(REPORTS_TABLE), json=[row], headers=_headers(write=True))
+            if resp.status_code == 409:
+                return False
+            return True if resp.status_code < 300 else None
+    except Exception as e:
+        log.error("report_v2 snapshot exception job=%s: %s", job_id, e)
+        return None
+
+
+async def list_running_report_v2() -> list[dict]:
+    """Running v2 jobs that carry enough state to be resumed on another machine."""
+    from .supabase_client import separate_data_backend
+    if not enabled() or not separate_data_backend():
+        return []
+    try:
+        async with httpx.AsyncClient(timeout=_TIMEOUT) as c:
+            resp = await c.get(
+                _records_url(REPORTS_TABLE),
+                params={"status": "eq.running", "report->resume": "not.is.null",
+                        "select": "id,user_id,report", "limit": 50},
+                headers=_headers(),
+            )
+            return (resp.json() or []) if resp.status_code < 300 else []
+    except Exception as e:
+        log.error("report_v2 running list exception: %s", e)
+        return []
+
+
+async def claim_report_v2(job_id: str, old_owner: str, report: dict) -> bool:
+    """Take over a running v2 job; only one machine can win because the old owner must still match."""
+    from .supabase_client import separate_data_backend
+    if not enabled() or not separate_data_backend() or not old_owner:
+        return False
+    try:
+        async with httpx.AsyncClient(timeout=_TIMEOUT) as c:
+            resp = await c.patch(
+                _records_url(REPORTS_TABLE),
+                params={"id": f"eq.{job_id}", "status": "eq.running", "report->>owner": f"eq.{old_owner}"},
+                json={"report": report}, headers=_headers(write=True),
+            )
+            return resp.status_code < 300 and bool(resp.json())
+    except Exception as e:
+        log.error("report_v2 claim exception job=%s: %s", job_id, e)
+        return False
+
+
 async def get_report_record(job_id: str) -> Optional[dict]:
     """Return a report plus access metadata. Never expose this REST call to clients."""
     if not enabled():
