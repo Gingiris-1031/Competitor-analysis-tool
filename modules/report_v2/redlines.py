@@ -81,7 +81,7 @@ def check(chapters: dict, card: dict, valid_ids: set, lang: str, audit_date: str
                     issues.append({"type": "future_date", "chapter": cid, "detail": f"日期与采集日期不符：{d}"})
         if cid.startswith("A") and cid != "A0" and text.count("置信度") < 2:
             issues.append({"type": "missing_confidence", "chapter": cid, "detail": "本章判断缺少置信度标注"})
-        if "所以我们该" not in text and cid != "A0":
+        if "所以我们该" not in text and cid not in ("A0", "card"):
             issues.append({"type": "missing_decision", "chapter": cid, "detail": "缺少\"所以我们该\"决策行"})
         limit = (limits or {}).get(cid)
         if limit and len(text) > limit * 1.5:

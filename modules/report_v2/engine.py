@@ -239,8 +239,9 @@ class Engine:
             judge_red = await S.verify(self.llm, judged["redlines"], self._checkable(), self.reg.render())
             red = R.redlines(issues) + judge_red
             rounds.append({"round": rnd, "score": judged["total"], "items": judged["items"],
-                           "redlines": red, "issues": issues, "judge_flagged": len(judged["redlines"])})
-            self.progress("scored", rnd, judged["total"], len(red))
+                           "redlines": red, "issues": issues, "judge_flagged": len(judged["redlines"]),
+                           "chars": {p: sum(len(v) for k, v in self.chapters.items() if k.startswith(p)) for p in "AB"}})
+            self.progress("scored", rnd, judged["total"], len(red), rounds[-1]["chars"])
             if (judged["total"] >= self.target and not red) or rnd == self.max_rounds:
                 break
             fixes: dict = {}

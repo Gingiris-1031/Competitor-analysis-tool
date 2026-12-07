@@ -320,3 +320,14 @@ def test_strip_units_drops_unsourced_table_row_and_sentence():
     eng._strip_units([{"type": "unsourced_number", "chapter": "A5", "detail": "| arr meaning | 6,600 |"},
                       {"type": "unsourced_number", "chapter": "A5", "detail": "对手粉丝 12,000 人。"}])
     assert eng.chapters["A5"] == "| 词 | 量 |\n|---|---|\n我们落后。\n**所以我们该：** 写博客。"
+
+
+def test_conclusion_card_needs_no_decision_line():
+    from modules.report_v2.engine import render_card
+
+    card = {"verdict": "v", "verdict_confidence": "中", "pivots": {"text": "p", "confidence": "中"},
+            "best_channel": {"text": "c", "confidence": "低"}, "borrow": [{"text": "b", "confidence": "中"}] * 3,
+            "avoid": [{"text": "a", "confidence": "中"}] * 3,
+            "actions": [{"action": "x", "budget": "$0", "owner": "o", "metric": "m", "stop_rule": "s", "confidence": "中"}] * 3}
+    issues = R.check({"card": render_card(card)}, card, set(), "zh", "2026-12-07")
+    assert "missing_decision" not in {i["type"] for i in issues}
