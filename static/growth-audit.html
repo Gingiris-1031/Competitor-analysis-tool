@@ -102,7 +102,7 @@
               "name": "How much does a Growth Audit cost?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "110 credits per audit. The Pro plan ($29/month, 350 credits) covers 3 audits per month. Team ($99/month, 1,200 credits, 5 seats) is for higher-volume use."
+                "text": "1110 credits per audit. The Pro plan ($29/month, 350 credits) covers 3 audits per month. Team ($99/month, 1,200 credits, 5 seats) is for higher-volume use."
               }
             },
             {
@@ -299,7 +299,7 @@
                     </div>
                 </details>
 
-                <p class="text-xs text-[color:var(--ink-faint)] mt-6">10 credits per audit · <strong class="text-[color:var(--ink-muted)]">Pro $29/mo = 3 audits/month</strong> · <a href="/pricing.html" class="text-orange-400 hover:underline">View pricing →</a></p>
+                <p class="text-xs text-[color:var(--ink-faint)] mt-6">110 credits per audit · <strong class="text-[color:var(--ink-muted)]">Pro $29/mo = 3 audits/month</strong> · <a href="/pricing.html" class="text-orange-400 hover:underline">View pricing →</a></p>
             </div>
         </section>
 
@@ -551,7 +551,7 @@
                     return;
                 }
                 if (data.code === 'CREDITS_EXHAUSTED') {
-                    const need = data.required_credits || 10;
+                    const need = data.required_credits || 110;
                     showToast({
                         kind: 'info',
                         title: `Out of credits — needs ${need}`,

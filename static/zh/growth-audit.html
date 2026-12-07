@@ -294,7 +294,7 @@
                     </div>
                 </details>
 
-                <p class="text-xs text-[color:var(--ink-faint)] mt-6">每份诊断消耗 10 积分 ·<strong class="text-[color:var(--ink-muted)]">Pro $29/月 = 每月 3 份诊断</strong> · <a href="/zh/pricing.html" class="text-orange-400 hover:underline">查看定价 →</a></p>
+                <p class="text-xs text-[color:var(--ink-faint)] mt-6">每份诊断消耗 110 积分 ·<strong class="text-[color:var(--ink-muted)]">Pro $29/月 = 每月 3 份诊断</strong> · <a href="/zh/pricing.html" class="text-orange-400 hover:underline">查看定价 →</a></p>
             </div>
         </section>
 
@@ -538,7 +538,7 @@
                     return;
                 }
                 if (data.code === 'CREDITS_EXHAUSTED') {
-                    const need = data.required_credits || 10;
+                    const need = data.required_credits || 110;
                     showToast({
                         kind: 'info',
                         title: `Out of credits — needs ${need}`,
