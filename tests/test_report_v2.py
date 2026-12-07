@@ -534,3 +534,35 @@ class CrossMachinePollTests(unittest.TestCase):
         asyncio.run(go())
         self.assertTrue(calls)
         self.assertEqual(set(calls), {"running"})
+
+
+class ProgressStageTests(unittest.TestCase):
+    def test_review_stage_starts_when_last_plan_chapter_is_drafted(self):
+        from modules.report_v2 import service
+        from modules.report_v2.chapters import A_CHAPTERS, B_CHAPTERS
+        captured = {}
+
+        class FakeEngine:
+            def __init__(self, *a, progress=None, **k):
+                captured["progress"] = progress
+                self.card = {}
+
+            async def run(self):
+                p = captured["progress"]
+                p("collected", 1)
+                for c in A_CHAPTERS:
+                    p("chapter", c[0])
+                for c in B_CHAPTERS[:-1]:
+                    p("chapter", c[0])
+                captured["before"] = service.jobs["gp-t"]["stage"]
+                p("chapter", B_CHAPTERS[-1][0])
+                captured["after"] = service.jobs["gp-t"]["stage"]
+                raise RuntimeError("stop")
+
+        service.jobs["gp-t"] = {"status": "running", "stage": "collect", "spec": {"lang": "zh", "brand": {}, "competitors": []},
+                                "user_id": "u", "credit_charge": None, "refunded": False, "drafted": [], "round": 0}
+        with mock.patch.object(service, "Engine", FakeEngine), mock.patch.object(service, "snapshot_hook", None):
+            asyncio.run(service._run("gp-t", lambda *a: None))
+        service.jobs.pop("gp-t", None)
+        self.assertEqual(captured["before"], "plan")
+        self.assertEqual(captured["after"], "review")

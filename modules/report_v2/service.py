@@ -14,6 +14,7 @@ from urllib.parse import urlparse
 
 from modules.credit_catalog import MAX_GROWTH_PLAN_COMPETITORS, report_v2_mode
 
+from .chapters import B_CHAPTERS
 from .engine import Engine
 from .translate import to_english
 
@@ -289,6 +290,8 @@ async def _run_job(job_id: str, persist, hb) -> None:
                 job["drafted"].append(cid)
             if cid.startswith("B"):
                 job["stage"] = "plan"
+            if {c[0] for c in B_CHAPTERS} <= set(job["drafted"]):
+                job["stage"] = "review"
         elif event == "scored":
             job["stage"] = "review"
             job["round"] = int(args[0]) + 1 if args else job.get("round", 0) + 1
