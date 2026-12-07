@@ -220,3 +220,38 @@ body.vis-serif .pv2-list,body.vis-serif .pv2-tagline,body.vis-serif .pv2-faq p{c
 .promo-input:focus{border-color:#000!important}
 .promo-submit{background:#000!important;color:#fff!important;border-radius:999px!important;box-shadow:none!important}
 .promo-submit:hover{background:var(--vis-forest)!important}
+
+/* Report page (/report/{id} and workspace results): flat VIS cards, ink text, no tinted gradients. */
+#section-thesis>div{background:var(--vis-green-soft)!important;border:1px solid #000!important;box-shadow:none!important}
+#section-thesis [style*="box-shadow"]{box-shadow:none!important}
+.research-map{background:var(--vis-paper)!important;border:1px solid var(--vis-line)!important;box-shadow:none!important}
+.research-map-card{background:#fff!important;box-shadow:none!important;transform:none!important}
+.card-cream,.history-item{box-shadow:none!important}
+.panel-dark{background:#fff!important}
+#report-section [class*="bg-gradient"]{background-image:none!important;background-color:#fff!important}
+#report-section [class*="bg-indigo-9"],#report-section [class*="bg-indigo-950"],#report-section [class*="bg-purple-9"],#report-section [class*="bg-violet-9"],#report-section [class*="bg-blue-9"],#report-section [class*="bg-blue-950"]{background-color:var(--vis-blue-soft)!important}
+#report-section [class*="border-indigo-"],#report-section [class*="border-purple-"],#report-section [class*="border-blue-7"],#report-section [class*="border-blue-8"],#report-section [class*="border-yellow-"],#report-section [class*="border-red-"]{border-color:var(--vis-line)!important}
+#report-section [class*="text-indigo-"],#report-section [class*="text-purple-"],#report-section [class*="text-violet-"],#report-section [class*="text-pink-"],#report-section [class*="text-cyan-"],#report-section [class*="text-blue-2"],#report-section [class*="text-blue-3"],#report-section [class*="text-emerald-"],#report-section [class*="text-green-3"]{color:var(--vis-forest)!important}
+#report-section [class*="text-yellow-"]{color:#7a5a00!important}
+#report-section [class*="text-red-"]{color:#9f3f36!important}
+#report-section [class*="bg-yellow-9"],#report-section [class*="bg-yellow-4"]{background-color:#fff4d6!important}
+#report-section [class*="bg-red-9"]{background-color:#fbecea!important}
+#report-section [class*="bg-green-9"],#report-section [class*="bg-emerald-9"]{background-color:var(--vis-green-soft)!important}
+.bg-indigo-600,.bg-indigo-500,.bg-purple-600{background-color:#000!important;color:#fff!important}
+.hover\:bg-indigo-500:hover,.hover\:bg-indigo-400:hover{background-color:var(--vis-forest)!important}
+.vis-chip{display:inline-flex;align-items:center;padding:4px 12px;border:1px solid #000;border-radius:999px;font-size:11px;line-height:1.3;background:var(--vis-green-soft);color:#000}
+.vis-ev{display:inline-block;margin:0 2px;padding:0 7px;border:1px solid var(--vis-line-strong);border-radius:999px;font-size:10px;line-height:16px;color:var(--vis-forest);vertical-align:1px;cursor:help;white-space:nowrap}
+.ai-content .ai-title{font-family:var(--vis-display)!important;font-size:24px;font-weight:500;margin:0 0 12px;color:#000}
+.ai-content h3{font-size:19px!important;color:#000!important;border-color:#000!important}
+.ai-content h4{color:#000!important}
+.ai-content{font-size:15px;line-height:1.75}
+.ai-content .text-sm{font-size:15px!important;line-height:1.75!important}
+.vis-pb{background:var(--vis-green)!important;border:1px solid #000!important;color:#000}
+.vis-pb-main{background:#fff!important;border:1px solid #000!important}
+.vis-pb a.inline-flex{background:#000!important;color:#fff!important;border-radius:999px!important}
+.vis-pb a.inline-flex:hover{background:var(--vis-forest)!important}
+.vis-pb .text-gray-600,.vis-pb .text-gray-500{color:#2f352f!important}
+.vis-eyebrow{font-size:12px;letter-spacing:.04em;color:#000}
+/* Solid action fills keep white labels even where legacy sheets force .text-white to ink. */
+.text-white:is(.bg-blue-600,.bg-blue-500,.bg-indigo-600,.bg-indigo-500,.bg-purple-600,.bg-emerald-600,.bg-green-600,.bg-orange-500,.bg-black),
+#report-section .text-white:is(.bg-blue-600,.bg-blue-500,.bg-indigo-600,.bg-indigo-500,.bg-purple-600,.bg-emerald-600,.bg-green-600,.bg-orange-500,.bg-black){color:#fff!important}

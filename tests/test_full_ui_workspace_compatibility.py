@@ -7,10 +7,17 @@ class WorkspaceCompatibility(unittest.IsolatedAsyncioTestCase):
   tree=ast.parse((ROOT/'app.py').read_text());nodes=[n for n in tree.body if isinstance(n,ast.AsyncFunctionDef) and n.name in ('shared_report_page','shared_report_page_zh')]
   for n in nodes:n.decorator_list=[];n.returns=None;[setattr(a,'annotation',None) for a in n.args.args]
   async def serve(path,job_id,zh):return path,job_id,zh
-  scope={'_serve_report_shell':serve};exec(compile(ast.Module(body=nodes,type_ignores=[]),'routes','exec'),scope)
-  class Request:query_params={};headers={}
+  meta={}
+  async def lookup(job_id):return meta.get(job_id)
+  scope={'_serve_report_shell':serve,'_lookup_report_meta':lookup};exec(compile(ast.Module(body=nodes,type_ignores=[]),'routes','exec'),scope)
+  class Request:
+   query_params={};headers={}
+   class url:query=''
   self.assertEqual(await scope['shared_report_page']('abc',Request()),('static/workspace.html','abc',False))
   self.assertEqual(await scope['shared_report_page_zh']('abc',Request()),('static/zh/workspace.html','abc',True))
+  meta['zhjob']={'product_name':'X','url':'','lang':'zh'}
+  r=await scope['shared_report_page']('zhjob',Request())
+  self.assertEqual((r.status_code,r.headers['location']),(302,'/zh/report/zhjob'))
  def test_workspace_preserves_business_inputs(self):
   for p in ['static/workspace.html','static/zh/workspace.html']:
    s=(ROOT/p).read_text()

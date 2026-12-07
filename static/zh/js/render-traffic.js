@@ -215,10 +215,10 @@ function renderTraffic(tr) {
 function renderSummary(sum) {
     const container = document.getElementById('section-summary');
     let html = `<div class="bg-gray-900 rounded-xl border border-gray-800 p-6">
-        <h3 class="text-lg font-semibold mb-4">📋 综合评估</h3>
+        <h3 class="text-lg font-semibold mb-4">综合评估</h3>
         <div class="space-y-2">`;
     for (const f of (sum.findings || [])) {
-        html += `<div class="text-sm text-gray-300 leading-relaxed">${esc(f)}</div>`;
+        html += `<div class="text-sm text-gray-300 leading-relaxed">${esc(String(f).replace(/^[\u2600-\u27BF\u{1F300}-\u{1FAFF}\uFE0F\s]+/u, ''))}</div>`;
     }
     html += `</div></div>`;
     container.innerHTML = html;

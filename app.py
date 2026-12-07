@@ -3907,6 +3907,12 @@ async def shared_report_page(job_id: str, request: Request):
     lang = request.query_params.get("lang", "")
     referer = request.headers.get("referer", "")
     zh = lang == "zh" or "/zh/" in referer
+    if not zh and not lang:
+        meta = await _lookup_report_meta(job_id)
+        if meta and str(meta.get("lang", "")).startswith("zh"):
+            from starlette.responses import RedirectResponse
+            qs = ("?" + request.url.query) if request.url.query else ""
+            return RedirectResponse(url=f"/zh/report/{job_id}{qs}", status_code=302)
     shell = "static/zh/workspace.html" if zh else "static/workspace.html"
     return await _serve_report_shell(shell, job_id, zh=zh)
 
@@ -4052,20 +4058,22 @@ import re as _seo_re
 
 async def _lookup_report_meta(job_id: str):
     """Unified lookup (memory → disk → InsForge → Supabase)."""
-    product_name = url = None
+    product_name = url = lang = None
     job = jobs.get(job_id)
     if job:
-        product_name, url = job.get("product_name"), job.get("url")
+        product_name, url, lang = job.get("product_name"), job.get("url"), job.get("lang")
     if not product_name:
         try:
             record = await asyncio.to_thread(_load_persisted_report_record, job_id)
             if record:
                 product_name, url = record.get("product_name"), record.get("url")
+                report = record.get("report")
+                lang = ((report.get("meta") or {}).get("lang")) if isinstance(report, dict) else None
         except Exception as e:
             log.warning("_lookup_report_meta failed for %s: %s", job_id, e)
     if not product_name:
         return None
-    return {"product_name": product_name, "url": url or ""}
+    return {"product_name": product_name, "url": url or "", "lang": lang or ""}
 
 
 def _report_seo(product_name: str, domain: str, zh: bool):

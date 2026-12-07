@@ -4,8 +4,8 @@ function renderInsights(ai) {
 
     let html = `<div class="bg-gray-900 rounded-xl border border-gray-800 p-6">
         <div class="flex items-center justify-between mb-4">
-            <h3 class="text-lg font-semibold">🧠 AI 商业洞察</h3>
-            <span class="text-[10px] bg-indigo-900/40 text-indigo-300 border border-indigo-700/40 px-2.5 py-1 rounded-full font-medium">🔮 Wayback + PH + Playbook 交叉分析</span>
+            <h3 class="text-lg font-semibold">AI 商业洞察</h3>
+            <span class="vis-chip">Wayback + PH + Playbook 交叉分析</span>
         </div>`;
 
     // AI Strategic Verdict card (if available)
@@ -14,16 +14,15 @@ function renderInsights(ai) {
         const repColor = verdict.replicability === '高' ? 'text-green-400 bg-green-900/30 border-green-700/40'
             : verdict.replicability === '低' ? 'text-red-400 bg-red-900/30 border-red-700/40'
             : 'text-yellow-400 bg-yellow-900/30 border-yellow-700/40';
-        const patternEmoji = {'开源社区驱动':'💻','PLG 产品驱动':'🎯','内容 SEO 驱动':'📝','社交病毒传播':'📢','模板飞轮驱动':'🔄','企业销售驱动':'🏢'}[verdict.growth_pattern] || '📊';
         html += `<div class="bg-gradient-to-r from-blue-900/20 to-purple-900/20 border border-blue-700/30 rounded-xl p-5 mb-6">
             <div class="flex items-start gap-4">
-                <div class="text-3xl flex-shrink-0">${patternEmoji}</div>
+
                 <div class="flex-1">
                     <div class="text-xs text-gray-500 mb-1">AI 战略判定</div>
                     <div class="text-base font-bold text-white mb-2">${esc(verdict.one_line_verdict)}</div>
                     <div class="flex flex-wrap items-center gap-3 text-xs">
-                        <span class="text-blue-300">🎯 杀手锏：${esc(verdict.killer_move)}</span>
-                        <span class="text-purple-300">${patternEmoji} ${esc(verdict.growth_pattern)}</span>
+                        <span class="text-blue-300">杀手锏：${esc(verdict.killer_move)}</span>
+                        <span class="text-purple-300">${esc(verdict.growth_pattern)}</span>
                         <span class="${repColor} px-2 py-0.5 rounded-full border text-[10px]">可复制性：${esc(verdict.replicability)}</span>
                     </div>
                 </div>
@@ -36,7 +35,7 @@ function renderInsights(ai) {
         html += `<div class="text-[10px] text-gray-600 mt-4">分析来源: ${esc(ai.source || 'AI')}</div>`;
     } else if (ai.source === 'error') {
         html += `<div class="bg-red-900/10 border border-red-800/30 rounded-lg p-4">
-            <div class="text-sm text-red-300 mb-2">⚠️ ${esc(ai.note || 'AI 分析出现异常')}</div>
+            <div class="text-sm text-red-300 mb-2">${esc(ai.note || 'AI 分析出现异常')}</div>
             <div class="text-xs text-gray-500">报告其他部分正常生成，可忽略此错误。</div>
         </div>`;
     } else {
@@ -47,11 +46,11 @@ function renderInsights(ai) {
 
     // QA Module — only show input after AI analysis is done
     html += `<div class="mt-6 border-t border-gray-800 pt-5">
-        <h4 class="text-sm font-semibold text-gray-300 mb-3">💬 追问分析</h4>`;
+        <h4 class="text-sm font-semibold text-gray-300 mb-3">追问分析</h4>`;
 
     if (!ai.success) {
         html += `<div class="bg-gray-800 rounded-lg p-4 text-center">
-            <div class="text-sm text-gray-400">⏳ AI 分析完成后即可追问</div>
+            <div class="text-sm text-gray-400">AI 分析完成后即可追问</div>
         </div>`;
     } else {
         html += `<div id="qa-history" class="space-y-3 mb-4 max-h-[600px] overflow-y-auto"></div>
@@ -64,7 +63,7 @@ function renderInsights(ai) {
             </button>
         </div>
         <div class="flex items-center gap-1 mt-1.5 mb-2">
-            <span class="text-[10px] text-gray-500">🌐 涉及具体事件/案例/历史的问题会自动联网搜索</span>
+            <span class="text-[10px] text-gray-500">涉及具体事件/案例/历史的问题会自动联网搜索</span>
         </div>
         <div class="flex flex-wrap gap-2">
             ${['他们做对了什么关键决策？','SEO 策略具体怎么做的？','给竞品/后来者的核心建议？','他们的增长瓶颈在哪？','产品定位经历了哪些变化？','复盘一下他们的 launch 策略'].map(q =>
@@ -103,8 +102,12 @@ function formatMarkdown(text) {
             continue;
         }
 
+        if (/^# /.test(trimmed)) {
+            closeList();
+            html += `<h3 class="ai-title">${formatInline(trimmed.slice(2))}</h3>`;
+
         // H2 (##) — major section
-        if (trimmed.startsWith('## ') && !trimmed.startsWith('### ')) {
+        } else if (trimmed.startsWith('## ') && !trimmed.startsWith('### ')) {
             closeList();
             const title = trimmed.slice(3);
             html += `<h3 class="text-base font-bold text-white mt-6 mb-2 pb-1.5 border-b border-gray-800">${formatInline(title)}</h3>`;
@@ -171,6 +174,7 @@ function formatMarkdown(text) {
 }
 
 function formatInline(text) {
+    text = text.replace(/\[fact:([^\]]+)\]/g, (_, k) => `<span class="vis-ev" title="${esc(k)}">证据</span>`);
     // Bold
     let result = text.replace(/\*\*(.*?)\*\*/g, '<strong class="text-white">$1</strong>');
     // Links: [text](url)
@@ -191,7 +195,7 @@ async function askQuestion() {
     }
 
     const btn = document.getElementById('qa-btn');
-    btn.disabled = true; btn.textContent = '⏳';
+    btn.disabled = true; btn.textContent = '';
     input.value = '';
 
     // Add question to history
@@ -214,11 +218,11 @@ async function askQuestion() {
         if (data.answer) {
             let sourcesHtml = '';
             if (data.web_searched && data.sources && data.sources.length) {
-                sourcesHtml = `<div class="mt-2 pt-2 border-t border-gray-700"><div class="text-[10px] text-gray-500 mb-1">🌐 联网搜索来源:</div><div class="flex flex-wrap gap-1">` +
+                sourcesHtml = `<div class="mt-2 pt-2 border-t border-gray-700"><div class="text-[10px] text-gray-500 mb-1">联网搜索来源:</div><div class="flex flex-wrap gap-1">` +
                     data.sources.map(s => `<a href="${esc(s.url)}" target="_blank" class="text-[10px] text-blue-400 hover:underline bg-gray-800 px-1.5 py-0.5 rounded">${esc(s.title.substring(0,40))} ↗</a>`).join('') +
                     `</div></div>`;
             }
-            const searchBadge = data.web_searched ? '<span class="text-[10px] bg-blue-900/50 text-blue-300 px-1.5 py-0.5 rounded ml-2">🌐 已联网搜索</span>' : '';
+            const searchBadge = data.web_searched ? '<span class="text-[10px] bg-blue-900/50 text-blue-300 px-1.5 py-0.5 rounded ml-2">已联网搜索</span>' : '';
             history.innerHTML += `<div class="bg-gray-800/50 rounded-lg p-3 border-l-2 border-blue-500">
                 <div class="text-xs text-green-400 mb-1">AI 回答${searchBadge}</div>
                 <div class="ai-content">${formatMarkdown(data.answer)}</div>

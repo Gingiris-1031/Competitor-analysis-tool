@@ -13,7 +13,11 @@ PAIRS = {
     "index.html": "zh/index.html", "workspace.html": "zh/workspace.html", "growth-audit.html": "zh/growth-audit.html",
     "open-source-growth-attribution.html": "zh/open-source-growth-attribution.html", "pricing.html": "zh/pricing.html",
     "contact.html": "zh/contact.html", "reports/index.html": "zh/reports/index.html",
+    "docs/mcp.html": "zh/docs/mcp.html", "privacy.html": "zh/privacy.html", "terms.html": "zh/terms.html",
+    "comparison.html": "zh/comparison.html", "autopilot.html": "zh/autopilot.html", "blog/index.html": "zh/blog/index.html",
 }
+# The language link keeps the query and hash, so ?job=, ?url= and anchors survive a switch.
+KEEP = ' onclick="location.href=this.pathname+location.search+location.hash;return false"'
 ZH_OF = {k: v for k, v in PAIRS.items()}
 EN_OF = {v: k for k, v in PAIRS.items()}
 APP_HEADERS = {"index.html", "zh/index.html", "workspace.html", "zh/workspace.html", "growth-audit.html", "zh/growth-audit.html"}
@@ -99,7 +103,7 @@ def app_actions(old: str, rel: str) -> str:
     area = _div_at(old, re.search(r'<div\b[^>]*id="auth-user-area"', old).start())
     zh = rel.startswith("zh/")
     lang_html = (re.sub(r'class="[^"]*"', 'class="ac-lang"', lang.group(0), count=1) if lang else
-                 f'<a class="ac-lang" href="{url(EN_OF[rel] if zh else ZH_OF[rel])}" hreflang="{"en" if zh else "zh"}">{T["lang"][int(zh)]}</a>')
+                 f'<a class="ac-lang" href="{url(EN_OF[rel] if zh else ZH_OF[rel])}" hreflang="{"en" if zh else "zh"}"{KEEP}>{T["lang"][int(zh)]}</a>')
     return f'<div class="ac-actions">{lang_html}{btn.group(0)}{area}</div>'
 
 
@@ -117,7 +121,7 @@ def header(rel: str, zh: bool, actions: str = "") -> str:
             f'<a class="ac-by" href="https://gingiris.com/" rel="noopener" target="_blank"><img alt="Gingiris" height="24" src="/assets/brand-vnext/gingiris-logo.svg" width="76"/></a>'
             f'<nav class="ac-nav" aria-label="{T["nav"][i]}"><details class="ac-menu"><summary>{T["products"][i]}</summary>'
             f'<div class="ac-drop">{drop}</div></details>{links}</nav>'
-            + (actions or f'<div class="ac-actions"><a class="ac-lang" href="{lang_href}" hreflang="{"en" if zh else "zh"}">{T["lang"][i]}</a>'
+            + (actions or f'<div class="ac-actions"><a class="ac-lang" href="{lang_href}" hreflang="{"en" if zh else "zh"}"{KEEP}>{T["lang"][i]}</a>'
                f'<a class="ac-cta" href="{L(zh, "/workspace.html")}">{T["cta"][i]} ↗</a></div>') + '</div>'
             f'{crumbs(rel, zh)}</header><!-- /ac:header -->')
 
@@ -161,6 +165,63 @@ def _keep_note(m) -> str:
     return f'<div class="ac-page-note">{m.group(1)}</div>' if keep else ""
 
 
+def alternates(rel: str, s: str) -> str:
+    """Paired pages declare both language versions to search engines."""
+    en = EN_OF.get(rel, rel)
+    if en not in ZH_OF or 'hreflang="zh' in s.split("</head>", 1)[0]:
+        return s
+    base = "https://www.analook.com"
+    links = "".join(f'<link rel="alternate" hreflang="{h}" href="{base}{url(r)}"/>\n'
+                    for h, r in (("en", en), ("zh", ZH_OF[en]), ("x-default", en)))
+    return s.replace("</head>", links + "</head>", 1)
+
+
+CONTENT_CSS = '<link href="/css/vis-content.css?v=20261207" rel="stylesheet"/>'
+TOOL_PAGES = {"comparison.html", "zh/comparison.html", "timeline.html", "scorecard.html", "autopilot.html", "zh/autopilot.html"}
+EMOJI = re.compile("(?:[\U0001F300-\U0001FAFF\u2600-\u2712\u2719-\u27BF\u2B50\u2B06\u2194-\u21AA\u231A-\u23FF][\uFE0F\u200D]?)+\\s*")
+
+
+def _hero(s: str) -> str:
+    """Mark the page title block so vis-content.css can give it the full-width green band used on the homepage."""
+    m = re.search(r"<h1\b", s)
+    if not m or "vis-hero" in s:
+        return s
+    main = s.rfind("<main", 0, m.start())
+    for o in re.finditer(r"<div\b([^>]*)>", s[main:m.start()] if main >= 0 else ""):
+        start = main + o.start()
+        block = _div_at(s, start)
+        if start + len(block) > m.start() and len(block) < 3000 and "card" not in o.group(1):
+            cls = re.search(r'class="([^"]*)"', o.group(0))
+            tag = (o.group(0).replace(cls.group(0), f'class="vis-hero {cls.group(1)}"') if cls
+                   else o.group(0).replace("<div", '<div class="vis-hero"', 1))
+            return s[:start] + tag + s[start + len(o.group(0)):]
+    before = re.search(r"(<p\b[^>]*>(?:(?!</p>).){0,400}</p>\s*)$", s[:m.start()], re.S)
+    a = before.start(1) if before else m.start()
+    end = s.index("</h1>", m.start()) + 5
+    after = re.match(r"\s*<p\b[^>]*>(.*?)</p>", s[end:], re.S)
+    if after and len(re.sub(r"<[^>]+>", "", after.group(1))) <= 260:
+        end += after.end()
+    return s[:a] + '<div class="vis-hero">' + s[a:end] + "</div>" + s[end:]
+
+
+def content_page(rel: str, s: str) -> str:
+    """Brand layer for reading pages (docs, reports, blog, compare, alternatives, research, legal)."""
+    if rel in APP_HEADERS or "<main" not in s:
+        return s
+    if "vis-content.css" not in s:
+        s = s.replace("</head>", CONTENT_CSS + "\n</head>", 1)
+    if "vis-page" not in s:
+        s = re.sub(r"<body\b([^>]*?)class=\"", r'<body\1class="vis-page ', s, count=1) if re.search(r"<body\b[^>]*class=\"", s) \
+            else s.replace("<body", '<body class="vis-page"', 1)
+    if rel not in TOOL_PAGES:
+        s = _hero(s)
+    a, b = s.find("<main"), s.find("</main>")
+    if a >= 0 and b > a:
+        body = re.sub(r"(<(?:h[1-6]|li|div|span|summary|strong|b|p|a|td|th|button)\b[^>]*>\s*)" + EMOJI.pattern, r"\1", s[a:b])
+        s = s[:a] + body + s[b:]
+    return s
+
+
 def apply(rel: str) -> bool:
     p = ROOT / rel
     s = orig = p.read_text()
@@ -176,8 +237,10 @@ def apply(rel: str) -> bool:
     s = re.sub(r"<!-- ac:footer -->.*?<!-- /ac:footer -->\n?", "", s, flags=re.S)
     s = re.sub(r"[ \t]*<footer\b[^>]*>(.*?)</footer>", _keep_note, s, flags=re.S)
     s = s.replace("</body>", footer(zh) + "\n</body>", 1)
+    s = alternates(rel, s)
     if "site-chrome.css" not in s:
         s = s.replace("</head>", CSS + "\n</head>", 1)
+    s = content_page(rel, s)
     if s != orig:
         p.write_text(s)
     return s != orig
