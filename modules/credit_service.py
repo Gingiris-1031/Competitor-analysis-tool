@@ -192,14 +192,21 @@ async def refund(record: dict | None, *, reason: str, amount: int | None = None)
 
 
 async def get_balance(user: dict) -> dict:
+    """``credits_balance`` is the largest job this caller can fund now.
+
+    One job is paid from a single balance: MCP keys draw on the legacy MCP
+    account first and otherwise on the account balance, so the two are not
+    added together.
+    """
     from modules.insforge_client import get_mcp_account_balance
     from modules.supabase_client import get_user_profile
 
     profile = await get_user_profile(str(user["id"])) or {}
     account = max(0, int(profile.get("credits_balance") or 0))
     legacy_mcp = await get_mcp_account_balance(str(user["id"]))
+    spendable = max(account, legacy_mcp) if user.get("auth_type") == "mcp_api_key" else account
     return {
-        "credits_balance": account + legacy_mcp,
+        "credits_balance": spendable,
         "account_credits": account,
         "legacy_mcp_credits": legacy_mcp,
         "plan_type": profile.get("plan_type") or "free",

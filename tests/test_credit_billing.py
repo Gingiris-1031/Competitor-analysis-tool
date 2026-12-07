@@ -139,6 +139,16 @@ class ChargeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual("INSUFFICIENT_CREDITS", result["error"])
         release.assert_awaited_once_with("k1", 15, datetime.now(timezone.utc).strftime("%Y-%m"))
 
+    async def test_balance_reports_what_one_job_can_spend(self):
+        profile = AsyncMock(return_value={"credits_balance": 30})
+        with patch("modules.supabase_client.get_user_profile", profile), \
+                patch("modules.insforge_client.get_mcp_account_balance", AsyncMock(return_value=40)):
+            web = await credit_service.get_balance({"id": "u1"})
+            mcp = await credit_service.get_balance({"id": "u1", "auth_type": "mcp_api_key"})
+        self.assertEqual(30, web["credits_balance"])
+        self.assertEqual(40, mcp["credits_balance"])
+        self.assertEqual(40, web["legacy_mcp_credits"])
+
     async def test_refund_is_idempotent(self):
         record = {"charge_id": "c1", "user_id": "u1", "amount": 60, "source": "profile",
                   "key_id": None, "refunded": 0, "surface": "web"}
