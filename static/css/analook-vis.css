@@ -5,7 +5,7 @@
   --vis-green:#c0d696;--vis-green-soft:#e9efdc;--vis-blue:#b0d5df;--vis-blue-soft:#e3eff2;--vis-forest:#355446;
   --vis-muted:#525950;--vis-faint:#7b8079;--vis-line:rgba(0,0,0,.16);--vis-line-strong:rgba(0,0,0,.42);
   --vis-display:"Josefin Slab","LXGW WenKai","PingFang SC","Microsoft YaHei",serif;
-  --vis-body:Arial,"PingFang SC","Microsoft YaHei","Noto Sans SC","Noto Sans CJK SC",sans-serif;
+  --vis-serif:"Josefin Slab","LXGW WenKai","Kaiti SC","STKaiti","KaiTi",serif;--vis-body:Arial,"PingFang SC","Microsoft YaHei","Noto Sans SC","Noto Sans CJK SC",sans-serif;
   --vis-r-lg:20px;--vis-r-md:14px;--vis-r-sm:12px;
   --bg:#fff!important;--background:#fff!important;--cream-bg:#fff!important;
   --card:#fff!important;--cream-card:#fff!important;--elev:var(--vis-paper)!important;--cream-elev:var(--vis-paper)!important;
@@ -176,3 +176,11 @@ code[class*="bg-[#0"],code[class*="bg-[#1"]{background:#1f1f23!important}
   .pv2-grid3,.pv2-grid4{grid-template-columns:1fr}
   .pv2-grid3>.pv2-card:last-child{grid-column:auto}
 }
+
+/* Gingiris body type on marketing pages: Josefin Slab for Latin, LXGW WenKai for Chinese */
+body.vis-serif{font-family:var(--vis-serif)!important;-webkit-font-smoothing:antialiased}
+body.vis-serif input,body.vis-serif textarea,body.vis-serif button,body.vis-serif select{font-family:inherit}
+.pv2-eyebrow{font-size:14px!important;line-height:23px;letter-spacing:.05em!important;opacity:1!important;color:rgba(0,0,0,.68)!important}
+.pv2-black .pv2-eyebrow{color:rgba(255,255,255,.62)!important}
+body.vis-serif{--vis-muted:#3f4a43;--vis-faint:#66706a}
+body.vis-serif .pv2-list,body.vis-serif .pv2-tagline,body.vis-serif .pv2-faq p{color:#3f4a43}
