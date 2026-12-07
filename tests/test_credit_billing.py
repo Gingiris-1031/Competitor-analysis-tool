@@ -247,3 +247,17 @@ class GrowthAuditResumeTest(unittest.IsolatedAsyncioTestCase):
             job = await app_module._restore_growth_audit("ga-1")
         app_module._growth_audit_jobs.pop("ga-1", None)
         self.assertEqual(charge, job["credit_charge"])
+
+
+class ReportPrivacyTest(unittest.TestCase):
+    def test_resume_checkpoint_is_not_served(self):
+        import app as app_module
+
+        sb = MagicMock()
+        sb.table.return_value.select.return_value.eq.return_value.limit.return_value.execute.return_value = \
+            SimpleNamespace(data=[{"id": "ga-1", "report": {
+                "_partial": True, "_growth_audit_job": {"credit_charge": {"charge_id": "c1"}}}}])
+        with patch("modules.insforge_client.get_report_record_sync", return_value=None), \
+                patch("modules.supabase_client.get_supabase", return_value=sb):
+            report = app_module._load_persisted_report("ga-1")
+        self.assertEqual({"_partial": True}, report)

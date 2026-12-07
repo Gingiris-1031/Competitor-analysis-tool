@@ -904,6 +904,15 @@ async def revoke_mcp_key(key_id: str, request: Request):
     return {"revoked": True}
 
 
+def _without_private_state(record: dict) -> dict:
+    """Hide the Growth Audit resume checkpoint (owner/charge) from readers."""
+    report = record.get("report") if isinstance(record, dict) else None
+    if isinstance(report, dict) and "_growth_audit_job" in report:
+        report = {k: v for k, v in report.items() if k != "_growth_audit_job"}
+        record = {**record, "report": report}
+    return record
+
+
 def _load_persisted_report_record(job_id: str) -> dict | None:
     """Load one complete report record from disk → InsForge → Supabase.
 
@@ -918,7 +927,7 @@ def _load_persisted_report_record(job_id: str) -> dict | None:
         try:
             with open(path) as f:
                 data = _json.load(f)
-            return data
+            return _without_private_state(data)
         except Exception:
             pass
     # InsForge (primary for new reports)
@@ -926,7 +935,7 @@ def _load_persisted_report_record(job_id: str) -> dict | None:
         from modules.insforge_client import get_report_record_sync
         record = get_report_record_sync(job_id)
         if record and record.get("report"):
-            return record
+            return _without_private_state(record)
     except Exception:
         pass
 
@@ -939,7 +948,7 @@ def _load_persisted_report_record(job_id: str) -> dict | None:
                 "id,url,product_name,report,markdown,is_public,status,created_at"
             ).eq("id", job_id).limit(1).execute()
             if result.data and result.data[0].get("report"):
-                return result.data[0]
+                return _without_private_state(result.data[0])
     except Exception:
         pass
     return None
