@@ -237,7 +237,7 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
       const quota = Number(profile.credits_monthly_quota) || 0;
       const plan = profile.plan_type || 'free';
 
-      el.textContent = `⚡ ${_formatCredits(bal)} credits`;
+      el.textContent = bal >= 100000 ? _t('⚡ Unlimited', '⚡ 不限量') : `⚡ ${_formatCredits(bal)} ${_t('credits', 'credits')}`;
       // Tooltip carries the precise number AND the monthly-quota state so
       // a Pro user who's used 113/30 doesn't panic — they can see the
       // balance (real money) is still 999,880.

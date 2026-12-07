@@ -55,3 +55,5 @@
 .ac-actions #auth-btn.hidden,.ac-actions .hidden{display:none!important}
 .ac-actions #credits-display{border:1px solid #000!important;background:#fff!important;font-family:inherit}
 .ac-actions #auth-dropdown{border:1px solid #000!important;box-shadow:none!important;border-radius:16px!important;background:#fff!important}
+.ac-header~.page-nav{display:none}
+.ac-nav{scrollbar-width:none}.ac-nav::-webkit-scrollbar{display:none}
