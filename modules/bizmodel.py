@@ -52,6 +52,11 @@ def _classify_model(p: dict, g: dict, ph: dict) -> dict:
         else:
             primary.append(_T("OSS-led (open-source-driven growth)", "OSS-led（开源驱动增长）"))
 
+    fee = p.get("transaction_fee") or {}
+    if p.get("model") == "transaction-fee" and fee:
+        primary.append(_T(f"Usage-based — transaction fee ({fee.get('label')} per transaction)",
+                          f"按量抽成 — 每笔交易 {fee.get('label')}"))
+
     if has_free and has_paid_tiers:
         primary.append(_T("PLG — Freemium (free → paid upgrade)", "PLG — Freemium（免费→付费升级）"))
     elif has_paid_tiers and p.get("found"):
@@ -78,6 +83,11 @@ def _classify_model(p: dict, g: dict, ph: dict) -> dict:
 
 
 def _estimate_revenue(p: dict, t: dict) -> dict:
+    if p.get("model") == "transaction-fee":
+        return {"method": _T("Transaction-fee pricing — revenue depends on processed volume (GMV), "
+                             "which is not public; not estimated from traffic",
+                             "按交易抽成定价：收入取决于交易额（GMV），GMV 未公开，不按流量估算"),
+                "arr_low": None, "arr_high": None}
     tiers = p.get("tiers") or []
     paid_tiers = [tier for tier in tiers if (tier.get("price_monthly") or 0) > 0]
     if not paid_tiers:

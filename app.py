@@ -2600,6 +2600,11 @@ async def _run_analysis(job_id: str):
 
     _mark("phase1.8_twitter")
 
+    from modules.social import merge_declared_links
+    _soc_res = job["results"].setdefault("social", {})
+    if isinstance(_soc_res, dict):
+        merge_declared_links(_soc_res.setdefault("channels", {}), _ws_social_links)
+
     # ================================================================
     # Phase 2: Propagation + Traffic Peaks (parallel, ~10s)
     # ================================================================

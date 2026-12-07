@@ -1961,3 +1961,36 @@ def _calc_propagation_metrics(data: dict) -> dict:
         metrics["note"] = _T(f"📊 Collected: {', '.join(metrics['data_sources'])}.", f"📊 已采集: {', '.join(metrics['data_sources'])}。") + (_T(f" Not collected: {', '.join(missing)}.", f" 未采集: {', '.join(missing)}。") if missing else "")
     
     return metrics
+
+
+_DECLARED_PLATFORM_NAMES = {
+    "twitter": "X (Twitter)", "discord": "Discord", "github": "GitHub", "linkedin": "LinkedIn",
+    "youtube": "YouTube", "instagram": "Instagram", "facebook": "Facebook", "tiktok": "TikTok",
+    "reddit": "Reddit", "telegram": "Telegram",
+}
+
+
+def merge_declared_links(channels: dict, declared: dict) -> dict:
+    """Show accounts the official site links to even when follower APIs fail.
+
+    A missing follower count is a data gap, not evidence that the account does
+    not exist; reports must never say "not detected" for a linked account.
+    """
+    for platform, link in (declared or {}).items():
+        if not isinstance(link, dict) or not link.get("url"):
+            continue
+        current = channels.get(platform)
+        if isinstance(current, dict) and current.get("detected"):
+            continue
+        channels[platform] = {
+            **(current if isinstance(current, dict) else {}),
+            "platform": (current or {}).get("platform") if isinstance(current, dict) and current.get("platform")
+            else _DECLARED_PLATFORM_NAMES.get(platform, platform.title()),
+            "detected": True,
+            "handle": link.get("handle"),
+            "url": link["url"],
+            "source": "official_website_link",
+            "note": _T("Linked from the official website; audience metrics unavailable",
+                       "官网已链接该账号；粉丝/互动数据暂未获取"),
+        }
+    return channels

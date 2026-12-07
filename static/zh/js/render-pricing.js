@@ -26,7 +26,9 @@ function renderPricing(pricing) {
         tiersHtml = `
         <div class="mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-${Math.min(tiers.length, 4)} gap-4">
             ${tiers.map(t => {
-                const price = t.price_monthly === 0
+                const price = t.fee_percent != null
+                    ? `<span class="text-2xl font-bold text-white">${t.fee_percent}% + $${Number(t.fee_fixed_usd || 0).toFixed(2)}</span><span class="text-xs text-gray-500"> 每笔</span>`
+                    : t.price_monthly === 0
                     ? '<span class="text-2xl font-bold text-green-400">免费</span>'
                     : `<span class="text-2xl font-bold text-white">$${t.price_monthly}</span><span class="text-xs text-gray-500">/月</span>`;
                 const annualNote = t.price_annual_monthly
