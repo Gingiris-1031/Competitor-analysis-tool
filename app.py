@@ -1258,7 +1258,7 @@ async def _checkpoint_growth_audit(job_id: str, job: dict) -> None:
             "report": state,
             "markdown": "",
             "is_public": True,
-            "status": "running",
+            "status": job.get("status", "running"),
         }).execute()
     except Exception as exc:
         # The live in-memory path remains available if persistence is briefly
@@ -2257,6 +2257,7 @@ async def _run_growth_audit(job_id: str, url: str, product_name: str = None, lan
             _growth_audit_jobs[job_id]["status"] = "failed"
             _growth_audit_jobs[job_id]["error"] = result["error"]
             await _refund_job_charge(_growth_audit_jobs[job_id], "growth_audit_failed_refund")
+            await _checkpoint_growth_audit(job_id, _growth_audit_jobs[job_id])
         else:
             _growth_audit_jobs[job_id]["status"] = "completed"
             _growth_audit_jobs[job_id]["product_name"] = result.get("product_name", product_name)
@@ -2297,6 +2298,7 @@ async def _run_growth_audit(job_id: str, url: str, product_name: str = None, lan
         _growth_audit_jobs[job_id]["status"] = "failed"
         _growth_audit_jobs[job_id]["error"] = str(e)[:200]
         await _refund_job_charge(_growth_audit_jobs[job_id], "growth_audit_failed_refund")
+        await _checkpoint_growth_audit(job_id, _growth_audit_jobs[job_id])
 
 
 def _extract_pdf_text(pdf_bytes: bytes) -> str:

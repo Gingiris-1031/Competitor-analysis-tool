@@ -261,3 +261,18 @@ class ReportPrivacyTest(unittest.TestCase):
                 patch("modules.supabase_client.get_supabase", return_value=sb):
             report = app_module._load_persisted_report("ga-1")
         self.assertEqual({"_partial": True}, report)
+
+
+class GrowthAuditFailureTest(unittest.IsolatedAsyncioTestCase):
+    async def test_failed_audit_is_persisted_as_failed_so_it_never_resumes(self):
+        import app as app_module
+
+        app_module._growth_audit_jobs["ga-2"] = {"status": "running", "url": "https://x.com",
+                                                 "credit_charge": None, "progress": {}}
+        checkpoint = AsyncMock()
+        with patch.object(app_module, "run_growth_audit", AsyncMock(return_value={"error": "boom"})), \
+                patch.object(app_module, "_checkpoint_growth_audit", checkpoint):
+            await app_module._run_growth_audit("ga-2", "https://x.com")
+        job = app_module._growth_audit_jobs.pop("ga-2")
+        self.assertEqual("failed", job["status"])
+        checkpoint.assert_awaited_once()
