@@ -84,4 +84,4 @@ input,textarea,select{border-color:var(--vis-line-strong)}
 .url-pill{background:#fff!important;border:1px solid #000!important}
 
 /* Homepage: one navigation only. */
-.page-nav{display:none!important}
+.page-nav a[data-product-tool],.page-nav a[href='#pricing'],.page-nav a[href='#blog']{display:none!important}
