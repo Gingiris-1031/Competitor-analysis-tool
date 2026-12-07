@@ -18,6 +18,9 @@ class WorkspaceCompatibility(unittest.IsolatedAsyncioTestCase):
   meta['zhjob']={'product_name':'X','url':'','lang':'zh'}
   r=await scope['shared_report_page']('zhjob',Request())
   self.assertEqual((r.status_code,r.headers['location']),(302,'/zh/report/zhjob'))
+  class FromZh(Request):
+   query_params={'lang':'en'};headers={'referer':'https://www.analook.com/zh/report/zhjob'}
+  self.assertEqual(await scope['shared_report_page']('zhjob',FromZh()),('static/workspace.html','zhjob',False))
  def test_workspace_preserves_business_inputs(self):
   for p in ['static/workspace.html','static/zh/workspace.html']:
    s=(ROOT/p).read_text()

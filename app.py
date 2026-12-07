@@ -3906,7 +3906,7 @@ async def shared_report_page(job_id: str, request: Request):
     # Serve zh/index.html for ?lang=zh or Referer from /zh/
     lang = request.query_params.get("lang", "")
     referer = request.headers.get("referer", "")
-    zh = lang == "zh" or "/zh/" in referer
+    zh = lang == "zh" or (not lang and "/zh/" in referer)
     if not zh and not lang:
         meta = await _lookup_report_meta(job_id)
         if meta and str(meta.get("lang", "")).startswith("zh"):
