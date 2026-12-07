@@ -465,3 +465,22 @@ class CompetitorSuggestionFetchTests(unittest.TestCase):
         from modules.report_v2 import service
         for host in ("localhost", "127.0.0.1", "10.0.0.1", "169.254.169.254", "fdaa::1", ""):
             self.assertFalse(asyncio.run(service._public_host(host)), host)
+
+
+class ProgressViewTests(unittest.TestCase):
+    def test_progress_moves_forward_through_stages(self):
+        import time
+        from modules.report_v2.service import _progress_view
+        job = {"status": "running", "stage": "collect", "drafted": [], "round": 0,
+               "started_at": time.time() - 120, "spec": {"lang": "zh"}}
+        seen = []
+        for stage, drafted, rnd in (("collect", [], 0), ("research", ["A1", "A2"], 0), ("plan", ["B1"], 0),
+                                    ("review", [], 1), ("review", [], 3), ("translate", [], 3)):
+            job.update(stage=stage, drafted=drafted, round=rnd)
+            seen.append(_progress_view(job)["progress"])
+        self.assertEqual(seen, sorted(seen))
+        self.assertLess(seen[-1], 100)
+        self.assertEqual(_progress_view(job)["expected_s"], 900)
+        self.assertGreaterEqual(_progress_view(job)["elapsed_s"], 119)
+        job["status"] = "completed"
+        self.assertEqual(_progress_view(job), {"progress": 100})

@@ -168,6 +168,34 @@ def validate(body: dict) -> tuple[dict | None, str | None]:
     return {"brand": brand, "competitors": comps, "lang": lang}, None
 
 
+# Typical wall time per stage on production-sized jobs (seconds); drives the progress bar and ETA.
+_EXPECTED_S = {"zh": 900, "en": 1080}
+
+
+def _progress_view(job: dict) -> dict:
+    if job["status"] != "running":
+        return {"progress": 100}
+    from .chapters import A_CHAPTERS, B_CHAPTERS
+
+    stage, done, rnd = job.get("stage"), set(job.get("drafted") or []), job.get("round") or 0
+    a_total, b_total = len(A_CHAPTERS) + 2, len(B_CHAPTERS)
+    if stage == "collect":
+        pct = 3
+    elif stage == "research":
+        pct = 5 + 33 * sum(1 for c in done if c.startswith("A") or c == "card") / a_total
+    elif stage == "plan":
+        pct = 38 + 22 * sum(1 for c in done if c.startswith("B")) / b_total
+    elif stage == "review":
+        pct = min(92, 62 + 10 * rnd)
+    elif stage == "translate":
+        pct = 95
+    else:
+        pct = 98
+    elapsed = max(0, int(time.time() - job.get("started_at", time.time())))
+    return {"progress": int(pct), "round": rnd, "elapsed_s": elapsed,
+            "expected_s": _EXPECTED_S.get(job["spec"]["lang"], 900)}
+
+
 def public_view(job_id: str, job: dict) -> dict:
     res = job.get("result") or {}
     view = {
@@ -175,6 +203,7 @@ def public_view(job_id: str, job: dict) -> dict:
         "task": TASK,
         "status": job["status"],
         "stage": job.get("stage"),
+        **_progress_view(job),
         "product": job["spec"]["brand"],
         "competitors": job["spec"]["competitors"],
         "lang": job["spec"]["lang"],
@@ -219,10 +248,15 @@ async def _run(job_id: str, persist) -> None:
     def progress(event, *args):
         if event == "collected":
             job["stage"] = "research"
-        elif event == "chapter" and args and str(args[0]).startswith("B"):
-            job["stage"] = "plan"
+        elif event == "chapter" and args and job["stage"] in ("research", "plan"):
+            cid = str(args[0])
+            if cid not in job["drafted"]:
+                job["drafted"].append(cid)
+            if cid.startswith("B"):
+                job["stage"] = "plan"
         elif event == "scored":
             job["stage"] = "review"
+            job["round"] = int(args[0]) + 1 if args else job.get("round", 0) + 1
         if spec["lang"] == "zh" and eng is not None and not job.get("card") and _card_ready(eng.card):
             job["card"] = dict(eng.card)
 
@@ -254,6 +288,7 @@ def start(user: dict, spec: dict, charge: dict | None, persist, *, surface: str 
     jobs[job_id] = {
         "status": "running", "stage": "collect", "spec": spec, "user_id": str(user["id"]),
         "surface": surface, "credit_charge": charge, "refunded": False,
+        "started_at": time.time(), "drafted": [], "round": 0,
     }
     asyncio.create_task(_run(job_id, persist))
     return job_id

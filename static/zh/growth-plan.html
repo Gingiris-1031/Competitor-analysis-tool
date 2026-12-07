@@ -38,6 +38,18 @@
   .gp-note { color:#555; font-size:13px; }
   .gp-err { color:#a40000; min-height:1em; }
   .gp-status { margin:28px 0 12px; padding:14px 18px; border-radius:16px; background:#f3f7e9; }
+  .gp-progress { margin:28px 0 12px; padding:20px 22px; border:1px solid #111; border-radius:24px; background:#fff; }
+  .gp-progress-top { display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin-bottom:10px; }
+  .gp-progress-top strong { font-family:"Josefin Slab","LXGW WenKai",serif; font-weight:400; font-size:22px; }
+  .gp-bar { height:10px; border:1px solid #111; border-radius:999px; overflow:hidden; background:#f7f7f0; }
+  .gp-bar i { display:block; height:100%; width:0; background:#C0D696; transition:width .8s ease; }
+  .gp-steps { list-style:none; padding:0; margin:16px 0 8px; display:grid; gap:6px; font-size:14px; }
+  .gp-steps li { display:flex; gap:10px; align-items:center; color:#777; }
+  .gp-steps li::before { content:""; width:10px; height:10px; border-radius:50%; border:1px solid #777; flex:none; }
+  .gp-steps li.done { color:#355446; } .gp-steps li.done::before { background:#355446; border-color:#355446; }
+  .gp-steps li.now { color:#111; font-weight:600; } .gp-steps li.now::before { background:#C0D696; border-color:#111; animation:gp-pulse 1.4s infinite; }
+  @keyframes gp-pulse { 50% { transform:scale(1.35); } }
+  .gp-progress-foot { color:#555; font-size:13px; margin:0; }
   .gp-card { border:1px solid #111; border-radius:24px; padding:24px; margin:16px 0; }
   .gp-card h2 { margin:0 0 12px; font-size:22px; }
   .gp-conf { display:inline-block; font-size:12px; border-radius:999px; padding:2px 8px; margin-left:6px; background:#B0D5DF; }
@@ -70,6 +82,7 @@
   </form>
 
   <div id="gp-status" class="gp-status gp-hidden"></div>
+  <div id="gp-progress" class="gp-progress gp-hidden" aria-live="polite"></div>
   <div id="gp-card" class="gp-card gp-hidden"></div>
   <article id="gp-report" class="gp-report gp-hidden"></article>
 </div>
@@ -117,10 +130,31 @@
   }
   function setStatus(text) { const s = $('gp-status'); s.textContent = text; s.classList.remove('gp-hidden'); }
 
+  let tick = null;
+  function renderProgress(d) {
+    const box = $('gp-progress');
+    $('gp-status').classList.add('gp-hidden');
+    const steps = [['collect','采集公开数据（流量、SEO、定价、社媒）'],['research','竞品研究'],['plan','写增长方案'],['review','质检与评分']];
+    if (d.lang === 'en') steps.push(['translate','翻译成英文']);
+    const idx = Math.max(0, steps.findIndex(s => s[0] === d.stage));
+    box.replaceChildren(); box.classList.remove('gp-hidden');
+    const top = el('div', null, 'gp-progress-top'); top.appendChild(el('strong', '正在生成增长方案')); const pct = el('span', (d.progress || 0) + '%'); top.appendChild(pct); box.appendChild(top);
+    const bar = el('div', null, 'gp-bar'); const fill = document.createElement('i'); bar.appendChild(fill); box.appendChild(bar);
+    requestAnimationFrame(() => { fill.style.width = Math.max(3, d.progress || 0) + '%'; });
+    const ul = el('ul', null, 'gp-steps');
+    steps.forEach((s, i) => ul.appendChild(el('li', s[1] + (i === idx && s[0] === 'review' && d.round ? ' · 第 ' + d.round + ' 轮' : ''), i < idx ? 'done' : i === idx ? 'now' : '')));
+    box.appendChild(ul);
+    const time_ = el('p', '', 'gp-progress-foot'); box.appendChild(time_); box.appendChild(el('p', '可以关掉这个页面，任务会继续跑，完成后打开这个链接就能看到结果。', 'gp-progress-foot'));
+    const fmt = (s) => Math.floor(s/60) + ' 分 ' + String(s%60).padStart(2,'0') + ' 秒';
+    const base = d.elapsed_s || 0, at = Date.now();
+    const draw = () => { const el_ = base + Math.floor((Date.now() - at) / 1000); time_.textContent = el_ < (d.expected_s || 900) - 30 ? '已用 ' + fmt(el_) + ' · 预计还需约 ' + Math.max(1, Math.round((d.expected_s - el_) / 60)) + ' 分钟' : '已用 ' + fmt(el_) + ' · 比平时久一些，正在多跑几轮质检'; };
+    clearInterval(tick); draw(); tick = setInterval(draw, 1000);
+  }
+  function hideProgress() { clearInterval(tick); $('gp-progress').classList.add('gp-hidden'); }
   async function poll(jobId) {
     const r = await fetch('/api/v2/growth-plan/' + encodeURIComponent(jobId), { headers: { Authorization: 'Bearer ' + token() } });
     if (r.status === 404) {
-      clearInterval(timer);
+      clearInterval(timer); hideProgress();
       setStatus('找不到这个任务（服务重启会中断正在跑的任务，积分会自动退回）。');
       const a = el('a', '回工作台重新生成'); a.href = '/zh/workspace.html'; $('gp-status').appendChild(a);
       return;
@@ -128,7 +162,8 @@
     if (!r.ok) { setStatus('读取进度失败（' + r.status + '），稍后自动重试'); return; }
     const d = await r.json();
     if (d.card && d.card.verdict) renderCard(d.card);
-    if (d.status === 'running') { setStatus(STAGE[d.stage] || '生成中'); return; }
+    if (d.status === 'running') { renderProgress(d); return; }
+    hideProgress();
     clearInterval(timer);
     if (d.status === 'failed') { setStatus('生成失败，积分已退回。可以稍后重试。'); return; }
     setStatus(d.status === 'completed' ? '已完成 · 质量评分 ' + d.score + '/100' : '报告没达到质量线（' + d.score + '/100），积分已全额退回，以下内容仅供参考。');
@@ -140,7 +175,7 @@
     history.replaceState(null, '', '?job=' + encodeURIComponent(jobId));
     $('gp-form').classList.add('gp-hidden');
     setStatus('已开始，正在采集公开数据');
-    poll(jobId); timer = setInterval(() => poll(jobId), 15000);
+    poll(jobId); timer = setInterval(() => poll(jobId), 5000);
   }
 
   $('gp-form').addEventListener('submit', async (e) => {
