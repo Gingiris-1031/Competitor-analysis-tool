@@ -146,7 +146,7 @@ class Engine:
         self.chapters[cid] = text
         self.progress("chapter", cid)
 
-    async def _fit(self, text: str, max_chars: int, attempts: int = 1) -> str:
+    async def _fit(self, text: str, max_chars: int, attempts: int = 1, cid: str = "") -> str:
         """Compress an over-long chapter once, then drop the least useful sentences or rows until it fits."""
         best = text
         for _ in range(attempts):
@@ -163,12 +163,15 @@ class Engine:
                 break
             best = fitted
         if len(best) > max_chars:
-            best = trim_to_fit(best, max_chars, await self._rank(best))
+            best = trim_to_fit(best, max_chars, await self._rank(best, cid))
         return best
 
-    async def _rank(self, text: str) -> list:
+    async def _rank(self, text: str, cid: str = "") -> list:
         """Ask which sentences or rows matter least; trim_to_fit enforces the budget either way."""
         listing = "\n".join(f"{n}｜{u[1].strip()}" for n, u in enumerate(_units(text)) if u[2])
+        keep = "；".join(crit for _, _, _, chs, crit in S.RUBRIC if cid in chs)
+        if keep:
+            listing = f"评分要求本章具备这些要素，每类至少留一例，不要整类删光：{keep}\n\n{listing}"
         try:
             async with self.sem:
                 data = await self.llm.chat_json(RANK_SYSTEM, listing, max_tokens=1500, temperature=0.1)
@@ -213,7 +216,7 @@ class Engine:
             self.chapters[cid] = text
 
     async def _enforce_length(self, passes: int = 3):
-        """Compress every chapter past its share until A and B fit their caps."""
+        """Shave only the excess over each cap, taking it first from chapters past their own limit."""
         lim = self._limits()
         for _ in range(passes):
             jobs = []
@@ -221,13 +224,19 @@ class Engine:
                 keys = [k for k in self.chapters if k.startswith(part)]
                 if sum(len(self.chapters[k]) for k in keys) <= cap:
                     continue
-                scale = min(1.0, cap * 0.92 / sum(lim[k] for k in keys))
-                jobs += [(k, int(lim[k] * scale)) for k in keys if len(self.chapters[k]) > lim[k] * scale]
+                total = sum(len(self.chapters[k]) for k in keys)
+                over = {k: max(0, len(self.chapters[k]) - lim[k]) for k in keys}
+                cut = total - int(cap * 0.97)
+                if sum(over.values()) >= cut:
+                    share = {k: cut * over[k] / sum(over.values()) for k in keys}
+                else:
+                    share = {k: cut * len(self.chapters[k]) / total for k in keys}
+                jobs += [(k, int(len(self.chapters[k]) - share[k])) for k in keys if share[k] >= 1]
             if not jobs:
                 return
 
             async def fit(k, budget):
-                self.chapters[k] = await self._fit(self.chapters[k], budget)
+                self.chapters[k] = await self._fit(self.chapters[k], budget, cid=k)
             await asyncio.gather(*(fit(k, b) for k, b in jobs))
 
     def _length_issues(self) -> list:
