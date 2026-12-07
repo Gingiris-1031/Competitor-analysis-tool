@@ -3566,7 +3566,7 @@ async def shared_report_page(job_id: str, request: Request):
     lang = request.query_params.get("lang", "")
     referer = request.headers.get("referer", "")
     zh = lang == "zh" or "/zh/" in referer
-    shell = "static/zh/index.html" if zh else "static/index.html"
+    shell = "static/zh/workspace.html" if zh else "static/workspace.html"
     return await _serve_report_shell(shell, job_id, zh=zh)
 
 
@@ -3577,7 +3577,7 @@ async def shared_report_page_zh(job_id: str, request: Request):
         from starlette.responses import RedirectResponse
         qs = ("?" + request.url.query) if request.url.query else ""
         return RedirectResponse(url=f"/share/audit/{job_id}{qs}", status_code=302)
-    return await _serve_report_shell("static/zh/index.html", job_id, zh=True)
+    return await _serve_report_shell("static/zh/workspace.html", job_id, zh=True)
 
 
 class QARequest(BaseModel):

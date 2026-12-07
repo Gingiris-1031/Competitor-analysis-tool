@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+    <script src="/js/attribution.js?v=20260618"></script>
+
+    <meta charset="UTF-8">
+    <!-- Google Analytics -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-QJDYKDLLVY"></script>
+    <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-QJDYKDLLVY');</script>
+    <!-- PostHog -->
+    <script src="/js/posthog.js?v=20260813"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analook — AI 竞品情报，60秒出报告</title>
+    <meta name="description" content="输入竞品网址，60 秒获得完整竞品情报报告。SEO、流量、社媒、Product Hunt、GitHub、定价、AI 战略判断，一站搞定。">
+    <link rel="canonical" href="https://www.analook.com/zh/">
+    <link rel="alternate" hreflang="en" href="https://www.analook.com/">
+    <link rel="alternate" hreflang="zh" href="https://www.analook.com/zh/">
+    <link rel="alternate" hreflang="zh-CN" href="https://www.analook.com/zh/">
+    <link rel="alternate" hreflang="x-default" href="https://www.analook.com/">
+    <meta name="keywords" content="competitive intelligence, competitor analysis, SEO analysis, growth strategy, product hunt, similarweb alternative, competitive analysis tool">
+    <meta property="og:title" content="Analook — AI Competitive Intelligence Tool">
+    <meta property="og:description" content="输入竞品网址，30–50 秒获得完整竞品情报报告">
+    <meta property="og:url" content="https://www.analook.com">
+    <meta property="og:image" content="https://www.analook.com/assets/og/zh-homepage.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="https://www.analook.com/assets/og/zh-homepage.png">
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon-16x16.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="/assets/favicon-192x192.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+    <link rel="stylesheet" href="/css/report-field-help.css?v=20260829">
+    <!-- Supabase 配置（由服务端 Railway 环境变量注入，仅 anon key 安全公开） -->
+    <meta name="supabase-url"  content="https://nkunysycqapregxubcil.supabase.co">
+    <meta name="supabase-anon" content="sb_publishable_LuA9_i4yYn1ZKXzxJWY5AA_C0P6INGh">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>tailwind.config={darkMode:'class',theme:{extend:{fontFamily:{serif:['"Instrument Serif"','Georgia','serif'],sans:['Inter','-apple-system','system-ui','sans-serif'],mono:['"JetBrains Mono"','Menlo','monospace']}}}}</script>
+<style>
+        /* === Gingiris paper-garden system: calm evidence, decisive hierarchy === */
+        /* ZH tokens kept (markup refs --bg/--card/--elev/--border/--border-strong/--accent);
+           EN warm/cream aliases added so shared component classes resolve identically. */
+        :root{
+            --bg:#fbf8f1;--card:#f3f5ec;--elev:rgba(255,255,255,.82);
+            --border:rgba(78,103,80,.18);--border-strong:rgba(78,103,80,.42);
+            --ink:#18241f;--ink-muted:#56685b;--ink-faint:#839083;--accent:#7fa77f;
+            /* EN aliases */
+            --cream-bg:#fbf8f1;--cream-card:#f3f5ec;--cream-elev:rgba(255,255,255,.82);
+            --warm-border:rgba(78,103,80,.18);--warm-border-strong:rgba(78,103,80,.42);
+        }
+        /* Ambient gradient glow background — matches EN homepage */
+        body{
+            font-family:Inter,-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+            color:var(--ink);
+            background-color:var(--bg);
+            background-image:
+                radial-gradient(ellipse 72% 55% at 8% -8%, rgba(169,201,215,.34) 0%, transparent 64%),
+                radial-gradient(ellipse 58% 44% at 94% 96%, rgba(173,196,149,.30) 0%, transparent 68%),
+                radial-gradient(ellipse 44% 34% at 92% 12%, rgba(198,214,170,.20) 0%, transparent 72%);
+            background-attachment:fixed;
+            background-repeat:no-repeat;
+            min-height:100vh;
+        }
+        .font-serif{font-family:"Instrument Serif",Georgia,serif}
+        .font-mono{font-family:"JetBrains Mono",Menlo,monospace}
+        .top-accent{background:linear-gradient(90deg,#9bbd9b 0%,#a9c9d7 52%,#c6d6aa 100%);height:4px}
+        /* Existing ZH component classes (unchanged so markup keeps working) */
+        .card{background:var(--elev);border:1px solid var(--border);border-radius:14px}
+        .card-subtle{background:var(--card);border:1px solid var(--border);border-radius:12px}
+        .callout{background:var(--card);border:1px solid var(--border);border-radius:14px}
+        .btn-primary{background:var(--ink);color:var(--bg)}.btn-primary:hover{background:#fff}
+        .link-soft{color:var(--ink-muted);transition:color .15s}.link-soft:hover{color:var(--ink)}
+        /* EN component classes (so shared/report markup renders identically) */
+        .url-pill{background:var(--cream-elev);border:1px solid var(--warm-border);box-shadow:0 1px 0 rgba(255,255,255,0.02),0 12px 32px -16px rgba(0,0,0,0.6)}
+        .url-pill:focus-within{border-color:var(--warm-border-strong);box-shadow:0 0 0 4px rgba(245,241,235,0.04)}
+        .card-cream{background:var(--cream-elev);border:1px solid var(--warm-border);border-radius:14px}
+        .card-cream-subtle{background:var(--cream-card);border:1px solid var(--warm-border);border-radius:12px}
+        .promo-backdrop{background:rgba(24,36,31,.38);backdrop-filter:blur(9px)}.promo-panel{background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(243,245,236,.95));border:1px solid rgba(127,167,127,.5);border-radius:24px;box-shadow:0 28px 70px rgba(45,64,47,.28)}.promo-close{color:var(--ink-faint)}.promo-close:hover{color:var(--ink);background:rgba(169,201,215,.2)}.promo-input{background:rgba(255,255,255,.7);border:1px solid var(--warm-border-strong);color:var(--ink)}.promo-input:focus{border-color:#7fa77f;box-shadow:0 0 0 4px rgba(155,189,155,.16)}.promo-submit{background:linear-gradient(90deg,#7fa77f,#8eb4a2);box-shadow:0 10px 20px rgba(89,124,102,.2)}.promo-submit:hover{background:linear-gradient(90deg,#6d976d,#7ca895)}.history-item{background:rgba(255,255,255,.72);border:1px solid var(--warm-border);border-radius:14px;padding:14px 16px;box-shadow:0 10px 24px rgba(53,72,54,.045)}.history-item:hover{background:#fff;border-color:var(--warm-border-strong)}.history-title{color:var(--ink)}.history-url,.history-ago{color:var(--ink-faint)}
+        .panel-dark{background:linear-gradient(180deg,rgba(255,255,255,.88),rgba(243,245,236,.82));color:var(--ink);border:1px solid var(--warm-border);border-radius:18px}
+        .report-chapter{border:1px solid var(--warm-border);border-radius:18px;background:rgba(255,255,255,.66);overflow:hidden}
+        .hover\:text-white:hover{color:var(--ink)!important}
+        .report-chapter>summary{cursor:pointer;list-style:none;padding:18px 20px;display:flex;align-items:baseline;gap:12px}
+        .report-chapter>summary::-webkit-details-marker{display:none}
+        .report-chapter>summary::after{content:'⌄';margin-left:auto;color:var(--ink-faint);transition:transform .15s ease}
+        .report-chapter:not([open])>summary::after{transform:rotate(-90deg)}
+        .report-chapter-body{padding:0 20px 20px;border-top:1px solid var(--warm-border)}
+        .research-map{margin:0 0 20px;padding:20px;border:1px solid var(--warm-border);border-radius:14px;background:linear-gradient(135deg,rgba(169,201,215,.18),rgba(255,255,255,.76) 42%,rgba(198,214,170,.16));box-shadow:0 14px 34px rgba(53,72,54,.05)}
+        .research-map-heading>span{color:var(--accent);font:600 10px/1 "JetBrains Mono",monospace;letter-spacing:.16em;text-transform:uppercase}.research-map h3{margin:7px 0 4px;font-size:18px}.research-map p{margin:0;color:var(--ink-muted);font-size:12px}.research-map-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:16px}.research-map-card{display:flex;align-items:flex-start;gap:8px;min-height:72px;padding:10px;text-align:left;border:1px solid var(--warm-border);border-radius:10px;color:var(--ink);background:rgba(255,255,255,.72);transition:border-color .15s,transform .15s,box-shadow .15s}.research-map-card:hover{border-color:var(--warm-border-strong);transform:translateY(-1px);box-shadow:0 8px 18px rgba(53,72,54,.08)}.research-map-card strong,.research-map-card small{display:block}.research-map-card strong{font-size:11px;line-height:1.25}.research-map-card small{margin-top:4px;color:var(--ink-muted);font-size:10px;line-height:1.35}.research-map-number{color:var(--accent);font:600 10px/1 "JetBrains Mono",monospace}.research-map-state{margin-left:auto;color:#477f52;font-size:12px}.research-map-card.is-pending .research-map-state{color:var(--ink-faint)}#report-section .bg-gray-900,#report-section .bg-gray-800{background:rgba(255,255,255,.72)!important}#report-section .border-gray-800,#report-section .border-gray-700{border-color:var(--warm-border)!important}#report-section .text-white,#report-section .text-gray-200,#report-section .text-gray-300{color:var(--ink)!important}#report-section .text-gray-400,#report-section .text-gray-500,#report-section .text-gray-600{color:var(--ink-muted)!important}.research-map{position:sticky;top:74px;z-index:20;backdrop-filter:blur(14px)}@media(max-width:800px){.research-map{position:static}.research-map-grid{grid-template-columns:1fr}.research-map-card{min-height:0}}
+        .chip-light{color:var(--ink-muted);transition:color .15s}
+        .chip-light:hover{color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+        /* Report source-confidence badges (were unstyled on ZH before) */
+        sup.src-tag{display:inline-block;vertical-align:super;line-height:1;font-size:8.5px;font-weight:600;margin-left:2px;padding:1px 4px;border-radius:4px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.06);color:var(--ink-muted);font-family:"JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:0.02em;cursor:help;user-select:none}
+        sup.src-tag:hover{color:var(--ink);background:rgba(255,255,255,0.08)}
+        .fade-in { animation: fadeIn 0.4s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        table { border-spacing: 0; }
+        pre { white-space: pre-wrap; word-break: break-all; }
+        /* Cream hover to match EN (was dark #374151 / #1f2937) */
+        .chip:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+        .history-item:hover { background: #fff; border-color: var(--warm-border-strong); }
+        /* Timeline horizontal scroll */
+        .ws-timeline-scroll::-webkit-scrollbar { height: 6px; }
+        .ws-timeline-scroll::-webkit-scrollbar-track { background: transparent; }
+        .ws-timeline-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+        .ws-timeline-scroll::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+        /* Website timeline thumbnails */
+        @keyframes ws-spin { to { transform: rotate(360deg); } }
+        .ws-thumb-loaded .ws-thumb-spinner { display: none !important; }
+        .ws-thumb-container:hover { outline: 2px solid rgba(96,165,250,0.4); outline-offset: -2px; }
+    </style>
+    <!-- Schema.org structured data for SEO + GEO (AI search engines) -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Analook",
+        "url": "https://www.analook.com",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Web",
+        "description": "AI 驱动的竞品情报工具。2 分钟内分析任意产品的增长策略、SEO、社媒矩阵与市场定位。",
+        "offers": [
+            {"@type": "Offer", "price": "0", "priceCurrency": "USD", "description": "Free — 赠送 2 次完整报告"},
+            {"@type": "Offer", "price": "19", "priceCurrency": "USD", "description": "Pro — 30 reports/month"},
+            {"@type": "Offer", "price": "5", "priceCurrency": "USD", "description": "Single report"}
+        ],
+        "creator": {
+            "@type": "Organization",
+            "name": "Gingiris",
+            "url": "https://gingiris.com"
+        },
+        "featureList": [
+            "通过 Wayback Machine 分析官网演变历史",
+            "通过 DataForSEO 分析 SEO 与流量",
+            "社媒矩阵识别（Twitter、GitHub、Reddit、YouTube）",
+            "Product Hunt 发布追踪",
+            "Google Trends 流量峰值检测与归因",
+            "AI 驱动的战略判断与增长模式分析",
+            "六维评分的策略雷达图",
+            "流量质量评分",
+            "GitHub 开源社区分析"
+        ]
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "inLanguage": "zh-CN",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": "Analook 是什么？",
+                "acceptedAnswer": {"@type": "Answer", "text": "Analook 是一款 AI 驱动的竞品分析工具，能在 2 分钟内分析任意产品的增长策略、SEO、社媒矩阵、市场定位。聚合 15+ 数据源，包括 Wayback Machine、DataForSEO、Twitter、GitHub、Product Hunt、Google Trends 等。"}
+            },
+            {
+                "@type": "Question",
+                "name": "Analook 收费吗？",
+                "acceptedAnswer": {"@type": "Answer", "text": "Analook 提供免费版，注册后赠送 2 份完整报告。Pro 订阅 $19/月，含 30 份报告。也可按次购买，$5/份。无需绑卡即可开始使用。"}
+            },
+            {
+                "@type": "Question",
+                "name": "Analook 使用哪些数据源？",
+                "acceptedAnswer": {"@type": "Answer", "text": "Analook 聚合 15+ 数据源：Wayback Machine 抓官网历史快照；DataForSEO 与 SEO Review Tools 提供流量与 SEO 数据；TwitterAPI.io 抓社媒；Product Hunt API、GitHub API、SerpAPI 抓 Google Trends；Brave Search、HN Algolia 做内容发现；AI 大模型做战略分析。"}
+            },
+            {
+                "@type": "Question",
+                "name": "Analook 可以替代 SimilarWeb 吗？",
+                "acceptedAnswer": {"@type": "Answer", "text": "可以。Analook 是 SimilarWeb 的低成本替代方案。SimilarWeb 主要关注流量数据，Analook 在此基础上还包含增长策略、社媒分析、Product Hunt 发布历史、AI 战略洞察等更全面的维度，价格仅为 SimilarWeb 的零头（$5/份 vs $125+/月）。"}
+            },
+            {
+                "@type": "Question",
+                "name": "Analook 能配合 Claude Code 或 AI agent 使用吗？",
+                "acceptedAnswer": {"@type": "Answer", "text": "可以。Analook 提供 REST API `/api/v1/analyze`，可从 Claude Code、MCP server 或任何 AI agent 调用。POST 一个 URL，返回完整竞品报告 JSON。"}
+            },
+            {
+                "@type": "Question",
+                "name": "中国团队出海，Analook 适合吗？",
+                "acceptedAnswer": {"@type": "Answer", "text": "非常适合。Analook 内置中国团队出海产品的常见模式识别（OSS / Dev Tool / SaaS / Consumer），生成的行动计划基于 Gingiris 出海 SOP（AFFiNE 0→60K stars 创始团队提炼），覆盖 Product Hunt、Reddit、Twitter、KOL、UGC 等海外渠道，比通用工具更落地。"}
+            }
+        ]
+    }
+    </script>
+<link rel="stylesheet" href="/css/gingiris-home-bridge.css?v=20261207">
+<meta name="robots" content="noindex,follow">
+</head>
+<body class="min-h-screen">
+<div class="top-accent"></div>
+    <header class="border-b border-[color:var(--border)] py-5">
+        <div class="max-w-6xl mx-auto px-6 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <a id="lang-switch-btn" href="/workspace.html" class="text-xs text-[color:var(--ink-faint)] hover:text-white transition-colors">English</a>
+                <script>
+                (function(){
+                  document.getElementById('lang-switch-btn').addEventListener('click', function(e){
+                    e.preventDefault();
+                    const target = new URL(window.currentJobId ? '/report/' + window.currentJobId : '/workspace.html', location.origin);
+                    const params = new URLSearchParams(location.search);
+                    for (const key of ['url','oss_repo']) if (params.has(key)) target.searchParams.set(key, params.get(key));
+                    window.location.assign(target.pathname + target.search);
+                  });
+                })();
+                </script>
+                <a id="workspace-home" href="/zh/" class="font-serif italic text-2xl text-[color:var(--ink)]">Analook</a>
+                <span class="hidden sm:inline text-xs uppercase tracking-[0.18em] text-[color:var(--ink-faint)]">竞品情报</span>
+            </div>
+            <!-- Nav + Auth -->
+            <div class="flex items-center gap-3">
+                <a href="/comparison.html" class="text-sm text-[color:var(--ink-muted)] hover:text-[color:var(--ink)] transition-colors">对比</a>
+                <a href="/docs/mcp.html" class="text-sm text-[color:var(--ink-muted)] hover:text-[color:var(--ink)] transition-colors">MCP</a>
+                <a href="/blog/" class="text-sm text-[color:var(--ink-muted)] hover:text-[color:var(--ink)] transition-colors">博客</a>
+                <a href="/zh/growth-audit.html" class="text-sm text-orange-400 hover:text-orange-300 font-medium transition-colors">增长审计</a>
+                <a href="/zh/open-source-growth-attribution.html" class="text-sm text-[color:var(--ink-muted)] hover:text-[color:var(--ink)] transition-colors">开源增长</a>
+                <a href="/zh/reports/" class="text-sm text-[color:var(--ink-muted)] hover:text-[color:var(--ink)] transition-colors">报告</a>
+                <a href="/zh/pricing.html" class="text-sm text-[color:var(--ink-muted)] hover:text-[color:var(--ink)] transition-colors">定价</a>
+                <a href="/zh/contact.html" class="text-sm text-[color:var(--ink-muted)] hover:text-[color:var(--ink)] transition-colors">联系</a>
+                <!-- 未登录：显示登录按钮 -->
+                <button id="auth-btn"
+                        class="text-sm btn-primary px-4 py-1.5 rounded-lg font-medium transition-colors">
+                    登录 / 注册
+                </button>
+                <!-- 已登录：积分 + 头像下拉 -->
+                <div id="auth-user-area" class="hidden flex items-center gap-2 relative">
+                    <!-- 积分显示 -->
+                    <span id="credits-display"
+                          class="hidden text-xs bg-amber-900/40 text-amber-300 border border-amber-700/40 px-2.5 py-1 rounded-full font-medium cursor-default">
+                        ⚡ — 积分
+                    </span>
+                    <!-- 头像按钮 -->
+                    <button id="auth-avatar"
+                            class="w-8 h-8 rounded-full bg-blue-600 text-white text-sm font-bold flex items-center justify-center hover:bg-blue-500 transition-colors focus:outline-none">
+                    </button>
+                    <!-- 下拉菜单 -->
+                    <div id="auth-dropdown"
+                         class="hidden absolute right-0 top-10 w-48 bg-gray-800 border border-[color:var(--border)] rounded-xl shadow-xl z-50 py-1">
+                        <div id="auth-dropdown-email" class="px-4 py-2 text-xs text-[color:var(--ink-muted)] border-b border-[color:var(--border)] truncate"></div>
+                        <button id="redeem-code-btn"
+                                class="w-full text-left px-4 py-2 text-sm text-[color:var(--ink-muted)] hover:bg-gray-700 transition-colors">
+                            🎁 兑换积分码
+                        </button>
+                        <button id="auth-logout-btn"
+                                class="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-gray-700 transition-colors">
+                            退出登录
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-6 py-8">
+
+        <!-- Hero -->
+        <section id="hero-section" class="text-center pt-16 pb-10">
+            <!-- Trust bar -->
+            <div class="flex flex-col items-center gap-3 mb-8">
+                <p class="text-[11px] uppercase tracking-[0.22em] text-[color:var(--ink-muted)]">由以下团队打造</p>
+                <a href="https://gingiris.com" target="_blank" rel="noopener" class="flex items-center gap-2 opacity-70 hover:opacity-100 transition-opacity">
+                    <img src="/assets/gingiris-logo.svg" alt="Gingiris" class="w-5 h-5" />
+                    <span class="text-sm font-medium text-[color:var(--ink-muted)]">Gingiris</span>
+                    <span class="text-[11px] text-[color:var(--ink-faint)]">— 出海增长工具</span>
+                </a>
+            </div>
+
+            <h1 id="hero-title" class="font-serif text-[58px] sm:text-[78px] lg:text-[96px] leading-[0.95] tracking-tight text-[color:var(--ink)] mb-8">
+                60 秒看透<br>任何<span class="italic">竞品</span>
+            </h1>
+
+            <p id="hero-copy" class="text-lg md:text-xl text-[color:var(--ink-muted)] max-w-2xl mx-auto leading-relaxed mb-6">
+                粘贴网址，AI 同时扫描 15+ 数据源：SEO 流量、社媒账号、Product Hunt 发布史、GitHub 社区、定价策略、增长飞轮……一份报告全搞定。
+            </p>
+            <p id="hero-note" class="text-sm text-[color:var(--ink-faint)] mb-6">
+                新：<a href="/research/competitive-intelligence-market-2026.html" class="font-serif italic text-[color:var(--ink)] hover:underline underline-offset-4">2026 竞品情报市场报告</a> — 14 款工具横评，定价矩阵，选型决策框架。
+            </p>
+
+            <a id="oss-homepage-entry" href="/zh/open-source-growth-attribution.html"
+               onclick="window.posthog?.capture?.('oss_homepage_entry_clicked', {lang:'zh', placement:'hero'})"
+               class="group max-w-2xl mx-auto mb-8 flex items-center justify-between gap-5 text-left rounded-2xl border border-[color:var(--warm-border)] bg-[color:var(--cream-elev)] px-5 py-4 shadow-sm hover:border-[color:var(--warm-border-strong)] transition-all">
+                <span class="flex items-center gap-4 min-w-0">
+                    <span class="flex-shrink-0 w-10 h-10 rounded-xl bg-[color:var(--ink)] text-[color:var(--cream-bg)] grid place-items-center font-mono text-xs">OSS</span>
+                    <span class="min-w-0">
+                        <strong class="block text-sm text-[color:var(--ink)]">新功能 · 开源项目增长归因</strong>
+                        <span class="block mt-1 text-xs sm:text-sm text-[color:var(--ink-muted)]">找到真正推动一个 GitHub 仓库 Star 增长的渠道和关键内容。</span>
+                    </span>
+                </span>
+                <span class="flex-shrink-0 text-sm font-medium text-[color:var(--ink)] group-hover:translate-x-1 transition-transform">立即体验 →</span>
+            </a>
+
+            <!-- Pill URL input -->
+            <div class="max-w-2xl mx-auto">
+                <div class="url-pill flex items-center rounded-full p-1.5 mb-4">
+                    <span id="url-prefix" class="font-mono text-sm text-[color:var(--ink-faint)] pl-5 pr-1 select-none">https://</span>
+                    <input type="text" id="url-input" placeholder="domain.com"
+                        class="flex-1 bg-transparent border-0 focus:outline-none text-[15px] placeholder-[color:var(--ink-faint)] font-mono py-3" />
+                    <button id="start-btn" onclick="startAnalysis()"
+                        class="bg-[color:var(--ink)] hover:bg-black disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium text-sm px-6 py-3 rounded-full transition-colors">
+                        分析 →
+                    </button>
+                </div>
+
+                <!-- Sample chips -->
+                <div id="sample-chips" class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm">
+                    <span class="text-[11px] uppercase tracking-[0.2em] text-[color:var(--ink-faint)]">试试</span>
+                    <button onclick="fillExample('lovable.dev')" class="chip-light cursor-pointer">lovable.dev</button>
+                    <button onclick="fillExample('linear.app')" class="chip-light cursor-pointer">linear.app</button>
+                    <button onclick="fillExample('notion.so')" class="chip-light cursor-pointer">notion.so</button>
+                    <button onclick="fillExample('cursor.com')" class="chip-light cursor-pointer">cursor.com</button>
+                </div>
+
+                <!-- Compact name input (auto-detect by default) -->
+                <details id="advanced-input" class="mt-8 text-left max-w-md mx-auto">
+                    <summary class="text-xs text-[color:var(--ink-muted)] cursor-pointer hover:text-[color:var(--ink)]">高级 — 产品名称、文本、PDF 输入</summary>
+                    <div class="mt-3 space-y-2">
+                        <input type="text" id="name-input" placeholder="产品名称（留空自动识别）"
+                            class="w-full bg-[color:var(--cream-elev)] border border-[color:var(--warm-border)] rounded-lg px-4 py-2.5 text-sm placeholder-[color:var(--ink-faint)] focus:outline-none focus:border-[color:var(--warm-border-strong)]">
+                        <div class="flex gap-1 mt-3 bg-[color:var(--cream-card)] border border-[color:var(--warm-border)] rounded-lg p-1 w-fit text-xs">
+                            <button id="tab-url" onclick="switchMode('url')" class="px-3 py-1 rounded-md font-medium bg-[color:var(--ink)] text-[color:var(--cream-bg)]">URL</button>
+                            <button id="tab-text" onclick="switchMode('text')" class="px-3 py-1 rounded-md font-medium text-[color:var(--ink-muted)]">文本</button>
+                            <button id="tab-pdf" onclick="switchMode('pdf')" class="px-3 py-1 rounded-md font-medium text-[color:var(--ink-muted)]">PDF</button>
+                        </div>
+                    </div>
+                </details>
+            </div>
+        </section>
+
+        <!-- Hidden URL panel (legacy ID kept for JS compatibility) -->
+        <div id="panel-url" class="hidden"></div>
+
+        <!-- Text/PDF panels (kept fully functional, hidden until mode switch) -->
+        <div id="input-section" class="hidden">
+
+            <div id="panel-text" class="hidden">
+                <div class="card-cream p-6 max-w-3xl mx-auto">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-3">
+                        <div class="md:col-span-2">
+                            <label class="block text-sm text-[color:var(--ink-muted)] mb-1">产品描述 <span class="text-red-500">*</span></label>
+                            <textarea id="text-input" rows="5" placeholder="粘贴产品介绍、Pitch Deck 文字、竞品调研笔记等（支持中英文，至少 30 字）"
+                                class="w-full bg-[color:var(--cream-card)] border border-[color:var(--warm-border)] rounded-lg px-4 py-2.5 text-[color:var(--ink)] placeholder-[color:var(--ink-faint)] focus:outline-none focus:border-[color:var(--warm-border-strong)] resize-none text-sm"></textarea>
+                            <p class="text-xs text-[color:var(--ink-faint)] mt-1">Ctrl+Enter 快速提交</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm text-[color:var(--ink-muted)] mb-1">产品名称 <span class="text-red-500">*</span></label>
+                            <input type="text" id="text-name-input" placeholder="例如：Cursor"
+                                class="w-full bg-[color:var(--cream-card)] border border-[color:var(--warm-border)] rounded-lg px-4 py-2.5 text-[color:var(--ink)] placeholder-[color:var(--ink-faint)] focus:outline-none focus:border-[color:var(--warm-border-strong)]">
+                            <p class="text-xs text-[color:var(--ink-muted)] mt-2 leading-relaxed">适合还没有网站的产品、Pitch Deck 分析、内部产品文档。</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="panel-pdf" class="hidden">
+                <div class="card-cream p-6 max-w-3xl mx-auto">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="md:col-span-2">
+                            <label class="block text-sm text-[color:var(--ink-muted)] mb-1">上传 PDF <span class="text-red-500">*</span></label>
+                            <div class="border-2 border-dashed border-[color:var(--warm-border)] rounded-lg p-6 text-center cursor-pointer hover:border-[color:var(--warm-border-strong)] transition-colors"
+                                onclick="document.getElementById('pdf-input').click()">
+                                <input type="file" id="pdf-input" accept=".pdf" class="hidden"
+                                    onchange="document.getElementById('pdf-filename').textContent = this.files[0]?.name || ''">
+                                <div class="text-3xl mb-2">📄</div>
+                                <p class="text-sm text-[color:var(--ink-muted)]">点击上传 PDF，或将文件拖入此处</p>
+                                <p class="text-xs text-[color:var(--ink-faint)] mt-1">Pitch Deck、产品文档、竞品报告，最大 20 MB。</p>
+                                <p id="pdf-filename" class="text-xs text-[color:var(--ink)] mt-2 font-medium"></p>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm text-[color:var(--ink-muted)] mb-1">产品名称（可选）</label>
+                            <input type="text" id="pdf-name-input" placeholder="留空使用文件名"
+                                class="w-full bg-[color:var(--cream-card)] border border-[color:var(--warm-border)] rounded-lg px-4 py-2.5 text-[color:var(--ink)] placeholder-[color:var(--ink-faint)] focus:outline-none focus:border-[color:var(--warm-border-strong)]">
+                            <p class="text-xs text-[color:var(--ink-muted)] mt-2 leading-relaxed">适合 Pitch Deck 分析、竞品调研报告、产品 PRD 文档。</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Error message (lives just below hero block) -->
+        <div id="error-msg" class="hidden mt-4 max-w-2xl mx-auto text-sm text-red-400 bg-red-950/30 border border-red-900/50 rounded-lg px-4 py-2.5"></div>
+
+        <!-- Recent history -->
+        <div id="history-section" class="mb-8 hidden">
+            <h3 class="text-xs text-[color:var(--ink-faint)] uppercase tracking-wider mb-2 px-1">最近调研</h3>
+            <div id="history-list" class="space-y-1.5"></div>
+        </div>
+
+        <!-- Progress -->
+        <div id="progress-section" class="hidden mb-8">
+            <div class="card p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h2 class="text-base font-semibold" id="prog-label">正在分析...</h2>
+                        <p class="text-xs text-[color:var(--ink-faint)] mt-0.5">最长等待 5 分钟，超时自动返回已完成部分</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span id="prog-timer" class="text-xs text-[color:var(--ink-faint)]">已用时 0 秒</span>
+                        <button id="cancel-btn" onclick="cancelAnalysis()"
+                            class="hidden text-xs text-[color:var(--ink-muted)] hover:text-red-400 border border-[color:var(--border)] hover:border-red-700 px-3 py-1.5 rounded-lg transition-colors">
+                            ⏹ 停止分析
+                        </button>
+                    </div>
+                </div>
+                <div class="space-y-3">
+                    <div class="flex items-center gap-3" id="prog-website"><span class="status-icon w-5 text-center">⏳</span><span class="flex-1 text-sm text-[color:var(--ink)]">官网深度分析（Wayback Machine）</span><div class="w-32 h-1 bg-gray-800 rounded-full overflow-hidden"><div class="prog-bar-fill h-full bg-blue-500 rounded-full transition-all duration-500" style="width:0%"></div></div></div>
+                    <div class="flex items-center gap-3" id="prog-social"><span class="status-icon w-5 text-center">⏳</span><span class="flex-1 text-sm text-[color:var(--ink)]">社交媒体渠道检测</span><div class="w-32 h-1 bg-gray-800 rounded-full overflow-hidden"><div class="prog-bar-fill h-full bg-blue-500 rounded-full transition-all duration-500" style="width:0%"></div></div></div>
+                    <div class="flex items-center gap-3" id="prog-propagation"><span class="status-icon w-5 text-center">⏳</span><span class="flex-1 text-sm text-[color:var(--ink)]">传播深度分析（KOL 影响力）</span><div class="w-32 h-1 bg-gray-800 rounded-full overflow-hidden"><div class="prog-bar-fill h-full bg-blue-500 rounded-full transition-all duration-500" style="width:0%"></div></div></div>
+                    <div class="flex items-center gap-3" id="prog-traffic"><span class="status-icon w-5 text-center">⏳</span><span class="flex-1 text-sm text-[color:var(--ink)]">流量与 SEO 分析</span><div class="w-32 h-1 bg-gray-800 rounded-full overflow-hidden"><div class="prog-bar-fill h-full bg-blue-500 rounded-full transition-all duration-500" style="width:0%"></div></div></div>
+                    <div class="flex items-center gap-3" id="prog-traffic_peaks"><span class="status-icon w-5 text-center">⏳</span><span class="flex-1 text-sm text-[color:var(--ink)]">Google Trends 流量峰值</span><div class="w-32 h-1 bg-gray-800 rounded-full overflow-hidden"><div class="prog-bar-fill h-full bg-blue-500 rounded-full transition-all duration-500" style="width:0%"></div></div></div>
+                    <div class="flex items-center gap-3" id="prog-growth_analysis"><span class="status-icon w-5 text-center">⏳</span><span class="flex-1 text-sm text-[color:var(--ink)]">增长深度分析（渠道拆解·多波 Launch）</span><div class="w-32 h-1 bg-gray-800 rounded-full overflow-hidden"><div class="prog-bar-fill h-full bg-blue-500 rounded-full transition-all duration-500" style="width:0%"></div></div></div>
+                    <div class="flex items-center gap-3" id="prog-report"><span class="status-icon w-5 text-center">⏳</span><span class="flex-1 text-sm text-[color:var(--ink)]">AI 商业洞察生成</span><div class="w-32 h-1 bg-gray-800 rounded-full overflow-hidden"><div class="prog-bar-fill h-full bg-blue-500 rounded-full transition-all duration-500" style="width:0%"></div></div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Report -->
+        <div id="report-section" class="hidden">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-xl font-bold">📊 调研报告</h2>
+                <div class="flex gap-2">
+                    <button onclick="shareReport()" class="bg-blue-900 hover:bg-blue-800 text-sm px-4 py-2 rounded-lg border border-blue-700 transition-colors" id="share-btn">🔗 分享</button>
+                    <button onclick="exportMarkdown()" class="bg-gray-800 hover:bg-gray-700 text-sm px-4 py-2 rounded-lg border border-[color:var(--border)] transition-colors">📄 导出 MD</button>
+                    <button onclick="newAnalysis()" class="bg-gray-800 hover:bg-gray-700 text-sm px-4 py-2 rounded-lg border border-[color:var(--border)] transition-colors">＋ 新调研</button>
+                </div>
+            </div>
+            <!-- 总分总「总」：核心论断头条（Manus 顺序，与 EN 对齐） -->
+            <div id="section-thesis" class="fade-in"></div>
+            <!-- Summary card injected by JS -->
+            <div id="section-summary-card" class="fade-in mb-6"></div>
+            <div id="section-research-map"></div>
+            <div class="space-y-5">
+                <details class="report-chapter" open>
+                    <summary id="chapter-actions"><span class="font-mono text-xs text-[color:var(--accent)]">01</span><span class="font-semibold">决策摘要与下一步</span><span class="text-xs text-[color:var(--ink-muted)]">先看该复制、避开和验证什么</span></summary>
+                    <div class="report-chapter-body space-y-6 pt-5">
+                <div id="section-insights" class="fade-in"></div>
+                <div id="section-summary" class="fade-in"></div>
+                <div id="section-strategy" class="fade-in"></div>
+                <div id="section-playbooks" class="fade-in"></div>
+                    </div>
+                </details>
+                <details class="report-chapter">
+                    <summary id="chapter-positioning"><span class="font-mono text-xs text-[color:var(--accent)]">02</span><span class="font-semibold">定位与商业模式</span><span class="text-xs text-[color:var(--ink-muted)]">它卖给谁，如何变现</span></summary>
+                    <div class="report-chapter-body space-y-6 pt-5">
+                <div id="section-pricing" class="fade-in"></div>
+                <div id="section-bizmodel" class="fade-in"></div>
+                    </div>
+                </details>
+                <details class="report-chapter">
+                    <summary id="chapter-archaeology"><span class="font-mono text-xs text-[color:var(--accent)]">03</span><span class="font-semibold">增长考古</span><span class="text-xs text-[color:var(--ink-muted)]">官网演变、发布信号与关键拐点</span></summary>
+                    <div class="report-chapter-body space-y-6 pt-5">
+                <div id="section-website" class="fade-in"></div>
+                <div id="section-github" class="fade-in"></div>
+                <div id="section-producthunt" class="fade-in"></div>
+                <div id="section-funding" class="fade-in"></div>
+                <div id="section-pr" class="fade-in"></div>
+                    </div>
+                </details>
+                <details class="report-chapter">
+                    <summary id="chapter-channels"><span class="font-mono text-xs text-[color:var(--accent)]">04</span><span class="font-semibold">渠道与传播</span><span class="text-xs text-[color:var(--ink-muted)]">获客、放大与增长飞轮证据</span></summary>
+                    <div class="report-chapter-body space-y-6 pt-5">
+                <div id="section-traffic" class="fade-in"></div>
+                <div id="section-peaks" class="fade-in"></div>
+                <div id="section-social" class="fade-in"></div>
+                <div id="section-propagation" class="fade-in"></div>
+                <div id="section-radar" class="fade-in"></div>
+                <div id="section-growth" class="fade-in"></div>
+                    </div>
+                </details>
+                <details class="report-chapter">
+                    <summary id="chapter-evidence"><span class="font-mono text-xs text-[color:var(--accent)]">05</span><span class="font-semibold">证据与来源</span><span class="text-xs text-[color:var(--ink-muted)]">数据来源与可信度</span></summary>
+                    <div class="report-chapter-body pt-5">
+                <div id="section-references" class="fade-in"></div>
+                    </div>
+                </details>
+
+                <!-- ── 报告完成后的 CTA ── -->
+                <div id="post-report-cta" class="fade-in mt-10 rounded-2xl border border-[color:var(--warm-border)] bg-[color:var(--cream-card)] p-8 text-center">
+                    <p class="text-xs uppercase tracking-widest text-[color:var(--ink-muted)] mb-3">还想分析更多竞品？</p>
+                    <h3 class="font-serif text-2xl text-[color:var(--ink)] mb-2">你刚刚把对手的整条增长路径拆完了。</h3>
+                    <p class="text-sm text-[color:var(--ink-muted)] mb-6 max-w-sm mx-auto">再跑一个对手 — 同样 15 个信号：SEO / 流量 / 社媒 / Product Hunt / GitHub / 定价 / AI 综合判断。</p>
+                    <div class="flex flex-col sm:flex-row gap-3 justify-center" id="post-report-cta-buttons">
+                        <!-- 由 JS 根据剩余积分填充按钮 -->
+                    </div>
+                    <p class="text-xs text-[color:var(--ink-faint)] mt-4">单次报告无需订阅。</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         Upgrade Modal — 用户触发付费墙时显示 (402)
+    ══════════════════════════════════════════════════════════════ -->
+    <div id="upgrade-modal" class="hidden fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4">
+        <div class="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-md p-7 relative shadow-2xl">
+            <button id="upgrade-close-btn"
+                    class="absolute top-4 right-4 text-gray-500 hover:text-gray-300 text-xl leading-none">✕</button>
+
+            <div class="text-center mb-6">
+                <div class="text-4xl mb-3">⚡</div>
+                <h2 class="text-xl font-bold text-white mb-2">免费报告额度已用完</h2>
+                <p class="text-sm text-gray-400">免费版注册后赠送 2 次完整报告。选择一个方案继续：</p>
+            </div>
+
+            <!-- 单次报告 (主) -->
+            <button id="upgrade-single-btn"
+                    class="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold py-3 rounded-xl mb-3 transition-colors text-sm">
+                单次报告 — $5
+            </button>
+
+            <!-- Pro (次) -->
+            <button id="upgrade-pro-btn"
+                    class="w-full bg-gray-800 hover:bg-gray-700 border border-gray-600 text-white font-medium py-3 rounded-xl mb-4 transition-colors text-sm">
+                Pro 订阅 — $19/月 · 30 次报告 + 7 天免费试用
+            </button>
+
+            <p class="text-center text-xs text-gray-600">单次报告不绑定订阅；Pro 可随时取消。</p>
+        </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         Promo Code Modal — 兑换码弹窗
+    ══════════════════════════════════════════════════════════════ -->
+    <div id="promo-modal" class="promo-backdrop hidden fixed inset-0 flex items-center justify-center z-50 p-4" data-locale="zh">
+        <div class="promo-panel w-full max-w-sm p-7 relative">
+            <button id="promo-close-btn"
+                    class="promo-close absolute top-4 right-4 w-9 h-9 rounded-full text-xl leading-none transition-colors">✕</button>
+            <div class="text-center mb-6">
+                <div class="text-4xl mb-3">🎁</div>
+                <p class="section-eyebrow mb-3">Gingiris 积分</p>
+                <h2 class="font-serif text-3xl text-[color:var(--ink)] mb-2">兑换积分码</h2>
+                <p class="text-sm text-[color:var(--ink-muted)]">输入兑换码，立即获得额外积分。</p>
+            </div>
+            <div class="mb-4">
+                <input id="promo-code-input"
+                       type="text"
+                       placeholder="例如：GINGIRIS20"
+                       autocomplete="off"
+                       class="promo-input w-full rounded-2xl px-4 py-4 text-sm font-mono uppercase tracking-widest focus:outline-none text-center"
+                />
+                <p id="promo-error" class="text-red-400 text-xs mt-2 text-center hidden"></p>
+                <p id="promo-success" class="text-green-400 text-xs mt-2 text-center hidden"></p>
+            </div>
+            <button id="promo-submit-btn"
+                    class="promo-submit w-full text-white font-semibold py-3.5 rounded-2xl transition-colors text-sm">
+                立即兑换
+            </button>
+        </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         Auth Modal — 登录 / 注册弹窗
+    ══════════════════════════════════════════════════════════════ -->
+    <div id="auth-modal" class="hidden fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
+        <div class="bg-gray-900 border border-[color:var(--border)] rounded-2xl w-full max-w-md p-6 relative shadow-2xl">
+            <!-- 关闭按钮 -->
+            <button id="auth-close-btn"
+                    class="absolute top-4 right-4 text-[color:var(--ink-faint)] hover:text-[color:var(--ink)] text-xl leading-none">✕</button>
+
+            <!-- Logo -->
+            <div class="text-center mb-6">
+                <span class="text-2xl font-bold text-white">Analook</span>
+                <p class="text-xs text-[color:var(--ink-faint)] mt-1">登录后免费获得 2 次分析积分</p>
+            </div>
+
+            <!-- Tab 切换 -->
+            <div class="flex gap-4 border-b border-[color:var(--border)] mb-5 text-sm font-medium">
+                <button id="auth-tab-btn-login"
+                        class="pb-2 text-[color:var(--ink)] border-b-2 border-blue-400 -mb-px transition-colors">登录</button>
+                <button id="auth-tab-btn-signup"
+                        class="pb-2 text-[color:var(--ink-muted)] hover:text-[color:var(--ink)] transition-colors">注册</button>
+            </div>
+
+            <!-- 错误提示 -->
+            <div id="auth-error"
+                 class="hidden mb-4 text-sm text-red-400 bg-red-900/20 border border-red-800/40 rounded-lg px-3 py-2"></div>
+
+            <!-- ── 登录 Tab ── -->
+            <div id="auth-tab-login" class="space-y-3">
+                <input id="auth-email" type="email" placeholder="邮箱"
+                       class="w-full bg-gray-800 border border-[color:var(--border)] rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 text-sm">
+                <input id="auth-password" type="password" placeholder="密码"
+                       class="w-full bg-gray-800 border border-[color:var(--border)] rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 text-sm">
+                <button id="auth-login-btn"
+                        class="w-full bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-medium py-2.5 rounded-lg transition-colors text-sm">
+                    登录
+                </button>
+            </div>
+
+            <!-- ── 注册 Tab ── -->
+            <div id="auth-tab-signup" class="hidden space-y-3">
+                <input id="auth-signup-email" type="email" placeholder="邮箱"
+                       class="w-full bg-gray-800 border border-[color:var(--border)] rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 text-sm">
+                <input id="auth-signup-password" type="password" placeholder="密码（至少 6 位）"
+                       class="w-full bg-gray-800 border border-[color:var(--border)] rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 text-sm">
+                <button id="auth-signup-btn"
+                        class="w-full bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-medium py-2.5 rounded-lg transition-colors text-sm">
+                    免费注册（赠 2 积分）
+                </button>
+            </div>
+
+            <!-- 分割线 -->
+            <div class="flex items-center gap-3 my-4">
+                <div class="flex-1 h-px bg-gray-700"></div>
+                <span class="text-xs text-[color:var(--ink-faint)]">或</span>
+                <div class="flex-1 h-px bg-gray-700"></div>
+            </div>
+
+            <!-- Google OAuth -->
+            <button id="auth-google-btn"
+                    class="w-full bg-gray-800 hover:bg-gray-700 border border-[color:var(--border)] text-white font-medium py-2.5 rounded-lg transition-colors text-sm flex items-center justify-center gap-2 disabled:opacity-50">
+                <svg class="w-4 h-4" viewBox="0 0 24 24">
+                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                </svg>
+                使用 Google 账号登录
+            </button>
+
+            <!-- GitHub OAuth -->
+            <button id="auth-github-btn"
+                    class="w-full bg-gray-800 hover:bg-gray-700 border border-[color:var(--border)] text-white font-medium py-2.5 rounded-lg transition-colors text-sm flex items-center justify-center gap-2 disabled:opacity-50 mt-2">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
+                </svg>
+                使用 GitHub 账号登录
+            </button>
+
+            <!-- Email magic link (Supabase OTP) -->
+            <button id="auth-magiclink-btn"
+                    class="w-full bg-gray-800 hover:bg-gray-700 border border-[color:var(--border)] text-white font-medium py-2.5 rounded-lg transition-colors text-sm flex items-center justify-center gap-2 disabled:opacity-50 mt-2">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M3 8l9 6 9-6"/><rect x="3" y="5" width="18" height="14" rx="2"/>
+                </svg>
+                邮件登录（魔法链接）
+            </button>
+
+            <p class="text-center text-xs text-[color:var(--ink-faint)] mt-4">
+                登录即表示同意 <a href="#" class="text-[color:var(--ink-faint)] hover:text-[color:var(--ink)]">服务条款</a> 与 <a href="#" class="text-[color:var(--ink-faint)] hover:text-[color:var(--ink)]">隐私政策</a>
+            </p>
+        </div>
+    </div>
+
+    <script>window._ANALOOK_LANG = 'zh';</script>
+    <script src="/js/auth.js?v=20260820-2"></script>
+    <script src="/js/referral-modal.js?v=20260820-2" defer></script>
+    <script src="/js/promo-modal.js" defer></script>
+    <script src="/js/app.js?v=20260901"></script>
+    <script src="/js/render-research-map.js?v=20260722"></script>
+    <script src="/zh/js/render-github.js?v=20260818"></script>
+    <script src="/zh/js/render-pr.js?v=20260901"></script>
+    <script src="/zh/js/render-funding.js"></script>
+    <script src="/zh/js/render-bizmodel.js"></script>
+    <script src="/zh/js/render-playbooks.js"></script>
+    <script src="/zh/js/render-producthunt.js"></script>
+    <script src="/zh/js/render-insights.js"></script>
+    <script src="/zh/js/render-radar.js?v=20260901"></script>
+    <script src="/zh/js/render-website.js"></script>
+    <script src="/zh/js/render-social.js?v=20260901"></script>
+    <script src="/zh/js/render-traffic.js?v=20260901"></script>
+    <script src="/zh/js/render-pricing.js"></script>
+    <script src="/zh/js/render-growth.js"></script>
+    <script src="/zh/js/render-peaks.js"></script>
+    <script src="/zh/js/render-propagation.js"></script>
+    <script src="/zh/js/render-strategy.js"></script>
+    <!-- 与 EN 对齐：thesis 纯数据驱动、references 自带 lang 分支，直接用共享版 -->
+    <script src="/js/render-thesis.js?v=20260901"></script>
+    <script src="/js/render-references.js"></script>
+    <script src="/js/report-glossary.js?v=20260829"></script>
+    <script src="/js/report-field-help.js?v=20260829"></script>
+    <script src="/js/report-modules.js?v=20260829"></script>
+    <script src="/js/report-translate.js?v=20260708"></script>
+
+    <!-- 使用说明 -->
+    <section id="how-it-works" class="max-w-6xl mx-auto px-6 py-16">
+        <h3 class="text-2xl font-bold text-center text-white mb-10">三步搞定竞品调研</h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-16">
+            <div class="text-center">
+                <div class="text-3xl mb-3">🔗</div>
+                <h4 class="text-lg font-semibold text-white mb-2">1. 输入网址</h4>
+                <p class="text-sm text-[color:var(--ink-muted)]">粘贴任意产品的官网。前 2 次无需注册。</p>
+            </div>
+            <div class="text-center">
+                <div class="text-3xl mb-3">⚡</div>
+                <h4 class="text-lg font-semibold text-white mb-2">2. AI 并行扫描</h4>
+                <p class="text-sm text-[color:var(--ink-muted)]">15+ 数据源同步采集：Wayback Machine、Twitter、GitHub、Product Hunt、Google Trends、SEO 工具。</p>
+            </div>
+            <div class="text-center">
+                <div class="text-3xl mb-3">📊</div>
+                <h4 class="text-lg font-semibold text-white mb-2">3. 获得可执行洞察</h4>
+                <p class="text-sm text-[color:var(--ink-muted)]">策略雷达、AI 判断、增长波次、流量质量——超越竞品所需的一切。</p>
+            </div>
+        </div>
+
+        <!-- 示例报告 -->
+        <div class="mb-16">
+            <h3 class="text-xl font-bold text-center text-white mb-6">看看真实报告</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <a href="/reports/linear.html" class="card p-5 hover:border-[color:var(--border-strong)] transition-colors group">
+                    <div class="text-xs text-[color:var(--ink)] mb-1">示例报告</div>
+                    <div class="text-base font-semibold text-[color:var(--ink)]">Linear</div>
+                    <div class="text-xs text-[color:var(--ink-faint)] mt-1">效率软件 · 定位、渠道、公开增长信号与下一步动作</div>
+                </a>
+                <a href="/reports/cursor.html" class="card p-5 hover:border-[color:var(--border-strong)] transition-colors group">
+                    <div class="text-xs text-[color:var(--ink)] mb-1">示例报告</div>
+                    <div class="text-base font-semibold text-[color:var(--ink)]">Cursor</div>
+                    <div class="text-xs text-[color:var(--ink-faint)] mt-1">AI 编程 · 商业化、获客证据与决策摘要</div>
+                </a>
+                <a href="/reports/vercel.html" class="card p-5 hover:border-[color:var(--border-strong)] transition-colors group">
+                    <div class="text-xs text-[color:var(--ink)] mb-1">示例报告</div>
+                    <div class="text-base font-semibold text-[color:var(--ink)]">Vercel</div>
+                    <div class="text-xs text-[color:var(--ink-faint)] mt-1">开发者基础设施 · 增长考古、分发与证据</div>
+                </a>
+            </div>
+        </div>
+
+        <!-- API 区块 -->
+        <div class="bg-gray-900 rounded-2xl border border-[color:var(--border)] p-8 mb-16">
+            <div class="flex flex-col md:flex-row items-center gap-8">
+                <div class="flex-1">
+                    <div class="inline-block bg-green-900/30 border border-green-700/40 text-green-300 text-xs px-3 py-1 rounded-full mb-3">API 开放</div>
+                    <h4 class="text-xl font-bold text-white mb-2">支持 Claude Code 与 AI Agent 调用</h4>
+                    <p class="text-sm text-[color:var(--ink-muted)] mb-4">一次 API 调用即可获得完整竞品报告，适合自动化研究工作流。</p>
+                    <code class="block bg-gray-800 text-green-300 text-xs p-3 rounded-lg font-mono overflow-x-auto">curl -X POST https://www.analook.com/api/v1/analyze \<br>&nbsp; -H "Content-Type: application/json" \<br>&nbsp; -d '{"url": "notion.so"}'</code>
+                </div>
+                <div class="flex-shrink-0">
+                    <a href="/zh/pricing.html" class="btn-primary font-medium px-6 py-3 rounded-lg transition-colors inline-block">查看定价 →</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- 对比区块（SEO 内链） -->
+        <div class="mb-20">
+            <h3 class="font-serif text-3xl text-center text-white mb-3">与竞品对比</h3>
+            <p class="text-center text-sm text-[color:var(--ink-muted)] mb-8">看看 Analook 相比传统竞品情报工具的差异。</p>
+            <div class="flex flex-wrap justify-center gap-3">
+                <a href="/compare/similarweb.html" class="card-subtle text-sm text-white px-5 py-2.5 rounded-lg hover:border-[color:var(--border-strong)] transition-colors">对比 SimilarWeb</a>
+                <a href="/compare/semrush.html"    class="card-subtle text-sm text-white px-5 py-2.5 rounded-lg hover:border-[color:var(--border-strong)] transition-colors">对比 SEMrush</a>
+                <a href="/compare/ahrefs.html"     class="card-subtle text-sm text-white px-5 py-2.5 rounded-lg hover:border-[color:var(--border-strong)] transition-colors">对比 Ahrefs</a>
+                <a href="/compare/crayon.html"     class="card-subtle text-sm text-white px-5 py-2.5 rounded-lg hover:border-[color:var(--border-strong)] transition-colors">对比 Crayon</a>
+                <a href="/compare/klue.html"       class="card-subtle text-sm text-white px-5 py-2.5 rounded-lg hover:border-[color:var(--border-strong)] transition-colors">对比 Klue</a>
+            </div>
+            <p class="text-center text-sm text-[color:var(--ink-muted)] mt-8 mb-4">或浏览完整的替代品指南：</p>
+            <div class="flex flex-wrap justify-center gap-3">
+                <a href="/alternatives/ahrefs.html"     class="card-subtle text-sm text-white px-5 py-2.5 rounded-lg hover:border-[color:var(--border-strong)] transition-colors">最佳 Ahrefs 替代品</a>
+                <a href="/alternatives/similarweb.html" class="card-subtle text-sm text-white px-5 py-2.5 rounded-lg hover:border-[color:var(--border-strong)] transition-colors">最佳 SimilarWeb 替代品</a>
+                <a href="/alternatives/semrush.html"    class="card-subtle text-sm text-white px-5 py-2.5 rounded-lg hover:border-[color:var(--border-strong)] transition-colors">最佳 SEMrush 替代品</a>
+                <a href="/alternatives/crayon.html"     class="card-subtle text-sm text-white px-5 py-2.5 rounded-lg hover:border-[color:var(--border-strong)] transition-colors">最佳 Crayon 替代品</a>
+                <a href="/alternatives/klue.html"       class="card-subtle text-sm text-white px-5 py-2.5 rounded-lg hover:border-[color:var(--border-strong)] transition-colors">最佳 Klue 替代品</a>
+            </div>
+        </div>
+
+        <!-- 竞品情报报告区块 -->
+        <div class="mb-20">
+            <h3 class="font-serif text-3xl text-center text-white mb-3">竞品情报报告</h3>
+            <p class="text-center text-sm text-[color:var(--ink-muted)] mb-8">深度拆解头部 SaaS 产品 —— 流量、SEO、增长策略与市场定位。</p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                <a href="/reports/cursor.html" class="card p-6 hover:border-[color:var(--border-strong)] transition-colors group">
+                    <div class="text-[10px] uppercase tracking-[0.15em] text-[color:var(--ink-muted)] mb-2">AI 编程工具</div>
+                    <div class="font-serif text-xl text-white mb-2">Cursor</div>
+                    <div class="text-xs text-[color:var(--ink-muted)] leading-relaxed">月自然搜索预估 368K · 靠产品名意外获得 SEO · 用量计费</div>
+                    <div class="text-xs text-[color:var(--accent)] mt-3 group-hover:underline">阅读报告 &rarr;</div>
+                </a>
+                <a href="/reports/linear.html" class="card p-6 hover:border-[color:var(--border-strong)] transition-colors group">
+                    <div class="text-[10px] uppercase tracking-[0.15em] text-[color:var(--ink-muted)] mb-2">项目管理</div>
+                    <div class="font-serif text-xl text-white mb-2">Linear</div>
+                    <div class="text-xs text-[color:var(--ink-muted)] leading-relaxed">月自然搜索预估 52K · 无 SEO 的 PLG · 靠数学术语建立品牌护城河</div>
+                    <div class="text-xs text-[color:var(--accent)] mt-3 group-hover:underline">阅读报告 &rarr;</div>
+                </a>
+                <a href="/reports/vercel.html" class="card p-6 hover:border-[color:var(--border-strong)] transition-colors group">
+                    <div class="text-[10px] uppercase tracking-[0.15em] text-[color:var(--ink-muted)] mb-2">开发者平台</div>
+                    <div class="font-serif text-xl text-white mb-2">Vercel</div>
+                    <div class="text-xs text-[color:var(--ink-muted)] leading-relaxed">月自然搜索预估 148K · Next.js 生态护城河 · 2026 转向 AI Cloud</div>
+                    <div class="text-xs text-[color:var(--accent)] mt-3 group-hover:underline">阅读报告 &rarr;</div>
+                </a>
+            </div>
+            <div class="text-center">
+                <a href="/reports/" class="text-sm text-[color:var(--ink-muted)] hover:text-white transition-colors">查看全部报告 &rarr;</a>
+            </div>
+        </div>
+
+        <!-- 博客区块 -->
+        <div class="mb-8">
+            <h3 class="text-xl font-bold text-center text-white mb-2">来自博客</h3>
+            <p class="text-center text-sm text-[color:var(--ink-faint)] mb-6">竞品分析、SEO 研究与增长策略指南</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <a href="/blog/competitive-analysis-guide-2026.html" class="card p-5 hover:border-[color:var(--border-strong)] transition-colors group">
+                    <div class="text-base font-semibold text-white group-hover:text-[color:var(--ink)] transition-colors mb-1">2026 竞品分析完整指南</div>
+                    <div class="text-xs text-[color:var(--ink-faint)]">AI 驱动的分步方法论 · 12 分钟阅读</div>
+                </a>
+                <a href="/blog/best-competitive-intelligence-tools-2026.html" class="card p-5 hover:border-[color:var(--border-strong)] transition-colors group">
+                    <div class="text-base font-semibold text-white group-hover:text-[color:var(--ink)] transition-colors mb-1">10 款最佳竞品情报工具</div>
+                    <div class="text-xs text-[color:var(--ink-faint)]">为初创团队测评对比 · 10 分钟阅读</div>
+                </a>
+                <a href="/blog/competitor-seo-analysis-guide.html" class="card p-5 hover:border-[color:var(--border-strong)] transition-colors group">
+                    <div class="text-base font-semibold text-white group-hover:text-[color:var(--ink)] transition-colors mb-1">如何分析竞品 SEO 策略</div>
+                    <div class="text-xs text-[color:var(--ink-faint)]">8 步逆向工程任意竞品 · 8 分钟阅读</div>
+                </a>
+                <a href="/blog/product-hunt-launch-strategy.html" class="card p-5 hover:border-[color:var(--border-strong)] transition-colors group">
+                    <div class="text-base font-semibold text-white group-hover:text-[color:var(--ink)] transition-colors mb-1">Product Hunt 发布策略</div>
+                    <div class="text-xs text-[color:var(--ink-faint)]">顶级产品的差异化打法 · 10 分钟阅读</div>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <footer class="border-t border-[color:var(--border)] py-10 mt-8">
+        <div class="max-w-6xl mx-auto px-6">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-8 mb-8">
+                <div>
+                    <h5 class="text-sm font-semibold text-white mb-3">产品</h5>
+                    <ul class="space-y-2 text-xs text-[color:var(--ink-faint)]">
+                        <li><a href="/zh/" class="hover:text-[color:var(--ink)]">竞品分析</a></li>
+                        <li><a href="/zh/pricing.html" class="hover:text-[color:var(--ink)]">定价</a></li>
+                        <li><a href="/zh/growth-audit.html" class="hover:text-[color:var(--ink)]">增长审计</a></li>
+                        <li><a href="/api/v1/analyze" class="hover:text-[color:var(--ink)]">API</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h5 class="text-sm font-semibold text-white mb-3">对比</h5>
+                    <ul class="space-y-2 text-xs text-[color:var(--ink-faint)]">
+                        <li><a href="/compare/similarweb.html" class="hover:text-[color:var(--ink)]">对比 SimilarWeb</a></li>
+                        <li><a href="/compare/semrush.html" class="hover:text-[color:var(--ink)]">对比 SEMrush</a></li>
+                        <li><a href="/compare/ahrefs.html" class="hover:text-[color:var(--ink)]">对比 Ahrefs</a></li>
+                        <li><a href="/compare/crayon.html" class="hover:text-[color:var(--ink)]">对比 Crayon</a></li>
+                        <li><a href="/compare/klue.html" class="hover:text-[color:var(--ink)]">对比 Klue</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h5 class="text-sm font-semibold text-white mb-3">资源</h5>
+                    <ul class="space-y-2 text-xs text-[color:var(--ink-faint)]">
+                        <li><a href="/blog/competitive-analysis-guide-2026.html" class="hover:text-[color:var(--ink)]">竞品分析指南</a></li>
+                        <li><a href="/blog/best-competitive-intelligence-tools-2026.html" class="hover:text-[color:var(--ink)]">最佳 CI 工具 2026</a></li>
+                        <li><a href="/blog/competitor-seo-analysis-guide.html" class="hover:text-[color:var(--ink)]">SEO 分析指南</a></li>
+                        <li><a href="/blog/product-hunt-launch-strategy.html" class="hover:text-[color:var(--ink)]">PH 发布策略</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h5 class="text-sm font-semibold text-white mb-3">关于</h5>
+                    <ul class="space-y-2 text-xs text-[color:var(--ink-faint)]">
+                        <li><a href="https://gingiris.com" class="hover:text-[color:var(--ink)]">Gingiris</a></li>
+                        <li><a href="https://x.com/WeiYipei" class="hover:text-[color:var(--ink)]">Twitter / X</a></li>
+                        <li><a href="https://t.me/analookgroup" class="hover:text-[color:var(--ink)]">Telegram 群</a></li>
+                        <li><a href="/zh/contact.html" class="hover:text-[color:var(--ink)]">联系我们</a></li>
+                        <li><a href="/terms.html" class="hover:text-[color:var(--ink)]">服务条款</a></li>
+                        <li><a href="/privacy.html" class="hover:text-[color:var(--ink)]">隐私政策</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="border-t border-[color:var(--border)] pt-6 flex items-center justify-between text-xs text-[color:var(--ink-faint)]">
+                <span>&copy; 2026 Gingiris. 保留所有权利。</span>
+                <span>AI 驱动 · 15+ 数据源</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Payment return handler — 支付成功/取消的提示与积分刷新 -->
+    <script>
+    (function handlePaymentReturn() {
+      const params = new URLSearchParams(window.location.search);
+      const payment = params.get('payment');
+      if (!payment) return;
+
+      const url = new URL(window.location.href);
+      url.searchParams.delete('payment');
+      url.searchParams.delete('plan');
+      window.history.replaceState({}, '', url.toString());
+
+      const plan = params.get('plan') || '';
+      const isSuccess = payment === 'success';
+      const msg = isSuccess
+        ? (plan === 'single_report'
+            ? '✅ 支付成功 — 单次报告积分已到账！'
+            : '✅ 订阅已激活 — 积分已更新，去分析竞品吧！')
+        : '⚠️ 支付已取消，未扣款。';
+
+      const toast = document.createElement('div');
+      toast.className = 'fixed top-6 left-1/2 -translate-x-1/2 z-50 px-6 py-3 rounded-lg shadow-lg text-sm font-medium transition-opacity ' +
+        (isSuccess ? 'bg-green-600 text-white' : 'bg-yellow-600 text-white');
+      toast.textContent = msg;
+      document.body.appendChild(toast);
+      setTimeout(() => { toast.style.opacity = '0'; }, 6000);
+      setTimeout(() => { toast.remove(); }, 7000);
+
+      if (isSuccess) {
+        let tries = 0;
+        const poll = setInterval(async () => {
+          tries++;
+          const token = window._analookAuth?.getToken?.();
+          if (!token) { if (tries >= 10) clearInterval(poll); return; }
+          try {
+            const res = await fetch('/api/me', { headers: { 'Authorization': 'Bearer ' + token } });
+            if (res.ok) {
+              const p = await res.json();
+              const el = document.getElementById('credits-display');
+              if (el) {
+                el.classList.remove('hidden');
+                el.textContent = `⚡ ${p.credits_balance ?? 0} 积分`;
+              }
+            }
+          } catch {}
+          if (tries >= 10) clearInterval(poll);
+        }, 1000);
+      }
+    })();
+    </script>
+</body>
+</html>

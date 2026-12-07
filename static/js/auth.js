@@ -516,6 +516,11 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
     _bindEvents();
   }
 
+  if (new URLSearchParams(window.location.search).get('login') === '1' && !_session?.user) {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => _openModal(), {once:true});
+    else _openModal();
+  }
+
   // ── 动态加载脚本 ──────────────────────────────────────────────────────────
   function _loadScript(src) {
     return new Promise((resolve, reject) => {

@@ -34,7 +34,8 @@
   }
 
   function continuationUrl(path, campaign, repo) {
-    const url = new URL(path, window.location.origin);
+    const target = path === '/' ? '/workspace.html' : path === '/zh/' ? '/zh/workspace.html' : path;
+    const url = new URL(target, window.location.origin);
     url.searchParams.set('utm_source', 'oss_attribution');
     url.searchParams.set('utm_medium', 'product');
     url.searchParams.set('utm_campaign', campaign);
@@ -74,7 +75,7 @@
     error.textContent = '';
     syncRepoContext(repo);
     capture('oss_repo_submitted', { repo_url: repo });
-    const destination = isZh ? '/zh/' : '/';
+    const destination = isZh ? '/zh/workspace.html' : '/workspace.html';
     window.location.href = `${destination}?oss_repo=${encodeURIComponent(repo)}&utm_source=oss_attribution&utm_medium=product&utm_campaign=oss_growth`;
   });
 })();

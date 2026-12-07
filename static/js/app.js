@@ -698,8 +698,8 @@ window._doCheckout = async function (plan) {
             method: 'POST', headers,
             body: JSON.stringify({
                 plan,
-                success_url: window.location.origin + '/?payment=success&plan=' + plan,
-                cancel_url: window.location.origin + '/?payment=canceled',
+                success_url: window.location.origin + (_LANG_ZH ? '/zh/workspace.html' : '/workspace.html') + '?payment=success&plan=' + plan,
+                cancel_url: window.location.origin + (_LANG_ZH ? '/zh/workspace.html' : '/workspace.html') + '?payment=canceled',
             }),
         });
         const data = await resp.json();
@@ -726,6 +726,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // Preserve the landing-page source through auth, report generation and
     // checkout. Prefill without spending a credit automatically.
     const entryParams = new URLSearchParams(window.location.search);
+    const requestedUrl = entryParams.get('url');
+    if (requestedUrl && mainUrlInput) { mainUrlInput.value = requestedUrl.slice(0, 2048); _syncUrlPrefix(); }
     const ossRepo = normalizeGithubRepo(entryParams.get('oss_repo') || '');
     if (ossRepo) {
         sessionStorage.setItem('analook_entry_source', 'oss_attribution');

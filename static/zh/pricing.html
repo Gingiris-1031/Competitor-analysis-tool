@@ -221,7 +221,7 @@ body{font-family:Inter,-apple-system,system-ui,sans-serif;background:var(--bg);c
                 headers,
                 body: JSON.stringify({
                     plan,
-                    success_url: window.location.origin + '/zh/?payment=success&plan=' + plan,
+                    success_url: window.location.origin + '/zh/workspace.html?payment=success&plan=' + plan,
                     cancel_url: window.location.origin + '/zh/pricing.html?payment=canceled',
                 }),
             });

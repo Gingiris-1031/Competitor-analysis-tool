@@ -10,7 +10,7 @@ def _report_fragment(path: Path) -> str:
 
 
 def test_decision_chapter_is_first_and_only_open_chapter_in_both_languages():
-    for relative_path in ("static/index.html", "static/zh/index.html"):
+    for relative_path in ("static/workspace.html", "static/zh/workspace.html"):
         report = _report_fragment(ROOT / relative_path)
         first_details = report.index('<details class="report-chapter" open>')
         first_action = report.index('id="chapter-actions"')
@@ -62,7 +62,7 @@ def test_report_has_sticky_toc_and_collapsed_keyword_details_in_both_languages()
     assert "View all ${kwToShow.length} keywords" in traffic
     assert "SEO 关键结论" in traffic_zh
     assert "查看全部 ${kwToShow.length} 个关键词" in traffic_zh
-    for relative_path in ("static/index.html", "static/zh/index.html"):
+    for relative_path in ("static/workspace.html", "static/zh/workspace.html"):
         html = (ROOT / relative_path).read_text(encoding="utf-8")
         assert ".research-map { position: sticky" in html or ".research-map{position:sticky" in html
 
@@ -80,7 +80,7 @@ def test_bilingual_social_and_media_renderers_hide_unverified_evidence():
 def test_sample_report_links_use_stable_static_reports():
     expected_paths = ("/reports/linear.html", "/reports/cursor.html", "/reports/vercel.html")
     stale_ids = ("76bb0316", "17323774", "b27d47be", "815b183b", "4d329bdd", "37230091")
-    for relative_path in ("static/index.html", "static/zh/index.html"):
+    for relative_path in ("static/workspace.html", "static/zh/workspace.html"):
         html = (ROOT / relative_path).read_text(encoding="utf-8")
         assert all(path in html for path in expected_paths)
         assert all(f'/report/{report_id}' not in html for report_id in stale_ids)
@@ -126,7 +126,7 @@ def test_field_help_is_bilingual_accessible_and_loaded_on_both_homepages():
     assert "report_field_help_opened" in component
     assert "DataForSEO / SEOReviewTools" in glossary
 
-    for relative_path in ("static/index.html", "static/zh/index.html"):
+    for relative_path in ("static/workspace.html", "static/zh/workspace.html"):
         html = (ROOT / relative_path).read_text(encoding="utf-8")
         assert "/css/report-field-help.css?v=20260829" in html
         assert "/js/report-glossary.js?v=20260829" in html
