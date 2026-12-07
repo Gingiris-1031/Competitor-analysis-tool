@@ -19,6 +19,7 @@ CREATE INDEX IF NOT EXISTS credit_charges_user_created_idx
 
 ALTER TABLE public.credit_charges ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.credit_charges FROM anon, authenticated;
+GRANT SELECT, INSERT, UPDATE ON public.credit_charges TO service_role;
 
 -- Returns the remaining balance, or NULL when the balance is insufficient.
 -- Replaying the same charge id never charges twice.
@@ -111,4 +112,6 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION public.charge_credits(TEXT, UUID, INTEGER, TEXT, TEXT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.charge_credits(TEXT, UUID, INTEGER, TEXT, TEXT) TO service_role;
 REVOKE ALL ON FUNCTION public.refund_credit_charge(TEXT, INTEGER) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.refund_credit_charge(TEXT, INTEGER) TO service_role;

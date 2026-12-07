@@ -185,13 +185,13 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
     if (document.getElementById('account-migration-notice-modal')) return;
     if (!forceDialog && sessionStorage.getItem(key)) return;
     sessionStorage.setItem(key, '1');
-    window.setTimeout(() => {
+    window.setTimeout(function openNotice() {
       if (document.getElementById('account-migration-notice-modal')) return;
+      if (document.getElementById('analook-ref-overlay')) { window.setTimeout(openNotice, 800); return; }
       const modal = document.createElement('div');
       modal.id = 'account-migration-notice-modal';
       modal.className = 'fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/60 p-4';
       modal.innerHTML = `<div role="dialog" aria-modal="true" class="w-full max-w-md rounded-2xl border border-amber-200 bg-white p-6 shadow-2xl">
-        <div class="mb-3 text-2xl">🔐</div>
         <h2 class="text-xl font-semibold text-slate-900">${isZh ? '账户系统升级提示' : 'Account system upgrade'}</h2>
         <p class="mt-3 text-sm leading-6 text-slate-600">${isZh
           ? '我们正在升级账户系统。你的现有报告、积分和订阅不会丢失。后续如看到提示，请使用原邮箱重新登录；邮箱密码用户可通过重设密码完成迁移，Google / GitHub 用户可直接再次授权登录。'

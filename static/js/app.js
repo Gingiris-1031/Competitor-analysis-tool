@@ -230,7 +230,7 @@ async function startAnalysis() {
     });
     _beginProgress(isOssAttributionMode()
         ? _t('⭐ Reconstructing open-source growth evidence...', '⭐ 正在还原开源项目增长证据...')
-        : _t('🌐 Analyzing competitor website...', '🌐 正在分析竞品官网...'));
+        : _t('Analyzing competitor website...', '正在分析竞品官网...'));
 
     // 附带 Auth token
     const token = window._analookAuth?.getToken();
@@ -321,7 +321,7 @@ async function startPdfAnalysis() {
 function _beginProgress(label) {
     const btn = document.getElementById('start-btn');
     btn.disabled = true;
-    btn.innerHTML = '<span class="inline-block animate-spin mr-1">⏳</span> ' + _t('Analyzing...', '分析中...');
+    btn.textContent = _t('Analyzing...', '分析中...');
 
     document.getElementById('hero-section')?.classList.add('hidden');
     document.getElementById('history-section')?.classList.add('hidden');
@@ -337,7 +337,7 @@ function _beginProgress(label) {
         b.style.width = '0%';
         b.className = 'prog-bar-fill h-full bg-blue-500 rounded-full transition-all duration-500';
     });
-    document.querySelectorAll('.status-icon').forEach(i => i.textContent = '⏳');
+    document.querySelectorAll('.status-icon').forEach(i => { i.textContent = '⏳'; i.dataset.status = 'pending'; });
 
     analysisStartTime = Date.now();
     startTimer();
@@ -390,7 +390,7 @@ function stopTimer() {
     if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
     const elapsed = Math.round((Date.now() - analysisStartTime) / 1000);
     const el = document.getElementById('prog-timer');
-    if (el) el.textContent = _t(`✅ Done in ${elapsed}s`, `✅ 完成，共用时 ${elapsed} 秒`);
+    if (el) el.textContent = _t(`Done in ${elapsed}s`, `完成，共用时 ${elapsed} 秒`);
 }
 
 // ── Poll status ─────────────────────────────────────────────────────────────
@@ -406,7 +406,7 @@ async function pollStatus() {
             const icon = el.querySelector('.status-icon');
             const bar = el.querySelector('.prog-bar-fill');
             const [, emoji] = statusMap[status] || [0, '⏳'];
-            if (icon) icon.textContent = emoji;
+            if (icon) { icon.textContent = emoji; icon.dataset.status = statusMap[status] ? status : 'pending'; }
             if (bar) {
                 if (status === 'running') {
                     const elapsed = (Date.now() - analysisStartTime) / 1000;

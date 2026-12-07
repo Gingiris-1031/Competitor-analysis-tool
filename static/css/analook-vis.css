@@ -184,3 +184,39 @@ body.vis-serif input,body.vis-serif textarea,body.vis-serif button,body.vis-seri
 .pv2-black .pv2-eyebrow{color:rgba(255,255,255,.62)!important}
 body.vis-serif{--vis-muted:#3f4a43;--vis-faint:#66706a}
 body.vis-serif .pv2-list,body.vis-serif .pv2-tagline,body.vis-serif .pv2-faq p{color:#3f4a43}
+
+/* Workspace run state, history and dialogs. */
+#progress-section>div{background:#fff!important;border:1px solid var(--vis-line)!important;border-radius:var(--vis-r-lg)!important;box-shadow:none!important}
+#progress-section #prog-label{font-family:var(--vis-display)!important;font-size:22px;font-weight:500}
+#progress-section .status-icon{display:inline-flex;align-items:center;justify-content:center;font-size:0!important;line-height:0}
+#progress-section .status-icon::before{content:"";width:10px;height:10px;border-radius:50%;border:1.5px solid var(--vis-line-strong);background:#fff}
+#progress-section .status-icon[data-status="running"]::before{background:var(--vis-green);border-color:var(--vis-forest);animation:visPulse 1.1s ease-in-out infinite}
+#progress-section .status-icon[data-status="done"]::before{background:var(--vis-forest);border-color:var(--vis-forest)}
+#progress-section .status-icon[data-status="error"]::before{background:#b4432f;border-color:#b4432f}
+@keyframes visPulse{50%{transform:scale(.7);opacity:.55}}
+#progress-section .prog-bar-fill{background:#000!important}
+#progress-section .prog-bar-fill.bg-green-500{background:var(--vis-forest)!important}
+#progress-section .prog-bar-fill.bg-red-500{background:#b4432f!important}
+#progress-section .prog-bar-fill{border-radius:999px}
+#progress-section .prog-bar-fill:not([style*="width:0%"]):not([style*="width: 0%"]){min-width:2px}
+#progress-section .w-32.h-1{background:#e9e9e2!important;height:3px}
+#progress-section #prog-timer{font-family:var(--vis-body)!important;color:var(--vis-muted)!important}
+#cancel-btn,#report-section>div:first-child button{border-radius:999px!important;border:1px solid var(--vis-line-strong)!important;background:#fff!important;color:#000!important}
+#cancel-btn:hover,#report-section>div:first-child button:hover{background:var(--vis-paper)!important;border-color:#000!important;color:#000!important}
+#report-section>div:first-child button#share-btn{background:#000!important;color:#fff!important;border-color:#000!important}
+.history-item{background:#fff!important;border:1px solid var(--vis-line)!important;border-radius:999px!important;box-shadow:none!important;padding-left:22px!important;padding-right:22px!important}
+#account-migration-banner{background:var(--vis-green-soft)!important;color:#000!important;border-bottom:1px solid var(--vis-line)!important;box-shadow:none!important;font-family:var(--vis-body)!important}
+#account-migration-banner button{color:var(--vis-muted)!important}
+#account-migration-notice-modal{background:rgba(0,0,0,.42)!important}
+#account-migration-notice-modal [role="dialog"]{border:1px solid var(--vis-line)!important;border-radius:var(--vis-r-lg)!important;box-shadow:none!important;background:#fff!important}
+#account-migration-notice-modal [role="dialog"]::before{content:"";display:block;width:56px;height:4px;border-radius:2px;margin-bottom:20px;background:linear-gradient(90deg,var(--vis-green) 0 70%,var(--vis-blue) 70% 100%)}
+#account-migration-notice-modal h2{font-family:var(--vis-display)!important;font-size:26px!important;font-weight:500!important;color:#000!important}
+#account-migration-notice-modal p{color:var(--vis-muted)!important}
+#account-migration-notice-modal button{border-radius:999px!important;background:#000!important;color:#fff!important}
+#account-migration-notice-modal button:hover{background:var(--vis-forest)!important}
+.promo-backdrop{background:rgba(0,0,0,.42)!important;backdrop-filter:none!important}
+.promo-panel{background:#fff!important;border:1px solid var(--vis-line)!important;border-radius:var(--vis-r-lg)!important;box-shadow:none!important}
+.promo-input{background:#fff!important;border:1px solid var(--vis-line-strong)!important;border-radius:999px!important;box-shadow:none!important}
+.promo-input:focus{border-color:#000!important}
+.promo-submit{background:#000!important;color:#fff!important;border-radius:999px!important;box-shadow:none!important}
+.promo-submit:hover{background:var(--vis-forest)!important}
