@@ -1,0 +1,50 @@
+"""LLM judge for the 100-point rubric (v2 plan §6.2). A different model from the writer by default."""
+import json
+
+RUBRIC = [
+    ("R1", "结论卡可直接用", 15, ["card", "A0"], "一句话判断明确且有证据；转折、渠道、借鉴、避坑都具体；3 个动作各有预算、负责人、指标、停止条件；客户看完知道这周做什么。"),
+    ("R2", "官网拆解与我该改什么", 10, ["A3", "B1"], "有多版本对比（日期、主张、结构、CTA），Pivot 有前后文案证据；改动清单具体到区块且对应证据。"),
+    ("R3", "渠道与社媒拆解", 10, ["A4", "A6"], "渠道占比同口径对比；账号矩阵、互动率、TOP3 帖子及原因；指出我方内容空白。"),
+    ("R4", "一句话定位", 5, ["B2"], "3 个候选，自检 5 项，推荐项 30 秒能懂且换成竞品名不成立。"),
+    ("R5", "$1,000 冷启动", 10, ["B3"], "渠道×预算×获客×CAC 能算出来，停止条件明确，零成本截流动作具体。"),
+    ("R6", "$10,000 规模化", 10, ["B4"], "CAC、LTV（含假设）、LTV/CAC、回本周期、加码/停止条件清楚。"),
+    ("R7", "品牌语气指南", 5, ["B7"], "做/不做、长度、开头黑名单、改写示例齐全，且只适用于这家公司。"),
+    ("R8", "AI 友好对比页", 5, ["B6"], "约 800 字，直接回答 + 对比表 + FAQ，数字有证据 ID，未知写未公开；另有博客、帖子、视频脚本成稿。"),
+    ("R9", "SEO/GEO 关键词到页面", 10, ["A5", "B5"], "关键词表有真实数据与意图，5 个优先词分配到 URL，有 2 份完整 brief，GEO 写明是否实测。"),
+    ("R10", "30 天排期", 10, ["B8"], "按周的任务、负责人、交付物、指标，第 5–12 周条件分支，漏斗事件分开。"),
+    ("R11", "来源、置信度与缺口", 10, ["A8", "A1", "A2", "A7"], "判断都标置信度与证据；缺口写影响和补法；冲突并列不取平均；没有把\"未采集到\"写成\"没有\"。"),
+]
+
+JUDGE_SYSTEM = """你是付费竞品研究报告的严格审稿人。客户为这份报告付了 $18。按评分表逐项打分，宁严勿松：
+75 分代表"可以卖给客户"，85 分代表"标杆"。只依据报告内容和证据表，不要因为篇幅长就给高分。
+同时找出以下红线（没有就返回空数组）：
+- entity_mixup：把一家公司的数据、账号或产品写到另一家；
+- conclusion_contradicts_data：结论与证据表数据矛盾（如对手流量在跌却写成做对了）；
+- conflict_averaged：来源冲突被平均或被掩盖。
+只输出 JSON：{"items":[{"id":"R1","score":0,"reason":"一句话","fix":"要让这一项拿满分，作者具体该改什么"}],"redlines":[{"type":"entity_mixup","chapter":"A6","quote":"原文","why":"原因"}]}"""
+
+
+def rubric_text() -> str:
+    return "\n".join(f"{rid} {name}（满分 {mx}，看 {','.join(ch)}）：{crit}" for rid, name, mx, ch, crit in RUBRIC)
+
+
+async def score(llm, report_md: str, evidence_text: str) -> dict:
+    user = (f"评分表：\n{rubric_text()}\n\n证据表（节选）：\n{evidence_text[:30000]}\n\n报告全文：\n{report_md}")
+    data = await llm.chat_json(JUDGE_SYSTEM, user, role="judge", max_tokens=5000, temperature=0)
+    by_id = {i.get("id"): i for i in data.get("items") or []}
+    items, total = [], 0
+    for rid, name, mx, chapters, _ in RUBRIC:
+        got = by_id.get(rid) or {}
+        try:
+            value = max(0, min(mx, float(got.get("score", 0))))
+        except (TypeError, ValueError):
+            value = 0
+        total += value
+        items.append({"id": rid, "name": name, "max": mx, "score": value, "chapters": chapters,
+                      "reason": got.get("reason", ""), "fix": got.get("fix", "")})
+    red = [dict(r, type=r.get("type", "")) for r in data.get("redlines") or [] if r.get("type")]
+    return {"total": round(total, 1), "items": items, "redlines": red}
+
+
+def dumps(result: dict) -> str:
+    return json.dumps(result, ensure_ascii=False, indent=1)
