@@ -1,0 +1,21 @@
+/* Visual-only bridge; existing application DOM and API handlers remain intact. */
+:root{--cream-bg:#fcfcf8;--cream-card:#fffefb;--cream-elev:#eef2e8;--ink:#19271f;--ink-muted:#586458;--ink-faint:#66705f;--warm-border:#d9ddd5;--warm-border-strong:#aebaa6;--gingiris-green:#c0d696;--gingiris-blue:#b0d5df}
+body{background:var(--cream-bg);color:var(--ink);font-family:Inter,Arial,"PingFang SC","Microsoft YaHei",sans-serif}
+.top-accent{background:linear-gradient(90deg,var(--gingiris-green),var(--gingiris-blue))!important}
+body>header{background:#fffefb;border-color:var(--warm-border)}
+#hero-section{background:var(--gingiris-green);border:1px solid var(--warm-border-strong);border-radius:24px;padding:48px 24px;margin-top:32px}
+#hero-title{font-size:clamp(38px,6vw,74px);line-height:1.12;letter-spacing:-.035em}
+html[lang^="zh"] #hero-title{font-family:"PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:-.025em;font-weight:500}
+#hero-copy{color:var(--ink-muted)}
+.url-pill{background:#fffefb;border:1px solid var(--ink);box-shadow:4px 4px 0 #24321e15}
+#start-btn,#auth-btn{background:var(--ink);color:#fffefb}
+#start-btn:hover,#auth-btn:hover{background:#304736;color:#fffefb}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #326f83;outline-offset:3px}
+@media(max-width:760px){body>header>div{flex-wrap:wrap;gap:16px}body>header>div>div:last-child{flex-wrap:wrap;gap:12px}#hero-section{padding:32px 16px;border-radius:18px}#hero-title{font-size:38px}}
+
+/* The legacy utility palette also styles start-btn; retain visible contrast. */
+#start-btn,#start-btn:hover,#auth-btn,#auth-btn:hover{color:#fffefb!important}
+.url-pill{min-width:0;max-width:100%}
+#url-input{min-width:0;width:0;flex:1 1 0%}
+#start-btn{flex:0 0 auto}
+@media(max-width:480px){.url-pill{gap:2px}#url-prefix{padding-left:10px;font-size:11px}#start-btn{padding-left:12px;padding-right:12px;font-size:13px}}
