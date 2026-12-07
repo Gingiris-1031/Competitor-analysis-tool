@@ -198,6 +198,38 @@ function formatAgo(ts) {
 }
 
 // ── Analysis start ──────────────────────────────────────────────────────────
+async function startGrowthPlan(ownUrl) {
+    const compInput = document.getElementById('competitor-input');
+    const competitors = (compInput?.value || '').trim();
+    if (!competitors) {
+        showError(_t('Add 1–3 competitor websites, separated by commas.', '请填写 1–3 个竞品官网，用逗号分隔。'));
+        compInput?.focus();
+        return;
+    }
+    const btn = document.getElementById('start-btn');
+    btn.disabled = true;
+    try {
+        const resp = await fetch('/api/v2/growth-plan', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${window._analookAuth?.getToken() || ''}` },
+            body: JSON.stringify({
+                own_url: ownUrl,
+                own_name: document.getElementById('name-input')?.value.trim() || '',
+                competitor_urls: competitors,
+                lang: _LANG_ZH ? 'zh' : 'en',
+            }),
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (resp.status === 401) { window._analookAuth?.showModal(); return; }
+        if (resp.status === 402) { showUpgradeModal(); return; }
+        if (!resp.ok) { showError(data.error || data.detail || _t(`Server error ${resp.status}`, `服务器错误 ${resp.status}`)); return; }
+        window.analookTrack?.('report_generation_started', { surface: 'growth_plan', report_lang: window._ANALOOK_LANG || 'en' });
+        window.location.href = (_LANG_ZH ? '/zh/growth-plan.html' : '/growth-plan.html') + '?job=' + encodeURIComponent(data.job_id);
+    } finally {
+        btn.disabled = false;
+    }
+}
+
 async function startAnalysis() {
     if (currentMode === 'text') return startTextAnalysis();
     if (currentMode === 'pdf') return startPdfAnalysis();
@@ -219,6 +251,7 @@ async function startAnalysis() {
         document.getElementById('url-input').focus();
         return;
     }
+    if (!isOssAttributionMode()) return startGrowthPlan(normalized);
     const repoName = isOssAttributionMode() ? normalized.split('/').pop() : null;
     const name = document.getElementById('name-input').value.trim() || repoName || null;
     if (isOssAttributionMode()) {
@@ -758,6 +791,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (urlPrefix) urlPrefix.classList.add('hidden');
         if (sampleChips) sampleChips.classList.add('hidden');
         if (advancedInput) advancedInput.classList.add('hidden');
+        document.getElementById('competitor-row')?.classList.add('hidden');
+        document.getElementById('plan-note')?.classList.add('hidden');
         if (urlInput) urlInput.placeholder = 'github.com/owner/repository';
         if (startBtn) startBtn.textContent = _t('Analyze OSS growth →', '开始开源增长归因 →');
         window.analookTrack?.('oss_main_product_arrived', {

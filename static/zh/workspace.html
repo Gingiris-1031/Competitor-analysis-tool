@@ -10,8 +10,8 @@
     <!-- PostHog -->
     <script src="/js/posthog.js?v=20260813"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Analook — AI 竞品情报，60秒出报告</title>
-    <meta name="description" content="输入竞品网址，60 秒获得完整竞品情报报告。SEO、流量、社媒、Product Hunt、GitHub、定价、AI 战略判断，一站搞定。">
+    <title>Analook — AI 竞品研究与增长方案</title>
+    <meta name="description" content="输入你的产品和 1–3 个竞品，Analook 用带来源、日期和置信度的证据研究竞品增长，给出写明预算、负责人、指标和止损条件的执行方案。">
     <link rel="canonical" href="https://www.analook.com/zh/">
     <link rel="alternate" hreflang="en" href="https://www.analook.com/">
     <link rel="alternate" hreflang="zh" href="https://www.analook.com/zh/">
@@ -243,11 +243,11 @@
             </div>
 
             <h1 id="hero-title" class="font-serif text-[58px] sm:text-[78px] lg:text-[96px] leading-[0.95] tracking-tight text-[color:var(--ink)] mb-8">
-                60 秒看透<br>任何<span class="italic">竞品</span>
+                看懂竞品<br>带走<span class="italic">增长方案</span>
             </h1>
 
             <p id="hero-copy" class="text-lg md:text-xl text-[color:var(--ink-muted)] max-w-2xl mx-auto leading-relaxed mb-6">
-                粘贴网址，AI 同时扫描 15+ 数据源：SEO 流量、社媒账号、Product Hunt 发布史、GitHub 社区、定价策略、增长飞轮……一份报告全搞定。
+                填你的产品和 1–3 个竞品。每条结论都标明来源、日期和置信度，每个动作都写清预算、负责人、指标和止损条件。
             </p>
             <p id="hero-note" class="text-sm text-[color:var(--ink-faint)] mb-6">
                 新：<a href="/research/competitive-intelligence-market-2026.html" class="font-serif italic text-[color:var(--ink)] hover:underline underline-offset-4">2026 竞品情报市场报告</a> — 14 款工具横评，定价矩阵，选型决策框架。
@@ -270,13 +270,19 @@
             <div class="max-w-2xl mx-auto">
                 <div class="url-pill flex items-center rounded-full p-1.5 mb-4">
                     <span id="url-prefix" class="font-mono text-sm text-[color:var(--ink-faint)] pl-5 pr-1 select-none">https://</span>
-                    <input type="text" id="url-input" placeholder="domain.com"
+                    <input type="text" id="url-input" placeholder="你的产品官网"
                         class="flex-1 bg-transparent border-0 focus:outline-none text-[15px] placeholder-[color:var(--ink-faint)] font-mono py-3" />
                     <button id="start-btn" onclick="startAnalysis()"
                         class="bg-[color:var(--ink)] hover:bg-black disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium text-sm px-6 py-3 rounded-full transition-colors">
-                        分析 →
+                        生成增长方案 →
                     </button>
                 </div>
+                <div id="competitor-row" class="url-pill flex items-center rounded-full p-1.5 mb-3">
+                    <span class="font-mono text-sm text-[color:var(--ink-faint)] pl-5 pr-2 select-none">vs</span>
+                    <input type="text" id="competitor-input" placeholder="竞品官网，多个用逗号分隔（1–3 个）"
+                        class="flex-1 bg-transparent border-0 focus:outline-none text-[15px] placeholder-[color:var(--ink-faint)] font-mono py-3 pr-4" />
+                </div>
+                <p id="plan-note" class="text-xs text-[color:var(--ink-muted)] mb-5">250 credits · 约 10–20 分钟 · 任务失败或未达质检线（75 分、零红线）全额退款</p>
 
                 <!-- Sample chips -->
                 <div id="sample-chips" class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm">
@@ -288,7 +294,7 @@
                 </div>
 
                 <!-- Compact name input (auto-detect by default) -->
-                <details id="advanced-input" class="mt-8 text-left max-w-md mx-auto">
+                <details id="advanced-input" class="hidden mt-8 text-left max-w-md mx-auto">
                     <summary class="text-xs text-[color:var(--ink-muted)] cursor-pointer hover:text-[color:var(--ink)]">高级 — 产品名称、文本、PDF 输入</summary>
                     <div class="mt-3 space-y-2">
                         <input type="text" id="name-input" placeholder="产品名称（留空自动识别）"
@@ -623,7 +629,7 @@
     <script src="/js/auth.js?v=20261207b"></script>
     <script src="/js/referral-modal.js?v=20261207b" defer></script>
     <script src="/js/promo-modal.js" defer></script>
-    <script src="/js/app.js?v=20261207b"></script>
+    <script src="/js/app.js?v=20261207c"></script>
     <script src="/js/render-research-map.js?v=20260722"></script>
     <script src="/zh/js/render-github.js?v=20260818"></script>
     <script src="/zh/js/render-pr.js?v=20260901"></script>
