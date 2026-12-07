@@ -38,7 +38,14 @@
   .gp-note { color:#555; font-size:13px; }
   .gp-err { color:#a40000; min-height:1em; }
   .gp-status { margin:28px 0 12px; padding:14px 18px; border-radius:16px; background:#f3f7e9; }
-  .gp-progress { margin:28px 0 12px; padding:20px 22px; border:1px solid #111; border-radius:24px; background:#fff; }
+  .gp-quick { margin:28px 0 0; padding:20px 22px; border:1px solid #111; border-radius:24px; background:#f7f7f0; }
+.gp-quick h2 { font-family:"Josefin Slab","LXGW WenKai",serif; font-weight:400; font-size:22px; margin:0 0 4px; }
+.gp-quick .gp-quick-tag { color:#555; font-size:13px; margin:0 0 12px; }
+.gp-quick .gp-quick-head { font-weight:600; margin:0 0 10px; }
+.gp-quick ol { margin:0; padding-left:20px; display:grid; gap:10px; }
+.gp-quick .gp-quick-src { display:block; color:#555; font-size:12px; margin-top:2px; }
+.gp-quick .gp-quick-src a { color:#355446; }
+.gp-progress { margin:28px 0 12px; padding:20px 22px; border:1px solid #111; border-radius:24px; background:#fff; }
   .gp-progress-top { display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin-bottom:10px; }
   .gp-progress-top strong { font-family:"Josefin Slab","LXGW WenKai",serif; font-weight:400; font-size:22px; }
   .gp-bar { height:10px; border:1px solid #111; border-radius:999px; overflow:hidden; background:#f7f7f0; }
@@ -82,6 +89,7 @@
   </form>
 
   <div id="gp-status" class="gp-status gp-hidden"></div>
+  <div id="gp-quick" class="gp-quick gp-hidden" aria-live="polite"></div>
   <div id="gp-progress" class="gp-progress gp-hidden" aria-live="polite"></div>
   <div id="gp-card" class="gp-card gp-hidden"></div>
   <article id="gp-report" class="gp-report gp-hidden"></article>
@@ -130,6 +138,28 @@
   }
   function setStatus(text) { const s = $('gp-status'); s.textContent = text; s.classList.remove('gp-hidden'); }
 
+  function renderQuick(q) {
+    const box = $('gp-quick');
+    if (!q || !q.points || !q.points.length) { box.classList.add('gp-hidden'); return; }
+    box.replaceChildren(); box.classList.remove('gp-hidden');
+    box.appendChild(el('h2', 'First take'));
+    box.appendChild(el('p', 'Preliminary · based on the data just collected. The full report replaces it when ready.', 'gp-quick-tag'));
+    if (q.headline) box.appendChild(el('p', q.headline, 'gp-quick-head'));
+    const ol = el('ol');
+    q.points.forEach(p => {
+      const li = el('li', p.text + ' ');
+      li.appendChild(el('span', 'Confidence ' + ({"low": "low", "medium": "medium"}[p.confidence] || p.confidence), 'gp-conf ' + p.confidence));
+      const src = el('span', null, 'gp-quick-src');
+      (p.evidence || []).forEach((e, i) => {
+        if (i) src.appendChild(document.createTextNode(' · '));
+        const label = e.id + ' ' + e.entity + ' · ' + (e.source || '') + ' · ' + (e.date || '');
+        if (e.url && /^https?:\/\//.test(e.url)) { const a = el('a', label); a.href = e.url; a.target = '_blank'; a.rel = 'noopener nofollow'; src.appendChild(a); }
+        else src.appendChild(document.createTextNode(label));
+      });
+      li.appendChild(src); ol.appendChild(li);
+    });
+    box.appendChild(ol);
+  }
   let tick = null;
   function renderProgress(d) {
     const box = $('gp-progress');
@@ -162,8 +192,8 @@
     if (!r.ok) { setStatus('Could not load progress (' + r.status + '). Retrying shortly.'); return; }
     const d = await r.json();
     if (d.card && d.card.verdict) renderCard(d.card);
-    if (d.status === 'running') { renderProgress(d); return; }
-    hideProgress();
+    if (d.status === 'running') { renderQuick(d.quick); renderProgress(d); return; }
+    hideProgress(); renderQuick(null);
     clearInterval(timer);
     if (d.status === 'failed') { setStatus(d.error === 'ServerRestart' ? 'A server update interrupted this job and your credits were refunded. Please start it again from the workspace.' : 'Generation failed and your credits were refunded. Please try again later.'); return; }
     setStatus(d.status === 'completed' ? 'Done · quality score ' + d.score + '/100' : 'The report missed our quality bar (' + d.score + '/100). Your credits were refunded in full; the draft below is for reference only.');

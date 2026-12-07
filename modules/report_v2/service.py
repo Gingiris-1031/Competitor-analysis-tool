@@ -213,6 +213,7 @@ def public_view(job_id: str, job: dict) -> dict:
         "competitors": job["spec"]["competitors"],
         "lang": job["spec"]["lang"],
         "card": job.get("card") or res.get("card"),
+        "quick": job.get("quick"),
         "refunded": bool(job.get("refunded")),
     }
     if job["status"] in ("completed", "below_bar"):
@@ -276,6 +277,16 @@ async def _stop(hb) -> None:
         pass
 
 
+async def _quick(job: dict, eng) -> None:
+    from .quick import take
+
+    try:
+        job["quick"] = await take(eng.llm, eng.reg, job["spec"]["brand"]["name"],
+                                  [c["name"] for c in job["spec"]["competitors"]], job["spec"]["lang"])
+    except Exception:
+        log.warning("report_v2 quick take failed", exc_info=True)
+
+
 async def _run_job(job_id: str, persist, hb) -> None:
     job = jobs[job_id]
     spec = job["spec"]
@@ -284,6 +295,7 @@ async def _run_job(job_id: str, persist, hb) -> None:
     def progress(event, *args):
         if event == "collected":
             job["stage"] = "research"
+            job["quick_task"] = asyncio.create_task(_quick(job, eng))
         elif event == "chapter" and args and job["stage"] in ("research", "plan"):
             cid = str(args[0])
             if cid not in job["drafted"]:

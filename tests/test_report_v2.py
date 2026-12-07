@@ -566,3 +566,35 @@ class ProgressStageTests(unittest.TestCase):
         service.jobs.pop("gp-t", None)
         self.assertEqual(captured["before"], "plan")
         self.assertEqual(captured["after"], "review")
+
+
+class QuickTakeTests(unittest.TestCase):
+    ITEMS = [
+        {"id": "E1", "entity": "Creem", "source": "Similarweb", "date": "2026-11", "url": "https://x.test/1",
+         "claim": "月访问 358,010，直接流量 59.3%"},
+        {"id": "E2", "entity": "Paddle", "source": "Similarweb", "date": "2026-11", "url": "https://x.test/2",
+         "claim": "月访问 769,679"},
+    ]
+
+    def test_keeps_sourced_points_and_attaches_evidence(self):
+        from modules.report_v2.quick import validate
+        q = validate({"headline": "Paddle 更大", "points": [
+            {"text": "Paddle 月访问 769,679 [E2]，Creem 358,010 [E1]", "evidence": ["E1", "E2"], "confidence": "high"}]},
+            self.ITEMS)
+        self.assertEqual(len(q["points"]), 1)
+        self.assertEqual(q["points"][0]["confidence"], "low")
+        self.assertEqual(q["points"][0]["evidence"][1]["url"], "https://x.test/2")
+
+    def test_drops_unknown_ids_unsourced_numbers_and_ratios(self):
+        from modules.report_v2.quick import validate
+        bad = [
+            {"text": "Creem 增长 40% [E1]", "evidence": ["E1"]},
+            {"text": "Paddle 流量是 Creem 的 2.1 倍 [E1][E2]", "evidence": ["E1", "E2"]},
+            {"text": "Paddle commands 3x Creem's traffic", "evidence": ["E1", "E2"]},
+            {"text": "Creem 直接流量高", "evidence": ["E9"]},
+            {"text": "Creem 直接流量高 E9", "evidence": ["E1"]},
+        ]
+        self.assertIsNone(validate({"points": bad}, self.ITEMS))
+        q = validate({"headline": "Paddle 大 5 倍", "points": [{"text": "Creem 直接流量 59.3% [E1]", "evidence": ["E1"]}]},
+                     self.ITEMS)
+        self.assertEqual(q["headline"], "")
