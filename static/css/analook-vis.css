@@ -91,3 +91,11 @@ html body.analook-case-study,.analook-case-study header,.analook-case-study foot
 .prose p,.prose ul,.prose ol,.prose li,.prose th,.prose blockquote,.prose figcaption,.analook-case-study h1+p,.analook-case-study .prose p,.analook-case-study .prose ul,.analook-case-study .prose ol,.analook-case-study .prose th,.analook-case-study .prose blockquote,.analook-case-study .prose figcaption,.analook-case-study footer>div,.analook-case-study footer a,.analook-case-study header a:last-child{color:var(--vis-muted)!important}
 .prose a,.analook-case-study .prose a,.analook-case-study h1 em{color:var(--vis-forest)!important}
 .prose th,.prose td{border-color:var(--vis-line)!important}
+/* Legacy hard-coded dark surfaces */
+[class*="bg-[#0"],[class*="bg-[#1"]{background:#fff!important;color:#000!important}
+.text-amber-100,.text-amber-200,.text-amber-300{color:#5c4400!important}
+.qa-msg .qa-bubble-box,.qa-suggestion,.qa-input-row textarea{background:#fff!important;color:#000!important;border-color:var(--vis-line)!important}
+.qa-msg.user .qa-bubble-box{background:var(--vis-green-soft)!important;color:#000!important;border-color:var(--vis-green)!important}
+.qa-cite{color:var(--vis-forest)!important}
+.tool-card{background:#fff!important;border-color:var(--vis-line)!important;color:#000!important}
+code.inline{background:var(--vis-blue-soft)!important;color:#000!important}
