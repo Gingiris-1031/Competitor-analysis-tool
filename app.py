@@ -1239,6 +1239,7 @@ async def _checkpoint_growth_audit(job_id: str, job: dict) -> None:
                 "status": job.get("status", "running"),
                 "progress": job.get("progress") or {},
                 "timing": job.get("timing") or {},
+                "credit_charge": job.get("credit_charge"),
             },
         }
         sb.table("reports").upsert({
@@ -1309,6 +1310,7 @@ async def _restore_growth_audit(job_id: str) -> dict | None:
                 "diagnosis": "pending", "action_plan": "pending",
             },
             "timing": state.get("timing") or {},
+            "credit_charge": state.get("credit_charge"),
             "reports": None,
         }
         _growth_audit_jobs[job_id] = job
