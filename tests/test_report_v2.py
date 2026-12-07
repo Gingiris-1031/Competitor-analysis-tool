@@ -391,10 +391,26 @@ def test_score_averages_judge_passes_and_pools_redlines():
         async def chat_json(self, *a, **k):
             FakeLLM.calls += 1
             v = 8 if FakeLLM.calls == 1 else 6
-            return {"items": [{"id": "R2", "score": v}], "redlines": [{"type": "entity_mixup", "quote": str(v)}]}
+            full = [{"id": rid, "score": 10} for rid in ("R3", "R5", "R6", "R9", "R10")] + [{"id": "R1", "score": 15}]
+            return {"items": [{"id": "R2", "score": v}] + full,
+                    "redlines": [{"type": "entity_mixup", "quote": str(v)}]}
 
     out = asyncio.run(scorer.score(FakeLLM(), "md", "ev"))
-    assert out["items"][1]["score"] == 7 and len(out["redlines"]) == 2
+    assert out["items"][1]["score"] == 7 and len(out["redlines"]) == 2 and out["passes"] == 2
+
+
+def test_score_skips_second_pass_far_from_gate():
+    from modules.report_v2 import scorer
+
+    class FakeLLM:
+        calls = 0
+
+        async def chat_json(self, *a, **k):
+            FakeLLM.calls += 1
+            return {"items": [{"id": "R2", "score": 5}], "redlines": []}
+
+    out = asyncio.run(scorer.score(FakeLLM(), "md", "ev"))
+    assert FakeLLM.calls == 1 and out["passes"] == 1
 
 
 def test_strip_units_removes_judge_flagged_sentence_still_present_after_patch():

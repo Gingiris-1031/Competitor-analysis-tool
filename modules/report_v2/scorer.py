@@ -30,13 +30,16 @@ def rubric_text() -> str:
     return "\n".join(f"{rid} {name}（满分 {mx}，看 {','.join(ch)}）：{crit}" for rid, name, mx, ch, crit in RUBRIC)
 
 
+BORDER = (71, 79)
+
+
 async def score(llm, report_md: str, evidence_text: str, passes: int = 2) -> dict:
-    """Average independent judge passes so one lenient or harsh read cannot decide the gate; redlines are pooled."""
-    results = await asyncio.gather(*(_score_once(llm, report_md, evidence_text) for _ in range(passes)),
-                                   return_exceptions=True)
-    ok = [r for r in results if isinstance(r, dict)]
-    if not ok:
-        raise next(r for r in results if isinstance(r, BaseException))
+    """Judge once; only a score near the gate gets more passes, averaged, so one lenient or harsh read cannot decide it."""
+    ok = [await _score_once(llm, report_md, evidence_text)]
+    if passes > 1 and BORDER[0] <= ok[0]["total"] <= BORDER[1]:
+        more = await asyncio.gather(*(_score_once(llm, report_md, evidence_text) for _ in range(passes - 1)),
+                                    return_exceptions=True)
+        ok += [r for r in more if isinstance(r, dict)]
     items = []
     for n, item in enumerate(ok[0]["items"]):
         item = dict(item, score=round(sum(r["items"][n]["score"] for r in ok) / len(ok), 1))
