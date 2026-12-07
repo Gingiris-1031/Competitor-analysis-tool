@@ -101,6 +101,8 @@ async function suggestCompetitors(rawUrl) {
     if (!compInput || !url) return;
     const current = compInput.value.trim();
     if (current && current !== _autoCompetitors) return;
+    if (current) compInput.value = '';
+    _autoCompetitors = '';
     const seq = ++_suggestSeq;
     _competitorHint(_t('Finding competitors…', '正在找竞品…'));
     try {
@@ -108,8 +110,7 @@ async function suggestCompetitors(rawUrl) {
         const data = await resp.json().catch(() => ({}));
         if (seq !== _suggestSeq) return;
         const list = (data.competitors || []).slice(0, 3);
-        const now = compInput.value.trim();
-        if (now && now !== _autoCompetitors) { _competitorHint(''); return; }
+        if (compInput.value.trim()) { _competitorHint(''); return; }
         if (!list.length) {
             _competitorHint(_t('No obvious competitors found. Add 1–3 websites yourself.', '没找到明显的竞品，请手动填写 1–3 个官网。'));
             return;
