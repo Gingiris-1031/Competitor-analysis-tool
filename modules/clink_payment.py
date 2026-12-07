@@ -173,7 +173,7 @@ async def create_checkout(
         "successUrl": success_url,
         "cancelUrl": cancel_url,
         "originalCurrency": "USD",
-        "originalAmount": PLAN_AMOUNTS_CENTS[product_key],
+        "originalAmount": plan_amount_usd(product_key),
         # merchantReferenceId lets us reconcile in webhook without relying on email
         "merchantReferenceId": f"analook-{product_key}-{int(time.time())}",
         "metadata": {
