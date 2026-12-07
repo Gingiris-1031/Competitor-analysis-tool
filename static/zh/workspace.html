@@ -870,15 +870,20 @@
 
       const plan = params.get('plan') || '';
       const isSuccess = payment === 'success';
+      const zh = (document.documentElement.lang || '').toLowerCase().startsWith('zh');
+      const t = (en, cn) => zh ? cn : en;
       const msg = isSuccess
         ? (plan === 'single_report'
-            ? '✅ 支付成功 — 单次报告积分已到账！'
-            : '✅ 订阅已激活 — 积分已更新，去分析竞品吧！')
-        : '⚠️ 支付已取消，未扣款。';
+            ? t('Payment received — your report credit is on its way.', '付款成功，报告额度马上到账。')
+            : plan.startsWith('topup_')
+            ? t('Top-up received — credits are being added to your balance.', '充值成功，credits 正在加到你的余额。')
+            : t('Subscription active — credits updated.', '订阅已生效，credits 已更新。'))
+        : t('Payment canceled. No charge was made.', '付款已取消，没有扣费。');
 
       const toast = document.createElement('div');
-      toast.className = 'fixed top-6 left-1/2 -translate-x-1/2 z-50 px-6 py-3 rounded-lg shadow-lg text-sm font-medium transition-opacity ' +
-        (isSuccess ? 'bg-green-600 text-white' : 'bg-yellow-600 text-white');
+      toast.className = 'fixed top-6 left-1/2 -translate-x-1/2 z-50 px-6 py-3 rounded-full border border-black text-sm font-medium transition-opacity';
+      toast.style.background = isSuccess ? '#C0D696' : '#ffffff';
+      toast.style.color = '#000';
       toast.textContent = msg;
       document.body.appendChild(toast);
       setTimeout(() => { toast.style.opacity = '0'; }, 6000);
