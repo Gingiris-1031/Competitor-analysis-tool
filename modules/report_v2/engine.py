@@ -80,7 +80,7 @@ class Engine:
         async with self.sem:
             text = await self.llm.chat(self._sys(cid, title, int(max_chars * LENGTH_FACTOR)), user,
                                        max_tokens=6000 if cid == "B6" else 3500)
-        if len(text) > max_chars * 1.15:
+        if len(text) > max_chars:
             text = await self._fit(text, max_chars)
         self.chapters[cid] = text
         self.progress("chapter", cid)
@@ -94,6 +94,24 @@ class Engine:
         except (RuntimeError, ValueError):
             return text
         return fitted if fitted.strip() and len(fitted) < len(text) else text
+
+    async def _enforce_length(self, passes: int = 2):
+        """Compress every chapter past its share until A and B fit their caps."""
+        lim = self._limits()
+        for _ in range(passes):
+            jobs = []
+            for part, cap in (("A", A_MAX_CHARS), ("B", B_MAX_CHARS)):
+                keys = [k for k in self.chapters if k.startswith(part)]
+                if sum(len(self.chapters[k]) for k in keys) <= cap:
+                    continue
+                scale = min(1.0, cap * 0.92 / sum(lim[k] for k in keys))
+                jobs += [(k, int(lim[k] * scale)) for k in keys if len(self.chapters[k]) > lim[k] * scale]
+            if not jobs:
+                return
+
+            async def fit(k, budget):
+                self.chapters[k] = await self._fit(self.chapters[k], budget)
+            await asyncio.gather(*(fit(k, b) for k, b in jobs))
 
     def _length_issues(self) -> list:
         issues = []
@@ -156,6 +174,7 @@ class Engine:
             self.on_draft(self.markdown())
         rounds = []
         for rnd in range(self.max_rounds + 1):
+            await self._enforce_length()
             issues = R.check(self._checkable(), self.card, self.reg.ids(), self.lang, self.audit_date,
                              evidence_text=self.reg.render(), limits=self._limits())
             issues += self._length_issues()

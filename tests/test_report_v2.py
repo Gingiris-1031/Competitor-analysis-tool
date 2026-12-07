@@ -227,3 +227,19 @@ def test_fit_keeps_original_when_edit_does_not_shrink():
     assert asyncio.run(eng._fit("很长的一章" * 10, 10)) == "短"
     eng.llm = FakeLLM("更长" * 100)
     assert asyncio.run(eng._fit("原文", 10)) == "原文"
+
+
+def test_enforce_length_compresses_every_chapter_past_its_share():
+    from modules.report_v2.engine import Engine, A_MAX_CHARS
+
+    class HalvingLLM:
+        async def chat(self, sys, text, **k):
+            return text[: len(text) // 2]
+
+    eng = Engine.__new__(Engine)
+    eng.sem = asyncio.Semaphore(4)
+    eng.llm = HalvingLLM()
+    eng.chapters = {"A1": "字" * 4000, "A3": "字" * 4000, "A5": "字" * 4000, "A7": "字" * 900, "B1": "字" * 1000}
+    asyncio.run(eng._enforce_length())
+    assert sum(len(v) for k, v in eng.chapters.items() if k.startswith("A")) <= A_MAX_CHARS
+    assert len(eng.chapters["A7"]) == 900 and len(eng.chapters["B1"]) == 1000
