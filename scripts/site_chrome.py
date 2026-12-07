@@ -132,9 +132,10 @@ NOTE = re.compile(r"written by|updated|reviewed|estimate|source|disclaim|作者|
 
 
 def _keep_note(m) -> str:
-    """Old footers holding bylines, dates or data caveats stay on the page as a note; bare copyright footers go."""
+    """Short old footers holding bylines, dates or data caveats stay as a note; link-list site footers go."""
     text = re.sub(r"<[^>]+>", " ", m.group(1))
-    return f'<div class="ac-page-note">{m.group(1)}</div>' if NOTE.search(text) else ""
+    keep = NOTE.search(text) and m.group(1).count("<a ") <= 5
+    return f'<div class="ac-page-note">{m.group(1)}</div>' if keep else ""
 
 
 def apply(rel: str) -> bool:
