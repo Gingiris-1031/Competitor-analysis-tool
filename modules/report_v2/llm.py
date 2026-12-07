@@ -30,10 +30,13 @@ class LLM:
                    temperature: float = 0.3, retries: int = 2) -> str:
         base, key, model = _config(role)
         body = {"model": model, "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
-        if model.startswith(("gpt-5", "o3", "o4")):
+        bare = model.split("/")[-1]
+        if bare.startswith(("gpt-5", "gpt-6", "o3", "o4")):
             body["max_completion_tokens"] = max_tokens + 12000
         else:
-            body.update(max_tokens=max_tokens, temperature=temperature)
+            body["max_tokens"] = max_tokens
+            if not bare.startswith(("claude-sonnet-5", "claude-opus-5", "claude-haiku-5", "claude-fable")):
+                body["temperature"] = temperature
         last = None
         for attempt in range(retries + 1):
             try:
