@@ -1392,6 +1392,37 @@ def _persist_report_v2(job_id: str, job: dict):
         ))
 
 
+async def _snapshot_report_v2(job_id: str, job: dict):
+    """Mirror a running/failed v2 job into the shared reports table for the sibling machine."""
+    from modules import insforge_client
+    from modules.report_v2 import service as report_v2
+
+    if job["status"] not in ("running", "failed"):
+        return
+    view = report_v2.public_view(job_id, job)
+    await insforge_client.save_report(
+        job_id, job["user_id"], view["product"]["url"], view["product"].get("name") or "",
+        {"report_v2": view, "snapshot_at": time.time()}, "", False, job["status"],
+    )
+
+
+def _report_v2_from_record(record: dict) -> dict | None:
+    report = record.get("report") or {}
+    view = report.get("report_v2")
+    if not view:
+        return None
+    stale = time.time() - float(report.get("snapshot_at") or 0) > _REPORT_V2_STALE_S
+    if view.get("status") == "running" and report.get("snapshot_at") and stale:
+        view = {**view, "status": "failed", "stage": "done", "error": "ServerRestart", "progress": 100}
+    return {"user_id": record.get("user_id"), "view": view}
+
+
+_REPORT_V2_STALE_S = 120
+
+from modules.report_v2 import service as _report_v2_service  # noqa: E402
+_report_v2_service.snapshot_hook = _snapshot_report_v2
+
+
 def _load_report_v2(job_id: str) -> dict | None:
     from modules.report_v2 import service as report_v2
 
@@ -1407,10 +1438,9 @@ def _load_report_v2(job_id: str) -> dict | None:
         pass
     try:
         from modules.insforge_client import get_report_record_sync
-        record = get_report_record_sync(job_id) or {}
-        view = (record.get("report") or {}).get("report_v2")
-        if view:
-            return {"user_id": record.get("user_id"), "view": view}
+        found = _report_v2_from_record(get_report_record_sync(job_id) or {})
+        if found:
+            return found
     except Exception:
         pass
     return None
@@ -1476,10 +1506,19 @@ async def get_growth_plan(job_id: str, request: Request):
     user = await _extract_user(request)
     if not user:
         return JSONResponse({"error": "请先登录", "code": "AUTH_REQUIRED"}, status_code=401)
+    if job_id not in report_v2_jobs():
+        replay = _fly_replay_if_foreign(request)
+        if replay:
+            return replay
     found = _load_report_v2(job_id)
     if not found or str(found["user_id"]) != str(user["id"]):
         return JSONResponse({"error": "报告不存在", "code": "NOT_FOUND"}, status_code=404)
     return found["view"]
+
+
+def report_v2_jobs() -> dict:
+    from modules.report_v2 import service as report_v2
+    return report_v2.jobs
 
 
 @app.post("/api/growth-audit")

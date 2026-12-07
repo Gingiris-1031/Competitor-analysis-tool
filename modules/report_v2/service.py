@@ -14,6 +14,7 @@ from urllib.parse import urlparse
 
 from modules.credit_catalog import MAX_GROWTH_PLAN_COMPETITORS, report_v2_mode
 
+from .chapters import B_CHAPTERS
 from .engine import Engine
 from .translate import to_english
 
@@ -24,6 +25,10 @@ JOB_TIMEOUT_S = int(os.getenv("ANALOOK_REPORT_V2_TIMEOUT_S", "2400"))
 STAGES = ("collect", "research", "plan", "review", "done")
 
 jobs: dict[str, dict] = {}
+# Async (job_id, job) callback that writes a running job to the shared reports table, so the
+# sibling Fly machine (and MCP calls landing there) can still answer polls for it.
+snapshot_hook = None
+SNAPSHOT_EVERY_S = 10
 
 
 def enabled_for(user: dict | None) -> bool:
@@ -168,6 +173,34 @@ def validate(body: dict) -> tuple[dict | None, str | None]:
     return {"brand": brand, "competitors": comps, "lang": lang}, None
 
 
+# Typical wall time per stage on production-sized jobs (seconds); drives the progress bar and ETA.
+_EXPECTED_S = {"zh": 900, "en": 1080}
+
+
+def _progress_view(job: dict) -> dict:
+    if job["status"] != "running":
+        return {"progress": 100}
+    from .chapters import A_CHAPTERS, B_CHAPTERS
+
+    stage, done, rnd = job.get("stage"), set(job.get("drafted") or []), job.get("round") or 0
+    a_total, b_total = len(A_CHAPTERS) + 2, len(B_CHAPTERS)
+    if stage == "collect":
+        pct = 3
+    elif stage == "research":
+        pct = 5 + 33 * sum(1 for c in done if c.startswith("A") or c == "card") / a_total
+    elif stage == "plan":
+        pct = 38 + 22 * sum(1 for c in done if c.startswith("B")) / b_total
+    elif stage == "review":
+        pct = min(92, 62 + 10 * rnd)
+    elif stage == "translate":
+        pct = 95
+    else:
+        pct = 98
+    elapsed = max(0, int(time.time() - job.get("started_at", time.time())))
+    return {"progress": int(pct), "round": rnd, "elapsed_s": elapsed,
+            "expected_s": _EXPECTED_S.get(job["spec"]["lang"], 900)}
+
+
 def public_view(job_id: str, job: dict) -> dict:
     res = job.get("result") or {}
     view = {
@@ -175,6 +208,7 @@ def public_view(job_id: str, job: dict) -> dict:
         "task": TASK,
         "status": job["status"],
         "stage": job.get("stage"),
+        **_progress_view(job),
         "product": job["spec"]["brand"],
         "competitors": job["spec"]["competitors"],
         "lang": job["spec"]["lang"],
@@ -211,7 +245,38 @@ def _card_ready(card: dict) -> bool:
     return bool(card.get("verdict")) and len(card.get("actions") or []) == 3
 
 
+async def _snapshot(job_id: str, job: dict) -> None:
+    if snapshot_hook is None:
+        return
+    try:
+        await asyncio.wait_for(snapshot_hook(job_id, job), timeout=8)
+    except Exception:
+        log.warning("report_v2 snapshot failed job=%s", job_id, exc_info=True)
+
+
+async def _heartbeat(job_id: str, job: dict) -> None:
+    while job["status"] == "running":
+        await _snapshot(job_id, job)
+        await asyncio.sleep(SNAPSHOT_EVERY_S)
+
+
 async def _run(job_id: str, persist) -> None:
+    hb = asyncio.create_task(_heartbeat(job_id, jobs[job_id]))
+    try:
+        await _run_job(job_id, persist, hb)
+    finally:
+        hb.cancel()
+
+
+async def _stop(hb) -> None:
+    hb.cancel()
+    try:
+        await hb
+    except BaseException:
+        pass
+
+
+async def _run_job(job_id: str, persist, hb) -> None:
     job = jobs[job_id]
     spec = job["spec"]
     eng: Engine | None = None
@@ -219,10 +284,17 @@ async def _run(job_id: str, persist) -> None:
     def progress(event, *args):
         if event == "collected":
             job["stage"] = "research"
-        elif event == "chapter" and args and str(args[0]).startswith("B"):
-            job["stage"] = "plan"
+        elif event == "chapter" and args and job["stage"] in ("research", "plan"):
+            cid = str(args[0])
+            if cid not in job["drafted"]:
+                job["drafted"].append(cid)
+            if cid.startswith("B"):
+                job["stage"] = "plan"
+            if {c[0] for c in B_CHAPTERS} <= set(job["drafted"]):
+                job["stage"] = "review"
         elif event == "scored":
             job["stage"] = "review"
+            job["round"] = int(args[0]) + 1 if args else job.get("round", 0) + 1
         if spec["lang"] == "zh" and eng is not None and not job.get("card") and _card_ready(eng.card):
             job["card"] = dict(eng.card)
 
@@ -236,6 +308,8 @@ async def _run(job_id: str, persist) -> None:
         log.exception("report_v2 job %s failed", job_id)
         job.update(status="failed", stage="done", error=type(exc).__name__)
         await _refund(job, "run_growth_plan_failed_refund")
+        await _stop(hb)
+        await _snapshot(job_id, job)
         persist(job_id, job)
         return
     job["result"] = res
@@ -246,6 +320,7 @@ async def _run(job_id: str, persist) -> None:
     else:
         job["status"] = "below_bar"
         await _refund(job, "run_growth_plan_below_bar_refund")
+    await _stop(hb)
     persist(job_id, job)
 
 
@@ -254,6 +329,7 @@ def start(user: dict, spec: dict, charge: dict | None, persist, *, surface: str 
     jobs[job_id] = {
         "status": "running", "stage": "collect", "spec": spec, "user_id": str(user["id"]),
         "surface": surface, "credit_charge": charge, "refunded": False,
+        "started_at": time.time(), "drafted": [], "round": 0,
     }
     asyncio.create_task(_run(job_id, persist))
     return job_id
@@ -262,9 +338,10 @@ def start(user: dict, spec: dict, charge: dict | None, persist, *, surface: str 
 async def refund_unfinished() -> int:
     """Refund jobs a shutdown would orphan; call from the app's lifespan exit."""
     count = 0
-    for job in jobs.values():
+    for job_id, job in jobs.items():
         if job["status"] == "running":
-            job.update(status="failed", error="ServerRestart")
+            job.update(status="failed", stage="done", error="ServerRestart")
             await _refund(job, "run_growth_plan_restart_refund")
+            await _snapshot(job_id, job)
             count += 1
     return count

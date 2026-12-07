@@ -465,3 +465,104 @@ class CompetitorSuggestionFetchTests(unittest.TestCase):
         from modules.report_v2 import service
         for host in ("localhost", "127.0.0.1", "10.0.0.1", "169.254.169.254", "fdaa::1", ""):
             self.assertFalse(asyncio.run(service._public_host(host)), host)
+
+
+class ProgressViewTests(unittest.TestCase):
+    def test_progress_moves_forward_through_stages(self):
+        import time
+        from modules.report_v2.service import _progress_view
+        job = {"status": "running", "stage": "collect", "drafted": [], "round": 0,
+               "started_at": time.time() - 120, "spec": {"lang": "zh"}}
+        seen = []
+        for stage, drafted, rnd in (("collect", [], 0), ("research", ["A1", "A2"], 0), ("plan", ["B1"], 0),
+                                    ("review", [], 1), ("review", [], 3), ("translate", [], 3)):
+            job.update(stage=stage, drafted=drafted, round=rnd)
+            seen.append(_progress_view(job)["progress"])
+        self.assertEqual(seen, sorted(seen))
+        self.assertLess(seen[-1], 100)
+        self.assertEqual(_progress_view(job)["expected_s"], 900)
+        self.assertGreaterEqual(_progress_view(job)["elapsed_s"], 119)
+        job["status"] = "completed"
+        self.assertEqual(_progress_view(job), {"progress": 100})
+
+
+class CrossMachinePollTests(unittest.TestCase):
+    def test_stale_running_snapshot_reads_as_failed(self):
+        import time
+        import app as app_module
+        view = {"status": "running", "stage": "plan", "progress": 50}
+        fresh = app_module._report_v2_from_record(
+            {"user_id": "u1", "report": {"report_v2": view, "snapshot_at": time.time()}})
+        self.assertEqual(fresh["view"]["status"], "running")
+        stale = app_module._report_v2_from_record(
+            {"user_id": "u1", "report": {"report_v2": view, "snapshot_at": time.time() - 600}})
+        self.assertEqual(stale["view"]["status"], "failed")
+        self.assertEqual(stale["view"]["error"], "ServerRestart")
+        done = app_module._report_v2_from_record(
+            {"user_id": "u1", "report": {"report_v2": {"status": "completed"}}})
+        self.assertEqual(done["view"]["status"], "completed")
+
+    def test_poll_for_unknown_job_replays_to_sibling_machine(self):
+        import os
+        from unittest import mock
+        from fastapi.testclient import TestClient
+        import app as app_module
+        with mock.patch.object(app_module, "_extract_user", mock.AsyncMock(return_value={"id": "u1"})), \
+             mock.patch.dict(os.environ, {"FLY_MACHINE_ID": "m1"}):
+            client = TestClient(app_module.app)
+            r = client.get("/api/v2/growth-plan/gp-missing")
+            self.assertEqual(r.headers.get("fly-replay"), "elsewhere=true")
+            r = client.get("/api/v2/growth-plan/gp-missing", headers={"fly-replay-src": "instance=m2"})
+            self.assertEqual(r.status_code, 404)
+
+    def test_heartbeat_snapshots_running_job_then_stops(self):
+        import asyncio
+        from modules.report_v2 import service
+        calls = []
+
+        async def hook(job_id, job):
+            calls.append(job["status"])
+
+        async def go():
+            job = {"status": "running"}
+            with unittest.mock.patch.object(service, "snapshot_hook", hook), \
+                 unittest.mock.patch.object(service, "SNAPSHOT_EVERY_S", 0.01):
+                hb = asyncio.create_task(service._heartbeat("gp-x", job))
+                await asyncio.sleep(0.05)
+                job["status"] = "completed"
+                await service._stop(hb)
+        asyncio.run(go())
+        self.assertTrue(calls)
+        self.assertEqual(set(calls), {"running"})
+
+
+class ProgressStageTests(unittest.TestCase):
+    def test_review_stage_starts_when_last_plan_chapter_is_drafted(self):
+        from modules.report_v2 import service
+        from modules.report_v2.chapters import A_CHAPTERS, B_CHAPTERS
+        captured = {}
+
+        class FakeEngine:
+            def __init__(self, *a, progress=None, **k):
+                captured["progress"] = progress
+                self.card = {}
+
+            async def run(self):
+                p = captured["progress"]
+                p("collected", 1)
+                for c in A_CHAPTERS:
+                    p("chapter", c[0])
+                for c in B_CHAPTERS[:-1]:
+                    p("chapter", c[0])
+                captured["before"] = service.jobs["gp-t"]["stage"]
+                p("chapter", B_CHAPTERS[-1][0])
+                captured["after"] = service.jobs["gp-t"]["stage"]
+                raise RuntimeError("stop")
+
+        service.jobs["gp-t"] = {"status": "running", "stage": "collect", "spec": {"lang": "zh", "brand": {}, "competitors": []},
+                                "user_id": "u", "credit_charge": None, "refunded": False, "drafted": [], "round": 0}
+        with mock.patch.object(service, "Engine", FakeEngine), mock.patch.object(service, "snapshot_hook", None):
+            asyncio.run(service._run("gp-t", lambda *a: None))
+        service.jobs.pop("gp-t", None)
+        self.assertEqual(captured["before"], "plan")
+        self.assertEqual(captured["after"], "review")
