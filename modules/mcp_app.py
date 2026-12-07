@@ -147,6 +147,31 @@ async def _resolve_user() -> Optional[dict]:
     return user
 
 
+async def _charge_task(user: dict, task: str) -> tuple[Optional[dict], Optional[dict]]:
+    """Charge one task to the account balance shared with the web app."""
+    from modules import credit_service
+    from modules.credit_catalog import task_credits
+
+    required = task_credits(task)
+    surface = "mcp" if user.get("auth_type") == "mcp_api_key" else "mcp_jwt"
+    charged = await credit_service.charge(user, required, reason=f"{task}_debit", surface=surface)
+    if charged["ok"]:
+        return charged["charge"], None
+    if charged["error"] == "KEY_BUDGET_EXCEEDED":
+        return None, {
+            "error": "KEY_BUDGET_EXCEEDED",
+            "hint": f"{task} needs {required} credits, over this API key's monthly budget. "
+                    "Raise the budget in Analook account settings.",
+        }
+    if charged["error"] in ("SERVICE_DEGRADED", "CHARGE_FAILED"):
+        return None, {"error": "SERVER_ERROR", "hint": "Credit service unavailable, retry shortly."}
+    return None, {
+        "error": "INSUFFICIENT_CREDITS",
+        "required_credits": required,
+        "hint": f"{task} needs {required} credits. Top up at https://www.analook.com/pricing",
+    }
+
+
 def _auth_required_error() -> dict:
     return {
         "error": "AUTH_REQUIRED",
@@ -225,8 +250,9 @@ async def analyze_competitor(
     insights, etc.) and returns a job_id. Use get_report_status(job_id) to
     poll and get_report(job_id) to retrieve results when status='completed'.
 
-    Typical analysis takes 2-5 minutes. Requires authentication (deducts 1
-    credit from your Analook balance).
+    Typical analysis takes 2-5 minutes. Requires authentication and charges
+    the quick_scan price (see estimate_cost) to your Analook account balance,
+    shared with the web app. Failed jobs are refunded automatically.
 
     Args:
         url: Competitor website URL (e.g. 'https://linear.app' or 'lovable.dev')
@@ -252,7 +278,6 @@ async def analyze_competitor(
         from app import jobs, _persist_report, _run_analysis_with_timeout
         normalize_url_or_raise = None
 
-    from modules.supabase_client import deduct_credit
     from urllib.parse import urlparse
 
     # Normalize URL
@@ -283,16 +308,9 @@ async def analyze_competitor(
     # NOTE: _run_analysis_with_timeout does NOT deduct — deduction happens here
     # once, matching the HTTP /api/analyze flow. Don't add deduction to
     # _run_analysis_with_timeout or we double-charge MCP users.
-    if user.get("auth_type") == "mcp_api_key":
-        from modules.insforge_client import consume_mcp_credit
-        ok = await consume_mcp_credit(user.get("mcp_key_id", "")) is not None
-    else:
-        ok = await deduct_credit(user["id"])
-    if not ok:
-        return {
-            "error": "INSUFFICIENT_CREDITS",
-            "hint": "Top up at https://analook.com/pricing or upgrade plan",
-        }
+    charge, charge_error = await _charge_task(user, "quick_scan")
+    if charge_error:
+        return charge_error
 
     # Start the job in the shared jobs dict. Full uuid hex to avoid
     # collisions with HTTP-originated job_ids (shared dict).
@@ -316,6 +334,7 @@ async def analyze_competitor(
         "user_id": user["id"],
         "lang": _lang,
         "cancelled": False,
+        "credit_charge": charge,
         "progress": {
             "website": "pending",
             "social": "pending",
@@ -493,8 +512,9 @@ async def run_growth_audit(
     Action Plan, grounded in real channel/tactic playbooks. Best for 'how do I
     grow THIS product' rather than 'what is this competitor doing'.
 
-    Takes ~4-6 minutes. Requires authentication and deducts 10 credits. Poll
-    with get_growth_audit(job_id) until status='completed'.
+    Takes ~4-6 minutes. Requires authentication and charges the
+    run_growth_audit price (see estimate_cost); failed audits are refunded
+    automatically. Poll with get_growth_audit(job_id) until status='completed'.
 
     Args:
         url: Product website URL to audit
@@ -526,33 +546,13 @@ async def run_growth_audit(
 
     try:
         from app import (
-            _growth_audit_jobs, _run_growth_audit, GROWTH_AUDIT_CREDITS,
+            _growth_audit_jobs, _run_growth_audit,
         )
     except ImportError:
         return {"error": "SERVER_ERROR", "hint": "growth audit unavailable"}
-    if user.get("auth_type") == "mcp_api_key":
-        from modules.insforge_client import consume_mcp_credit
-        remaining = await consume_mcp_credit(user.get("mcp_key_id", ""), GROWTH_AUDIT_CREDITS)
-        if remaining is None:
-            return {
-                "error": "INSUFFICIENT_CREDITS",
-                "hint": f"Growth Audit needs {GROWTH_AUDIT_CREDITS} MCP credits.",
-            }
-    else:
-        from modules.supabase_client import get_user_profile, deduct_credit
-        # Transitional JWT path: preserve the existing credit ledger until the
-        # whole website account system has moved to InsForge.
-        profile = await get_user_profile(user["id"])
-        balance = (profile or {}).get("credits_balance") or 0
-        if balance < GROWTH_AUDIT_CREDITS:
-            return {
-                "error": "INSUFFICIENT_CREDITS",
-                "hint": f"Growth Audit needs {GROWTH_AUDIT_CREDITS} credits "
-                        f"(you have {balance}). Top up at https://analook.com/pricing",
-            }
-        for _ in range(GROWTH_AUDIT_CREDITS):
-            if not await deduct_credit(user["id"]):
-                break
+    charge, charge_error = await _charge_task(user, "run_growth_audit")
+    if charge_error:
+        return charge_error
 
     import asyncio as _aio
     job_id = f"ga-{uuid.uuid4().hex[:8]}"
@@ -565,6 +565,7 @@ async def run_growth_audit(
         "url": normalized_url,
         "lang": _lang,
         "user_id": user["id"],
+        "credit_charge": charge,
         "progress": {
             "fetch": "pending",
             "executive_summary": "pending",
@@ -660,6 +661,64 @@ async def browse_public_reports(category: Optional[str] = None) -> dict:
             "url": f"https://www.analook.com{path}",
         })
     return {"count": len(out), "reports": out}
+
+
+@mcp.tool()
+@_track_mcp_tool("estimate_cost")
+async def estimate_cost(
+    task: Optional[str] = None, competitors: int = 0, pages: int = 1
+) -> dict:
+    """Quote the credit price of a task before running it. Free, no auth.
+
+    Args:
+        task: quick_scan, run_growth_audit, analyze_competitor,
+              diagnose_oss_repo, run_growth_plan, seo_snapshot,
+              social_deep_dive, geo_visibility, traffic_sources or
+              page_screenshots. Omit to get the full price list, top-up packs
+              and subscriptions.
+        competitors: run_growth_plan only, 1-3
+        pages: page_screenshots only
+
+    Returns:
+        {task, credits, list_price_usd, available, requires, refund_policy}
+    """
+    from modules.credit_catalog import catalogue, estimate
+
+    if not task:
+        return catalogue()
+    result = estimate(task.strip(), competitors=competitors, pages=pages)
+    if result.get("error") == "UNKNOWN_TASK":
+        result["error"] = "INVALID_ARGUMENT"
+    return result
+
+
+@mcp.tool()
+@_track_mcp_tool("get_balance")
+async def get_balance() -> dict:
+    """Return the account credit balance shared by the web app, API and every
+    MCP key of this account. Free.
+    """
+    user = await _resolve_user()
+    if not user:
+        return _auth_required_error()
+    from modules import credit_service
+    return await credit_service.get_balance(user)
+
+
+@mcp.tool()
+@_track_mcp_tool("list_usage")
+async def list_usage(limit: int = 50) -> dict:
+    """List recent credit charges and refunds for this account, newest first.
+    Free.
+
+    Args:
+        limit: 1-200 rows (default 50)
+    """
+    user = await _resolve_user()
+    if not user:
+        return _auth_required_error()
+    from modules import credit_service
+    return {"usage": await credit_service.list_usage(user, limit)}
 
 
 # ---------------------------------------------------------------------------

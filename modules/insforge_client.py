@@ -701,3 +701,99 @@ async def get_timeline(domain: str) -> Optional[dict]:
     except Exception as e:
         log.error("InsForge 时间轴读取异常 domain=%s: %s", domain, e)
         return None
+
+
+# ── Unified credit balance helpers (MCP key budgets, usage history) ─────────
+async def reserve_mcp_key_budget(key_id: str, amount: int) -> bool:
+    """Reserve spend against a key's optional monthly budget.
+
+    Budgets are opt-in: until the budget migration is applied the RPC is
+    missing and every reservation is allowed.
+    """
+    if not enabled() or not key_id or amount < 1:
+        return True
+    try:
+        async with httpx.AsyncClient(timeout=_TIMEOUT) as c:
+            resp = await c.post(
+                _rpc_url("reserve_mcp_key_budget"),
+                json={"p_key_id": key_id, "p_amount": int(amount)}, headers=_headers(write=True),
+            )
+            if resp.status_code == 404:
+                return True
+            if resp.status_code >= 300:
+                log.error("InsForge MCP budget reserve failed status=%s", resp.status_code)
+                return False
+            return bool(resp.json())
+    except Exception as e:
+        log.error("InsForge MCP budget reserve exception: %s", e)
+        return False
+
+
+async def release_mcp_key_budget(key_id: str, amount: int) -> None:
+    if not enabled() or not key_id or amount < 1:
+        return
+    try:
+        async with httpx.AsyncClient(timeout=_TIMEOUT) as c:
+            await c.post(
+                _rpc_url("release_mcp_key_budget"),
+                json={"p_key_id": key_id, "p_amount": int(amount)}, headers=_headers(write=True),
+            )
+    except Exception as e:
+        log.warning("InsForge MCP budget release exception: %s", e)
+
+
+async def set_mcp_key_budget(owner_id: str, key_id: str, monthly_budget_credits: Optional[int]) -> bool:
+    if not enabled() or not owner_id or not key_id:
+        return False
+    budget = None if monthly_budget_credits is None else max(0, int(monthly_budget_credits))
+    try:
+        async with httpx.AsyncClient(timeout=_TIMEOUT) as c:
+            resp = await c.patch(
+                _records_url(MCP_KEYS_TABLE),
+                params={"id": f"eq.{key_id}", "owner_id": f"eq.{owner_id}", "revoked_at": "is.null"},
+                json={"monthly_budget_credits": budget},
+                headers={**_headers(write=True), "Prefer": "return=representation"},
+            )
+            return resp.status_code < 300 and bool(resp.json())
+    except Exception as e:
+        log.error("InsForge MCP budget update exception owner=%s: %s", owner_id, e)
+        return False
+
+
+async def get_mcp_account_balance(owner_id: str) -> int:
+    """Credits still held on the pre-unification MCP account (0 if none)."""
+    if not enabled() or not owner_id:
+        return 0
+    try:
+        async with httpx.AsyncClient(timeout=_TIMEOUT) as c:
+            resp = await c.get(
+                _records_url(MCP_ACCOUNTS_TABLE),
+                params={"owner_id": f"eq.{owner_id}", "select": "credits_balance", "limit": 1},
+                headers=_headers(),
+            )
+            rows = resp.json() if resp.status_code < 300 else []
+            return max(0, int((rows[0] if rows else {}).get("credits_balance") or 0))
+    except Exception as e:
+        log.warning("InsForge MCP account balance exception owner=%s: %s", owner_id, e)
+        return 0
+
+
+async def list_account_credit_events(user_id: str, limit: int = 50) -> list[dict]:
+    if not enabled() or not user_id:
+        return []
+    try:
+        async with httpx.AsyncClient(timeout=_TIMEOUT) as c:
+            resp = await c.get(
+                _records_url(ACCOUNT_CREDIT_LEDGER_TABLE),
+                params={
+                    "legacy_user_id": f"eq.{user_id}",
+                    "select": "delta,reason,metadata,created_at",
+                    "order": "created_at.desc",
+                    "limit": min(max(int(limit), 1), 200),
+                },
+                headers=_headers(),
+            )
+            return resp.json() if resp.status_code < 300 else []
+    except Exception as e:
+        log.error("InsForge credit ledger list exception user=%s: %s", user_id, e)
+        return []

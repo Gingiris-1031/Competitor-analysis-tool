@@ -232,7 +232,7 @@ def _service_degraded_response() -> JSONResponse | None:
     return None
 
 
-async def _require_credits(request: Request):
+async def _require_credits(request: Request, task: str | None = None):
     """
     检查用户积分。返回 (user, error_response)。
     - user = None & error = None         → Supabase NOT configured (dev mode), 放行
@@ -272,14 +272,27 @@ async def _require_credits(request: Request):
             status_code=401,
         )
 
-    # 扣减积分（原子操作，余额不足时返回 False）
-    ok = await deduct_credit(user["id"])
-    if not ok:
+    # 扣减积分（原子操作，余额不足时返回 402）；扣费记录挂到 request.state，
+    # 任务整体失败时据此退回。
+    from modules import credit_service
+    from modules.credit_catalog import LEGACY_REPORT_TASK, task_credits
+    task = task or LEGACY_REPORT_TASK
+    surface = "api" if request.headers.get("Authorization", "").startswith("Bearer ak_") else "web"
+    charged = await credit_service.charge(
+        user, task_credits(task), reason=f"{task}_debit", surface=surface,
+    )
+    if not charged["ok"]:
+        if charged["error"] in ("SERVICE_DEGRADED", "CHARGE_FAILED"):
+            return None, JSONResponse(
+                {"error": "积分服务暂时不可用，请稍后重试", "code": charged["error"]},
+                status_code=503,
+            )
         return None, JSONResponse(
-            {"error": "积分不足，请购买 credits 或升级套餐", "code": "CREDITS_EXHAUSTED"},
+            {"error": "积分不足，请购买 credits 或升级套餐", "code": "CREDITS_EXHAUSTED",
+             "required_credits": task_credits(task)},
             status_code=402,
         )
-
+    request.state.credit_charge = charged["charge"]
     return user, None
 
 # In-memory store for analysis jobs
@@ -632,6 +645,8 @@ async def api_v1_analyze(request: Request):
 
     domain = urlparse(url).netloc
     if not domain:
+        from modules import credit_service
+        await credit_service.refund(getattr(request.state, "credit_charge", None), reason="invalid_url_refund")
         return JSONResponse({"error": f"Invalid URL: {url}"}, status_code=400)
 
     import re as _re_api
@@ -652,8 +667,10 @@ async def api_v1_analyze(request: Request):
         "report": None,
         "markdown": None,
         "user_id": user["id"] if user else None,
+        "credit_charge": getattr(request.state, "credit_charge", None),
         "lang": detected_lang,
         "cancelled": False,
+        "credit_charge": getattr(request.state, "credit_charge", None),
     }
 
     background_tasks = BackgroundTasks()
@@ -836,6 +853,47 @@ async def create_mcp_key(payload: McpKeyCreateRequest, request: Request):
     return {"key": created["key"], "id": created["id"], "name": created["name"], "shown_once": True}
 
 
+class McpKeyBudgetRequest(BaseModel):
+    monthly_budget_credits: int | None = None
+
+
+@app.patch("/api/mcp/keys/{key_id}")
+async def update_mcp_key_budget(key_id: str, payload: McpKeyBudgetRequest, request: Request):
+    owner = await _extract_mcp_key_owner(request)
+    if not owner:
+        return JSONResponse({"error": "AUTH_REQUIRED"}, status_code=401)
+    if payload.monthly_budget_credits is not None and payload.monthly_budget_credits < 0:
+        return JSONResponse({"error": "INVALID_BUDGET"}, status_code=400)
+    from modules.insforge_client import set_mcp_key_budget
+    if not await set_mcp_key_budget(owner["id"], key_id, payload.monthly_budget_credits):
+        return JSONResponse({"error": "KEY_NOT_FOUND"}, status_code=404)
+    return {"id": key_id, "monthly_budget_credits": payload.monthly_budget_credits}
+
+
+@app.get("/api/credits/catalog")
+async def credits_catalog():
+    from modules.credit_catalog import catalogue
+    return catalogue()
+
+
+@app.get("/api/credits/balance")
+async def credits_balance(request: Request):
+    user = await _extract_user(request)
+    if not user:
+        return JSONResponse({"error": "AUTH_REQUIRED"}, status_code=401)
+    from modules import credit_service
+    return await credit_service.get_balance(user)
+
+
+@app.get("/api/credits/usage")
+async def credits_usage(request: Request, limit: int = 50):
+    user = await _extract_user(request)
+    if not user:
+        return JSONResponse({"error": "AUTH_REQUIRED"}, status_code=401)
+    from modules import credit_service
+    return {"usage": await credit_service.list_usage(user, limit)}
+
+
 @app.delete("/api/mcp/keys/{key_id}")
 async def revoke_mcp_key(key_id: str, request: Request):
     owner = await _extract_mcp_key_owner(request)
@@ -987,6 +1045,7 @@ async def start_analysis(req: AnalyzeRequest, bg: BackgroundTasks, request: Requ
         "product_name": product_name,
         "url": req.url if req.url.startswith("http") else f"https://{req.url}",
         "user_id": user["id"] if user else None,       # ← 记录报告归属人
+        "credit_charge": getattr(request.state, "credit_charge", None),
         "lang": _detected_lang,                          # ← 报告语言
         "cancelled": False,
         "progress": {
@@ -1036,6 +1095,7 @@ async def start_text_analysis(req: TextAnalyzeRequest, bg: BackgroundTasks, requ
         "url": "—",
         "mode": "text",
         "user_id": user["id"] if user else None,
+        "credit_charge": getattr(request.state, "credit_charge", None),
         "lang": _req_lang,
         "cancelled": False,
         "progress": {
@@ -1093,6 +1153,7 @@ async def start_pdf_analysis(
         "url": "—",
         "mode": "pdf",
         "user_id": user["id"] if user else None,
+        "credit_charge": getattr(request.state, "credit_charge", None),
         "lang": _req_lang,
         "cancelled": False,
         "progress": {
@@ -1135,7 +1196,9 @@ async def cancel_job(job_id: str):
 # Growth Audit jobs (separate from regular analysis jobs)
 _growth_audit_jobs: dict = {}
 
-GROWTH_AUDIT_CREDITS = 10  # Pro $29/mo (30 credits) = exactly 3 audits/month
+def growth_audit_credits() -> int:
+    from modules.credit_catalog import task_credits
+    return task_credits("run_growth_audit")
 
 
 def _growth_audit_response(job: dict) -> dict:
@@ -1264,40 +1327,21 @@ async def _restore_growth_audit(job_id: str) -> dict | None:
 async def start_growth_audit(request: Request, bg: BackgroundTasks):
     """Start a Growth Audit: produces 3 reports (Executive Summary + Diagnosis + Action Plan).
     
-    Costs 10 credits or requires growth_audit product purchase.
+    Costs growth_audit_credits() credits; refunded automatically if the audit fails.
     Body: {"url": "example.com", "product_name": "Example"}
     """
     # Auth check
     user = await _extract_user(request)
-    from modules.supabase_client import get_supabase, supabase_required
+    from modules.supabase_client import get_supabase
     sb = get_supabase()
 
-    if sb:
-        if not user:
-            return JSONResponse(
-                {"error": "请先登录", "code": "AUTH_REQUIRED"},
-                status_code=401,
-            )
-        # Deduct 10 credits
-        from modules.supabase_client import deduct_credit
-        credits_ok = True
-        for _ in range(GROWTH_AUDIT_CREDITS):
-            ok = await deduct_credit(user["id"])
-            if not ok:
-                credits_ok = False
-                break
-        if not credits_ok:
-            return JSONResponse(
-                {
-                    "error": f"积分不足（Growth Audit 需要 {GROWTH_AUDIT_CREDITS} 积分）",
-                    "code": "CREDITS_EXHAUSTED",
-                    "required_credits": GROWTH_AUDIT_CREDITS,
-                    "upgrade_url": "https://www.analook.com/pricing.html",
-                },
-                status_code=402,
-            )
+    if sb and not user:
+        return JSONResponse(
+            {"error": "请先登录", "code": "AUTH_REQUIRED"},
+            status_code=401,
+        )
 
-    # Parse body
+    # Validate before charging so a malformed request never costs credits.
     try:
         body = await request.json()
     except Exception:
@@ -1306,6 +1350,29 @@ async def start_growth_audit(request: Request, bg: BackgroundTasks):
     url = body.get("url", "").strip()
     if not url:
         return JSONResponse({"error": "Missing 'url' field"}, status_code=400)
+
+    if sb:
+        from modules import credit_service
+        required = growth_audit_credits()
+        charged = await credit_service.charge(
+            user, required, reason="run_growth_audit_debit", surface="web",
+        )
+        if not charged["ok"]:
+            if charged["error"] in ("SERVICE_DEGRADED", "CHARGE_FAILED"):
+                return JSONResponse(
+                    {"error": "积分服务暂时不可用，请稍后重试", "code": charged["error"]},
+                    status_code=503,
+                )
+            return JSONResponse(
+                {
+                    "error": f"积分不足（Growth Audit 需要 {required} 积分）",
+                    "code": "CREDITS_EXHAUSTED",
+                    "required_credits": required,
+                    "upgrade_url": "https://www.analook.com/pricing.html",
+                },
+                status_code=402,
+            )
+        request.state.credit_charge = charged["charge"]
 
     if not url.startswith("http"):
         url = f"https://{url}"
@@ -1340,6 +1407,7 @@ async def start_growth_audit(request: Request, bg: BackgroundTasks):
         "url": url,
         "lang": lang,
         "user_id": user["id"] if user else None,
+        "credit_charge": getattr(request.state, "credit_charge", None),
         "user_email": user.get("email") if user else None,
         "progress": {
             "fetch": "pending",
@@ -2178,6 +2246,7 @@ async def _run_growth_audit(job_id: str, url: str, product_name: str = None, lan
         if result.get("error"):
             _growth_audit_jobs[job_id]["status"] = "failed"
             _growth_audit_jobs[job_id]["error"] = result["error"]
+            await _refund_job_charge(_growth_audit_jobs[job_id], "growth_audit_failed_refund")
         else:
             _growth_audit_jobs[job_id]["status"] = "completed"
             _growth_audit_jobs[job_id]["product_name"] = result.get("product_name", product_name)
@@ -2217,6 +2286,7 @@ async def _run_growth_audit(job_id: str, url: str, product_name: str = None, lan
         log.error("Growth audit failed for %s: %s", url, e)
         _growth_audit_jobs[job_id]["status"] = "failed"
         _growth_audit_jobs[job_id]["error"] = str(e)[:200]
+        await _refund_job_charge(_growth_audit_jobs[job_id], "growth_audit_failed_refund")
 
 
 def _extract_pdf_text(pdf_bytes: bytes) -> str:
@@ -2236,6 +2306,13 @@ def _extract_pdf_text(pdf_bytes: bytes) -> str:
         return "\n\n".join(pages)
     except Exception as e:
         raise ValueError(f"无法解析 PDF: {e}")
+
+
+async def _refund_job_charge(job: dict | None, reason: str) -> None:
+    if not job or not job.get("credit_charge"):
+        return
+    from modules import credit_service
+    await credit_service.refund(job["credit_charge"], reason=reason)
 
 
 async def _run_analysis_with_timeout(job_id: str):
@@ -2280,6 +2357,13 @@ async def _run_analysis_with_timeout(job_id: str):
                     else:
                         job["markdown"] = f"# {product_name} 竞品调研报告（部分）\n\n> 分析超时，以下为已完成模块的数据。\n"
             _persist_report(job_id, job)
+    except Exception as exc:
+        log.error("Analysis job %s failed: %s", job_id, exc)
+        job = jobs.get(job_id)
+        if job:
+            job["status"] = "failed"
+            job["error"] = "analysis_failed"
+            await _refund_job_charge(job, "analysis_failed_refund")
 
 
 async def _run_analysis(job_id: str):
