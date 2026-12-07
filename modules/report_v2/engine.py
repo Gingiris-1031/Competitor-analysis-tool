@@ -27,6 +27,58 @@ PATCH_SYSTEM = (
     "整段英文要翻译成中文，必须保留的原文用「」括起。不要新增证据表里没有的事实或数字，不要删「所以我们该：」行。"
 )
 DECISION = "所以我们该"
+RANK_SYSTEM = (
+    "你是报告编辑。这一章超长，要删掉一部分句子或表格行。下面每行是一个可删单元，格式为「序号｜内容」。"
+    "按「最该删」到「最不该删」排序，把至少一半单元的序号列出来。优先删：重复别处的背景、证据复述、铺垫、"
+    "对决策没用的表格行；尽量保留：带置信度的判断、带证据编号的关键数字、直接支撑「所以我们该」的句子。"
+    '只输出 JSON：{"drop":[序号,...]}'
+)
+_SENT = re.compile(r"[^。！？；\n]+[。！？；]?")
+_TABLE_SEP = re.compile(r"^\|?\s*:?-{3,}")
+
+
+def _units(text: str) -> list:
+    """Split a chapter into [line_index, piece, droppable] units: table rows and prose sentences."""
+    lines, out = text.split("\n"), []
+    for i, ln in enumerate(lines):
+        st = ln.strip()
+        nxt = lines[i + 1].strip() if i + 1 < len(lines) else ""
+        if not st or st.startswith("#") or DECISION in ln or _TABLE_SEP.match(st) or (st.startswith("|") and _TABLE_SEP.match(nxt)):
+            out.append([i, ln, False])
+        elif st.startswith("|"):
+            out.append([i, ln, True])
+        else:
+            out += [[i, piece, True] for piece in _SENT.findall(ln)] or [[i, ln, False]]
+    return out
+
+
+def trim_to_fit(text: str, max_chars: int, order: list) -> str:
+    """Drop droppable units in the given priority order, then from the end, until the chapter fits."""
+    units = _units(text)
+    droppable = [n for n, u in enumerate(units) if u[2]]
+    ranked = [n for n in order if n in droppable] + [n for n in reversed(droppable) if n not in order]
+    dropped, size = set(), len(text)
+    for n in ranked:
+        if size <= max_chars:
+            break
+        dropped.add(n)
+        size -= len(units[n][1])
+    lines = {}
+    for n, (i, piece, _) in enumerate(units):
+        lines.setdefault(i, [])
+        if n not in dropped:
+            lines[i].append(piece)
+    kept = [("".join(p) if p else None) for _, p in sorted(lines.items())]
+    rows = [ln for ln in kept if ln is not None]
+    out = []
+    for j, ln in enumerate(rows):
+        st = ln.strip()
+        if st.startswith("|") and (_TABLE_SEP.match(st) or (j + 1 < len(rows) and _TABLE_SEP.match(rows[j + 1].strip()))):
+            k = j + (1 if _TABLE_SEP.match(st) else 2)
+            if not (k < len(rows) and rows[k].strip().startswith("|")):
+                continue
+        out.append(ln)
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(out))
 
 
 def render_card(card: dict) -> str:
@@ -94,8 +146,8 @@ class Engine:
         self.chapters[cid] = text
         self.progress("chapter", cid)
 
-    async def _fit(self, text: str, max_chars: int, attempts: int = 3) -> str:
-        """Compress an over-long chapter, retrying until it fits; keeps the shortest valid edit, else the original."""
+    async def _fit(self, text: str, max_chars: int, attempts: int = 1) -> str:
+        """Compress an over-long chapter once, then drop the least useful sentences or rows until it fits."""
         best = text
         for _ in range(attempts):
             if len(best) <= max_chars:
@@ -110,7 +162,19 @@ class Engine:
             if not fitted.strip() or len(fitted) >= len(best) or (DECISION in text and DECISION not in fitted):
                 break
             best = fitted
+        if len(best) > max_chars:
+            best = trim_to_fit(best, max_chars, await self._rank(best))
         return best
+
+    async def _rank(self, text: str) -> list:
+        """Ask which sentences or rows matter least; trim_to_fit enforces the budget either way."""
+        listing = "\n".join(f"{n}｜{u[1].strip()}" for n, u in enumerate(_units(text)) if u[2])
+        try:
+            async with self.sem:
+                data = await self.llm.chat_json(RANK_SYSTEM, listing, max_tokens=1500, temperature=0.1)
+            return [int(n) for n in data.get("drop") or []]
+        except Exception:
+            return []
 
     async def _patch(self, cid: str, problems: list) -> None:
         """Fix flagged sentences in place instead of rewriting the chapter, so fixes do not create new problems."""

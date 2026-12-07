@@ -331,3 +331,33 @@ def test_conclusion_card_needs_no_decision_line():
             "actions": [{"action": "x", "budget": "$0", "owner": "o", "metric": "m", "stop_rule": "s", "confidence": "中"}] * 3}
     issues = R.check({"card": render_card(card)}, card, set(), "zh", "2026-12-07")
     assert "missing_decision" not in {i["type"] for i in issues}
+
+
+def test_trim_to_fit_drops_ranked_units_and_keeps_structure():
+    from modules.report_v2.engine import trim_to_fit, _units
+
+    text = ("## A4. 流量\n背景铺垫很长很长。关键判断（置信度：高｜E3）。\n\n| 渠道 | 数 |\n|---|---|\n| 搜索 | 5（E3） |\n| 社媒 | 2（E4） |\n"
+            "\n**所以我们该：** 做对比页。")
+    units = _units(text)
+    bg = next(n for n, u in enumerate(units) if "背景" in u[1])
+    out = trim_to_fit(text, len(text) - 5, [bg])
+    assert "背景" not in out and "关键判断" in out and "所以我们该" in out and "| 搜索 |" in out
+    tiny = trim_to_fit(text, 10, [])
+    assert tiny.startswith("## A4. 流量") and "所以我们该：** 做对比页。" in tiny and "|---|" not in tiny
+
+
+def test_fit_always_reaches_budget_even_when_llm_will_not_cut():
+    from modules.report_v2.engine import Engine
+
+    class StubbornLLM:
+        async def chat(self, sys, text, **k):
+            return text
+
+        async def chat_json(self, *a, **k):
+            raise ValueError("bad json")
+
+    eng = Engine.__new__(Engine)
+    eng.sem, eng.llm = asyncio.Semaphore(1), StubbornLLM()
+    text = "## A1. 产品\n" + "这是一句可以删掉的话。" * 50 + "\n**所以我们该：** 改首屏。"
+    out = asyncio.run(eng._fit(text, 200))
+    assert len(out) <= 200 and out.endswith("**所以我们该：** 改首屏。")
