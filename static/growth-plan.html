@@ -165,7 +165,7 @@
     if (d.status === 'running') { renderProgress(d); return; }
     hideProgress();
     clearInterval(timer);
-    if (d.status === 'failed') { setStatus('Generation failed and your credits were refunded. Please try again later.'); return; }
+    if (d.status === 'failed') { setStatus(d.error === 'ServerRestart' ? 'A server update interrupted this job and your credits were refunded. Please start it again from the workspace.' : 'Generation failed and your credits were refunded. Please try again later.'); return; }
     setStatus(d.status === 'completed' ? 'Done · quality score ' + d.score + '/100' : 'The report missed our quality bar (' + d.score + '/100). Your credits were refunded in full; the draft below is for reference only.');
     const rep = $('gp-report'); rep.classList.remove('gp-hidden');
     rep.innerHTML = DOMPurify.sanitize(marked.parse(d.markdown || ''));

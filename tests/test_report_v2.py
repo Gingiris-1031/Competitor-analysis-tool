@@ -484,3 +484,53 @@ class ProgressViewTests(unittest.TestCase):
         self.assertGreaterEqual(_progress_view(job)["elapsed_s"], 119)
         job["status"] = "completed"
         self.assertEqual(_progress_view(job), {"progress": 100})
+
+
+class CrossMachinePollTests(unittest.TestCase):
+    def test_stale_running_snapshot_reads_as_failed(self):
+        import time
+        import app as app_module
+        view = {"status": "running", "stage": "plan", "progress": 50}
+        fresh = app_module._report_v2_from_record(
+            {"user_id": "u1", "report": {"report_v2": view, "snapshot_at": time.time()}})
+        self.assertEqual(fresh["view"]["status"], "running")
+        stale = app_module._report_v2_from_record(
+            {"user_id": "u1", "report": {"report_v2": view, "snapshot_at": time.time() - 600}})
+        self.assertEqual(stale["view"]["status"], "failed")
+        self.assertEqual(stale["view"]["error"], "ServerRestart")
+        done = app_module._report_v2_from_record(
+            {"user_id": "u1", "report": {"report_v2": {"status": "completed"}}})
+        self.assertEqual(done["view"]["status"], "completed")
+
+    def test_poll_for_unknown_job_replays_to_sibling_machine(self):
+        import os
+        from unittest import mock
+        from fastapi.testclient import TestClient
+        import app as app_module
+        with mock.patch.object(app_module, "_extract_user", mock.AsyncMock(return_value={"id": "u1"})), \
+             mock.patch.dict(os.environ, {"FLY_MACHINE_ID": "m1"}):
+            client = TestClient(app_module.app)
+            r = client.get("/api/v2/growth-plan/gp-missing")
+            self.assertEqual(r.headers.get("fly-replay"), "elsewhere=true")
+            r = client.get("/api/v2/growth-plan/gp-missing", headers={"fly-replay-src": "instance=m2"})
+            self.assertEqual(r.status_code, 404)
+
+    def test_heartbeat_snapshots_running_job_then_stops(self):
+        import asyncio
+        from modules.report_v2 import service
+        calls = []
+
+        async def hook(job_id, job):
+            calls.append(job["status"])
+
+        async def go():
+            job = {"status": "running"}
+            with unittest.mock.patch.object(service, "snapshot_hook", hook), \
+                 unittest.mock.patch.object(service, "SNAPSHOT_EVERY_S", 0.01):
+                hb = asyncio.create_task(service._heartbeat("gp-x", job))
+                await asyncio.sleep(0.05)
+                job["status"] = "completed"
+                await service._stop(hb)
+        asyncio.run(go())
+        self.assertTrue(calls)
+        self.assertEqual(set(calls), {"running"})

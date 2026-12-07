@@ -24,6 +24,10 @@ JOB_TIMEOUT_S = int(os.getenv("ANALOOK_REPORT_V2_TIMEOUT_S", "2400"))
 STAGES = ("collect", "research", "plan", "review", "done")
 
 jobs: dict[str, dict] = {}
+# Async (job_id, job) callback that writes a running job to the shared reports table, so the
+# sibling Fly machine (and MCP calls landing there) can still answer polls for it.
+snapshot_hook = None
+SNAPSHOT_EVERY_S = 10
 
 
 def enabled_for(user: dict | None) -> bool:
@@ -240,7 +244,38 @@ def _card_ready(card: dict) -> bool:
     return bool(card.get("verdict")) and len(card.get("actions") or []) == 3
 
 
+async def _snapshot(job_id: str, job: dict) -> None:
+    if snapshot_hook is None:
+        return
+    try:
+        await asyncio.wait_for(snapshot_hook(job_id, job), timeout=8)
+    except Exception:
+        log.warning("report_v2 snapshot failed job=%s", job_id, exc_info=True)
+
+
+async def _heartbeat(job_id: str, job: dict) -> None:
+    while job["status"] == "running":
+        await _snapshot(job_id, job)
+        await asyncio.sleep(SNAPSHOT_EVERY_S)
+
+
 async def _run(job_id: str, persist) -> None:
+    hb = asyncio.create_task(_heartbeat(job_id, jobs[job_id]))
+    try:
+        await _run_job(job_id, persist, hb)
+    finally:
+        hb.cancel()
+
+
+async def _stop(hb) -> None:
+    hb.cancel()
+    try:
+        await hb
+    except BaseException:
+        pass
+
+
+async def _run_job(job_id: str, persist, hb) -> None:
     job = jobs[job_id]
     spec = job["spec"]
     eng: Engine | None = None
@@ -270,6 +305,8 @@ async def _run(job_id: str, persist) -> None:
         log.exception("report_v2 job %s failed", job_id)
         job.update(status="failed", stage="done", error=type(exc).__name__)
         await _refund(job, "run_growth_plan_failed_refund")
+        await _stop(hb)
+        await _snapshot(job_id, job)
         persist(job_id, job)
         return
     job["result"] = res
@@ -280,6 +317,7 @@ async def _run(job_id: str, persist) -> None:
     else:
         job["status"] = "below_bar"
         await _refund(job, "run_growth_plan_below_bar_refund")
+    await _stop(hb)
     persist(job_id, job)
 
 
@@ -297,9 +335,10 @@ def start(user: dict, spec: dict, charge: dict | None, persist, *, surface: str 
 async def refund_unfinished() -> int:
     """Refund jobs a shutdown would orphan; call from the app's lifespan exit."""
     count = 0
-    for job in jobs.values():
+    for job_id, job in jobs.items():
         if job["status"] == "running":
-            job.update(status="failed", error="ServerRestart")
+            job.update(status="failed", stage="done", error="ServerRestart")
             await _refund(job, "run_growth_plan_restart_refund")
+            await _snapshot(job_id, job)
             count += 1
     return count
