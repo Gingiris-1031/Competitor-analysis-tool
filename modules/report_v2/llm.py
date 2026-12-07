@@ -18,6 +18,8 @@ def _config(role: str):
         default = os.getenv("OPENROUTER_MODEL", "anthropic/claude-sonnet-4")
     if role == "judge" and base.startswith("https://api.aisa.one"):
         default = "gpt-5.5"
+    if role == "quick" and base.startswith("https://api.aisa.one"):
+        default = "claude-haiku-4-5-20251001"
     model = os.getenv(f"REPORT_V2_{role.upper()}_MODEL") or os.getenv("REPORT_V2_MODEL") or default
     return base.rstrip("/"), key, model
 
