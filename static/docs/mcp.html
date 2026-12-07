@@ -66,7 +66,7 @@ body{font-family:Inter,-apple-system,system-ui,sans-serif;background:var(--bg);c
         <h1 class="font-serif text-4xl md:text-5xl leading-tight tracking-tight mb-3">Analook MCP Server</h1>
         <p class="text-[color:var(--ink-muted)] leading-relaxed">
             Use Analook from Claude Desktop, Cursor, or any MCP-compatible client — no installs, no local processes.
-            One HTTPS endpoint, one revocable MCP API key, and eight tools for running and reading competitor analyses from inside
+            One HTTPS endpoint, one revocable MCP API key, and thirteen tools for running and reading competitor analyses from inside
             your agent workflow.
         </p>
         <div class="mt-4 flex items-center gap-3 text-sm">
@@ -162,7 +162,7 @@ Headers:  Authorization: Bearer anl_mcp_&lt;YOUR_API_KEY&gt;</code></pre>
             <div class="tool-card rounded-lg p-4">
                 <div class="flex items-center justify-between mb-1">
                     <code class="text-sm font-semibold text-[color:var(--ink)]">analyze_competitor(url, product_name?, lang?)</code>
-                    <span class="text-xs text-amber-400">⚡ 1 credit · auth required</span>
+                    <span class="text-xs text-amber-400">credits · auth required</span>
                 </div>
                 <p class="text-sm text-[color:var(--ink-muted)]">Kick off a full analysis across 15+ data sources. Returns <code class="inline">job_id</code>.</p>
                 <p class="text-xs text-[color:var(--ink-faint)] mt-2">Example: <code class="inline">analyze_competitor(url="lovable.dev")</code></p>
@@ -198,7 +198,7 @@ Headers:  Authorization: Bearer anl_mcp_&lt;YOUR_API_KEY&gt;</code></pre>
             <div class="tool-card rounded-lg p-4">
                 <div class="flex items-center justify-between mb-1">
                     <code class="text-sm font-semibold text-[color:var(--ink)]">run_growth_audit(url, product_name?, lang?)</code>
-                    <span class="text-xs text-amber-400">10 credits · auth required</span>
+                    <span class="text-xs text-amber-400">credits · auth required</span>
                 </div>
                 <p class="text-sm text-[color:var(--ink-muted)]">Start a three-part Growth Audit: executive summary, diagnosis, and 30-day action plan.</p>
             </div>
@@ -208,6 +208,41 @@ Headers:  Authorization: Bearer anl_mcp_&lt;YOUR_API_KEY&gt;</code></pre>
                     <span class="text-xs text-amber-400">owner only</span>
                 </div>
                 <p class="text-sm text-[color:var(--ink-muted)]">Poll and retrieve your completed Growth Audit without exposing it to other MCP users.</p>
+            </div>
+            <div class="tool-card rounded-lg p-4">
+                <div class="flex items-center justify-between mb-1">
+                    <code class="text-sm font-semibold text-[color:var(--ink)]">run_growth_plan(own_url, competitor_urls, own_name?, lang?)</code>
+                    <span class="text-xs text-[color:var(--ink-faint)]">early access · auth required</span>
+                </div>
+                <p class="text-sm text-[color:var(--ink-muted)]">Complete growth plan: verdict card first, then research and an execution plan with budgets, owners and stop conditions. Refunded automatically if it fails or misses the quality bar.</p>
+            </div>
+            <div class="tool-card rounded-lg p-4">
+                <div class="flex items-center justify-between mb-1">
+                    <code class="text-sm font-semibold text-[color:var(--ink)]">get_growth_plan(job_id)</code>
+                    <span class="text-xs text-[color:var(--ink-faint)]">owner only</span>
+                </div>
+                <p class="text-sm text-[color:var(--ink-muted)]">Poll a growth plan: stage, verdict card as soon as it is ready, then the full Markdown report.</p>
+            </div>
+            <div class="tool-card rounded-lg p-4">
+                <div class="flex items-center justify-between mb-1">
+                    <code class="text-sm font-semibold text-[color:var(--ink)]">estimate_cost(task)</code>
+                    <span class="text-xs text-[color:var(--ink-faint)]">free</span>
+                </div>
+                <p class="text-sm text-[color:var(--ink-muted)]">How many credits a task costs before you run it.</p>
+            </div>
+            <div class="tool-card rounded-lg p-4">
+                <div class="flex items-center justify-between mb-1">
+                    <code class="text-sm font-semibold text-[color:var(--ink)]">get_balance()</code>
+                    <span class="text-xs text-[color:var(--ink-faint)]">free</span>
+                </div>
+                <p class="text-sm text-[color:var(--ink-muted)]">Your shared web + MCP credit balance, and how much this key may still spend this month.</p>
+            </div>
+            <div class="tool-card rounded-lg p-4">
+                <div class="flex items-center justify-between mb-1">
+                    <code class="text-sm font-semibold text-[color:var(--ink)]">list_usage(limit?)</code>
+                    <span class="text-xs text-[color:var(--ink-faint)]">free</span>
+                </div>
+                <p class="text-sm text-[color:var(--ink-muted)]">Recent charges and refunds on your account.</p>
             </div>
             <div class="tool-card rounded-lg p-4">
                 <div class="flex items-center justify-between mb-1">
@@ -241,10 +276,11 @@ Headers:  Authorization: Bearer anl_mcp_&lt;YOUR_API_KEY&gt;</code></pre>
     <section class="mb-10">
         <h2 class="text-xl font-semibold mb-3">📊 Limits & pricing</h2>
         <ul class="text-sm text-[color:var(--ink-muted)] space-y-1.5 list-disc list-inside">
-            <li>1 credit per <code class="inline">analyze_competitor</code> call (same as the web UI)</li>
-            <li>Owner-only read tools are unlimited; public gallery browsing exposes links only</li>
-            <li>Reports persist forever by default (server-side storage) — use the job_id in any future session</li>
-            <li>Free tier: 3 analyses/month · Pro: 30/month · Team: unlimited (see <a href="/pricing.html" class="text-[color:var(--ink)] underline">pricing</a>)</li>
+            <li>MCP and the web app spend one shared credit balance; each task costs the same credits in both (check with <code class="inline">estimate_cost</code>)</li>
+            <li>Credits are reserved when a job starts and refunded automatically if it fails</li>
+            <li>Owner-only read tools, balance, usage and estimates are free; public gallery browsing exposes links only</li>
+            <li>Reports persist by default — use the job_id in any future session</li>
+            <li>Each key can carry a monthly credit budget; plans and top-ups are on the <a href="/pricing.html" class="text-[color:var(--ink)] underline">pricing</a> page</li>
         </ul>
     </section>
 
