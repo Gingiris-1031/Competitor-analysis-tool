@@ -85,3 +85,9 @@ input,textarea,select{border-color:var(--vis-line-strong)}
 
 /* Homepage: one navigation only. */
 .page-nav a[data-product-tool],.page-nav a[href='#pricing'],.page-nav a[href='#blog']{display:none!important}
+
+html body.analook-case-study,.analook-case-study header,.analook-case-study footer{background-color:#fff!important;color:#000!important}
+.prose h1,.prose h2,.prose h3,.prose h4,.prose strong,.prose td,.analook-case-study h1,.analook-case-study header a:first-child,.analook-case-study .prose h2,.analook-case-study .prose h3,.analook-case-study .prose strong,.analook-case-study .prose td{color:#000!important}
+.prose p,.prose ul,.prose ol,.prose li,.prose th,.prose blockquote,.prose figcaption,.analook-case-study h1+p,.analook-case-study .prose p,.analook-case-study .prose ul,.analook-case-study .prose ol,.analook-case-study .prose th,.analook-case-study .prose blockquote,.analook-case-study .prose figcaption,.analook-case-study footer>div,.analook-case-study footer a,.analook-case-study header a:last-child{color:var(--vis-muted)!important}
+.prose a,.analook-case-study .prose a,.analook-case-study h1 em{color:var(--vis-forest)!important}
+.prose th,.prose td{border-color:var(--vis-line)!important}
