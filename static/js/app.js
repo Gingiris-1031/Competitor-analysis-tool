@@ -927,7 +927,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (e.target === e.currentTarget) hideUpgradeModal();
     });
 
-    document.getElementById('upgrade-single-btn')?.addEventListener('click', () => window._doCheckout('topup_10'));
+    document.getElementById('upgrade-single-btn')?.addEventListener('click', () => window._doCheckout('topup_30'));
     document.getElementById('upgrade-pro-btn')?.addEventListener('click', () => window._doCheckout('pro'));
 });
 
@@ -977,8 +977,8 @@ async function _renderPostReportCTA() {
     } else {
         // No credits → show upgrade options
         container.innerHTML = `
-            <button onclick="window._doCheckout('topup_10')" class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm px-6 py-3 rounded-full transition-colors">
-                Top up 100 credits &mdash; $10
+            <button onclick="window._doCheckout('topup_30')" class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm px-6 py-3 rounded-full transition-colors">
+                Top up 330 credits &mdash; $30
             </button>
             <button onclick="showUpgradeModal()" class="inline-flex items-center gap-2 bg-[color:var(--cream-elev)] hover:bg-[color:var(--elev)] border border-[color:var(--warm-border)] text-[color:var(--ink)] font-medium text-sm px-6 py-3 rounded-full transition-colors">
                 Pro &mdash; $29/mo &middot; 350 credits
