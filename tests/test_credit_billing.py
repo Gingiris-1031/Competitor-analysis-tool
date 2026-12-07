@@ -110,6 +110,19 @@ class ChargeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual("mcp_account", result["charge"]["source"])
         sb.rpc.assert_not_called()
 
+    async def test_unknown_legacy_debit_outcome_does_not_charge_profile(self):
+        user = {"id": "u1", "auth_type": "mcp_api_key", "mcp_key_id": "k1"}
+        sb = _rpc_returning(data=99)
+        release = AsyncMock()
+        with _sc(sb), \
+                patch("modules.insforge_client.reserve_mcp_key_budget", AsyncMock(return_value=True)), \
+                patch("modules.insforge_client.consume_mcp_credit", AsyncMock(side_effect=RuntimeError("timeout"))), \
+                patch("modules.insforge_client.release_mcp_key_budget", release):
+            result = await credit_service.charge(user, 15, reason="x", surface="mcp")
+        self.assertEqual("CHARGE_FAILED", result["error"])
+        sb.rpc.assert_not_called()
+        release.assert_awaited_once()
+
     async def test_key_budget_blocks_and_releases_on_failure(self):
         user = {"id": "u1", "auth_type": "mcp_api_key", "mcp_key_id": "k1"}
         with _sc(_rpc_returning(data=1)), \

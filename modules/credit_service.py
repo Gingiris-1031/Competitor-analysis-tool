@@ -131,7 +131,12 @@ async def charge(user: dict, amount: int, *, reason: str, surface: str = "web") 
             return _failed("KEY_BUDGET_EXCEEDED")
         record["key_id"] = key_id
         record["budget_period"] = period
-        if await consume_mcp_credit(key_id, amount) is not None:
+        try:
+            legacy_remaining = await consume_mcp_credit(key_id, amount, strict=True)
+        except Exception:
+            await release_mcp_key_budget(key_id, amount, period)
+            return _failed("CHARGE_FAILED")
+        if legacy_remaining is not None:
             return {"ok": True, "charge": {**record, "source": "mcp_account"}}
 
     result = await _charge_profile(user_id, amount, charge_id, reason, surface)

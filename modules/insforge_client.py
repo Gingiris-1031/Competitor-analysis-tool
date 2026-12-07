@@ -649,8 +649,13 @@ async def revoke_mcp_api_key(owner_id: str, key_id: str) -> bool:
         return False
 
 
-async def consume_mcp_credit(key_id: str, amount: int = 1) -> Optional[int]:
-    """Atomically charge an MCP key's owner account via a database RPC."""
+async def consume_mcp_credit(key_id: str, amount: int = 1, *, strict: bool = False) -> Optional[int]:
+    """Atomically charge an MCP key's owner account via a database RPC.
+
+    Returns the remaining balance, or None when the account cannot cover the
+    amount. With ``strict`` an unknown outcome (transport or server error)
+    raises instead, so callers never mistake it for insufficient funds.
+    """
     if not enabled() or not key_id or amount < 1:
         return None
     try:
@@ -659,11 +664,13 @@ async def consume_mcp_credit(key_id: str, amount: int = 1) -> Optional[int]:
                 _rpc_url("consume_mcp_credit"), json={"p_key_id": key_id, "p_amount": amount}, headers=_headers(write=True),
             )
             if resp.status_code >= 300:
-                return None
+                raise RuntimeError(f"consume_mcp_credit status={resp.status_code}")
             remaining = resp.json()
             return int(remaining) if remaining is not None else None
     except Exception as e:
         log.error("InsForge MCP credit consume exception: %s", e)
+        if strict:
+            raise
         return None
 
 
