@@ -330,3 +330,28 @@ class PlanCreditsByPricingVersion(unittest.TestCase):
             self.assertTrue(cp.plan_available("topup_300"))
             self.assertEqual(cp.plan_amount_usd("team"), 99)
             self.assertEqual(cp.plan_amount_usd("topup_30"), 30)
+
+    def test_v2_checkout_total_matches_line_item(self):
+        from modules import clink_payment as cp
+        sent = {}
+
+        class Resp:
+            status_code = 200
+
+            def json(self):
+                return {"data": {"url": "https://pay", "sessionId": "s"}}
+
+        class Client:
+            def __init__(self, *a, **k): pass
+            async def __aenter__(self): return self
+            async def __aexit__(self, *a): return False
+            async def post(self, url, headers=None, json=None):
+                sent.update(json)
+                return Resp()
+
+        import asyncio
+        with patch.dict(os.environ, {"ANALOOK_CREDIT_PRICING": "v2", "CLINK_SECRET_KEY": "k"}), \
+                patch.object(cp.httpx, "AsyncClient", Client), patch.dict(cp.CLINK_PRODUCTS, {"pro": ""}):
+            asyncio.run(cp.create_checkout("pro"))
+        self.assertEqual(sent["originalAmount"], 29)
+        self.assertEqual(sent["priceDataList"][0]["unitAmount"], 29)
