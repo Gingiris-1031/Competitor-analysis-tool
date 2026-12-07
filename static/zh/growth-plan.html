@@ -6,6 +6,8 @@
 <title>完整增长方案 · Analook</title>
 <meta name="robots" content="noindex"/>
 <link rel="icon" href="/assets/favicon-32x32.png"/>
+<script>(()=>{const q=new URLSearchParams(location.search);if(!q.get('job')){location.replace('/zh/workspace.html'+(q.get('url')?'?url='+encodeURIComponent(q.get('url')):''));return}document.documentElement.classList.add('gp-has-job')})();</script>
+<style>.gp-has-job #gp-form{display:none}</style>
 <meta name="supabase-url"  content="https://nkunysycqapregxubcil.supabase.co">
 <meta name="supabase-anon" content="sb_publishable_LuA9_i4yYn1ZKXzxJWY5AA_C0P6INGh">
 <script src="https://cdn.tailwindcss.com"></script>
@@ -117,6 +119,12 @@
 
   async function poll(jobId) {
     const r = await fetch('/api/v2/growth-plan/' + encodeURIComponent(jobId), { headers: { Authorization: 'Bearer ' + token() } });
+    if (r.status === 404) {
+      clearInterval(timer);
+      setStatus('找不到这个任务（服务重启会中断正在跑的任务，积分会自动退回）。');
+      const a = el('a', '回工作台重新生成'); a.href = '/zh/workspace.html'; $('gp-status').appendChild(a);
+      return;
+    }
     if (!r.ok) { setStatus('读取进度失败（' + r.status + '），稍后自动重试'); return; }
     const d = await r.json();
     if (d.card && d.card.verdict) renderCard(d.card);
@@ -158,7 +166,18 @@
   if (prefill) $('gp-own').value = prefill.slice(0, 2048);
   const existing = new URLSearchParams(location.search).get('job');
   if (existing) {
-    const wait = () => token() ? start(existing) : setTimeout(wait, 500);
+    setStatus('正在加载进度…');
+    let waited = 0, prompted = false;
+    const wait = () => {
+      if (token()) return start(existing);
+      waited += 500;
+      if (!prompted && window._analookAuth && waited >= 3000) {
+        prompted = true;
+        setStatus('登录后即可查看这份报告的进度。');
+        window._analookAuth.showModal && window._analookAuth.showModal();
+      }
+      setTimeout(wait, 500);
+    };
     wait();
   }
 })();

@@ -1449,6 +1449,28 @@ async def start_growth_plan(request: Request):
     return {"job_id": job_id, "status": "running", "credits": required}
 
 
+_suggest_hits: dict[str, list[float]] = {}
+
+
+@app.get("/api/v2/competitor-suggestions")
+async def competitor_suggestions(request: Request, url: str = ""):
+    """Prefill 1-3 competitors for the workspace so users don't have to research them first."""
+    from modules.report_v2 import service as report_v2
+
+    ip = (request.headers.get("fly-client-ip") or request.headers.get("x-forwarded-for")
+          or (request.client.host if request.client else "") or "").split(",")[0].strip()
+    now = time.time()
+    hits = [t for t in _suggest_hits.get(ip, []) if now - t < 3600]
+    if len(hits) >= 20:
+        return JSONResponse({"competitors": [], "error": "RATE_LIMITED"}, status_code=429)
+    _suggest_hits[ip] = hits + [now]
+    try:
+        competitors = await asyncio.wait_for(report_v2.suggest_competitors(url), timeout=20)
+    except Exception:
+        competitors = []
+    return {"competitors": competitors}
+
+
 @app.get("/api/v2/growth-plan/{job_id}")
 async def get_growth_plan(job_id: str, request: Request):
     user = await _extract_user(request)

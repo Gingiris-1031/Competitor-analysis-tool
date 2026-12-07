@@ -4,8 +4,11 @@ Credits are charged by the caller before ``start``; this module refunds them
 when a job fails or finishes below the sellable bar.
 """
 import asyncio
+import json
 import logging
 import os
+import re
+import time
 import uuid
 from urllib.parse import urlparse
 
@@ -45,6 +48,71 @@ def _entity(url: str, name: str | None = None) -> dict | None:
         return None
     host = parsed.netloc.lower().removeprefix("www.")
     return {"name": (name or "").strip() or host.split(".")[0].capitalize(), "url": f"{parsed.scheme}://{parsed.netloc}"}
+
+
+_GENERIC_DOMAINS = {
+    "google.com", "youtube.com", "wikipedia.org", "reddit.com", "facebook.com", "twitter.com", "x.com",
+    "linkedin.com", "medium.com", "github.com", "amazon.com", "apple.com", "microsoft.com", "quora.com",
+    "instagram.com", "tiktok.com", "pinterest.com", "producthunt.com", "g2.com", "capterra.com",
+    "stackoverflow.com", "forbes.com", "nytimes.com", "yahoo.com", "bing.com", "substack.com",
+}
+
+
+_suggest_cache: dict[str, tuple[float, list[str]]] = {}
+_DOMAIN_RE = re.compile(r"^(?:[a-z0-9-]+\.)+[a-z]{2,}$")
+
+
+async def _homepage_summary(url: str) -> str:
+    import httpx
+
+    try:
+        async with httpx.AsyncClient(timeout=8, follow_redirects=True,
+                                     headers={"User-Agent": "Mozilla/5.0 (compatible; AnalookBot/1.0)"}) as client:
+            html = (await client.get(url)).text[:200_000]
+    except Exception:
+        return ""
+    title = re.search(r"<title[^>]*>(.*?)</title>", html, re.S | re.I)
+    desc = re.search(r'<meta[^>]+name=["\']description["\'][^>]+content=["\']([^"\']*)', html, re.I)
+    return " | ".join(x.group(1).strip()[:300] for x in (title, desc) if x)
+
+
+async def suggest_competitors(url: str, limit: int = 3) -> list[str]:
+    """Up to `limit` direct competitors: homepage text plus Semrush overlap, picked by the LLM."""
+    from . import aisa
+    from .llm import LLM
+
+    ent = _entity(url)
+    if not ent:
+        return []
+    own = urlparse(ent["url"]).netloc.lower().removeprefix("www.")
+    hit = _suggest_cache.get(own)
+    if hit and time.time() - hit[0] < 86400:
+        return hit[1][:limit]
+    summary, (rows, _) = await asyncio.gather(
+        _homepage_summary(ent["url"]), aisa.AisaClient(budget_usd=0.2).organic_competitors(own, "us", limit=15))
+    overlap = [str(r.get("Domain") or "").lower().removeprefix("www.") for r in rows]
+    overlap = [d for d in overlap if d and d != own and d not in _GENERIC_DOMAINS]
+    prompt = (f"Product domain: {own}\nHomepage: {summary or 'unavailable'}\n"
+              f"Domains sharing search keywords (noisy, may be unrelated): {', '.join(overlap) or 'none'}\n\n"
+              f"Name the {limit} most direct competitors: companies selling a similar product to the same buyer. "
+              "Prefer well-known products. Use each company's exact official website domain (e.g. lemonsqueezy.com, not lemon.squeezy.com). "
+              'Reply with JSON only: {"competitors": ["domain.com", ...]}. If you do not recognise the product, '
+              "infer from the homepage text; return an empty list only if there is no information at all.")
+    try:
+        raw = await LLM().chat("You are a market analyst who maps software competitors.", prompt,
+                               role="suggest", max_tokens=200, temperature=0, retries=1)
+        found = json.loads(re.search(r"\{.*\}", raw, re.S).group(0)).get("competitors") or []
+    except Exception:
+        found = overlap
+    out: list[str] = []
+    for dom in found:
+        d = str(dom).strip().lower().removeprefix("https://").removeprefix("http://").removeprefix("www.").split("/")[0]
+        if _DOMAIN_RE.match(d) and d != own and d not in _GENERIC_DOMAINS and d not in out:
+            out.append(d)
+    out = out[:limit]
+    if out:
+        _suggest_cache[own] = (time.time(), out)
+    return out
 
 
 def validate(body: dict) -> tuple[dict | None, str | None]:
