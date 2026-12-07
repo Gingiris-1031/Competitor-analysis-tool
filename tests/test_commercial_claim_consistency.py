@@ -9,7 +9,9 @@ class CommercialClaimsTest(unittest.TestCase):
             html = (ROOT / 'static' / 'alternatives' / (name + '.html')).read_text()
             self.assertNotIn('Free (2/mo)', html)
             self.assertNotIn('Analyze any competitor in 60 seconds.', html)
-            self.assertIn('2 complimentary reports to start', html)
+            self.assertNotIn('2 complimentary reports', html)
+            self.assertNotIn('$19/mo', html)
+            self.assertIn('30 free credits to start', html)
             self.assertIn('seo_cta_click', html)
 
     def test_manual_stack_is_not_traffic_measurement(self):

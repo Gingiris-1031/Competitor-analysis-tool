@@ -53,7 +53,7 @@ body{font-family:Inter,-apple-system,system-ui,sans-serif;background:var(--bg);c
   "@context": "https://schema.org",
   "@type": "Product",
   "name": "Analook",
-  "description": "AI-powered competitor analysis tool. Generates 60-second teardowns covering SEO, traffic, social, Product Hunt, GitHub, pricing, and AI-driven strategic verdicts.",
+  "description": "AI-powered competitor analysis tool. Generates quick scans in about a minute covering SEO, traffic, social, Product Hunt, GitHub, pricing, and AI-driven strategic verdicts.",
   "brand": {"@type": "Brand", "name": "Analook"},
   "image": "https://www.analook.com/assets/og/pricing.png",
   "offers": {
@@ -202,7 +202,7 @@ body{font-family:Inter,-apple-system,system-ui,sans-serif;background:var(--bg);c
                     <p class="text-xs text-[color:var(--ink-faint)] mt-2">先免费试试</p>
                 </div>
                 <ul class="space-y-2 text-sm text-[color:var(--ink-muted)] flex-1 mb-6">
-                    <li class="flex items-center gap-2"><span class="text-green-400">✓</span> 2 份报告/月</li>
+                    <li class="flex items-center gap-2"><span class="text-green-400">✓</span> 30 免费积分</li>
                     <li class="flex items-center gap-2"><span class="text-green-400">✓</span> 完整分析</li>
                     <li class="flex items-center gap-2"><span class="text-green-400">✓</span> AI 洞察</li>
                 </ul>
@@ -214,31 +214,31 @@ body{font-family:Inter,-apple-system,system-ui,sans-serif;background:var(--bg);c
                 <div class="absolute -top-3 left-1/2 -translate-x-1/2 bg-blue-600 text-white text-xs font-bold px-3 py-1 rounded-full">最受欢迎</div>
                 <div class="mb-6">
                     <h3 class="text-lg font-semibold">Pro</h3>
-                    <div class="mt-2"><span class="text-3xl font-bold">$19</span><span class="text-[color:var(--ink-faint)] text-sm">/月</span></div>
+                    <div class="mt-2"><span class="text-3xl font-bold">$29</span><span class="text-[color:var(--ink-faint)] text-sm">/月</span></div>
                     <p class="text-xs text-[color:var(--ink-faint)] mt-2">独立开发者 & 增长顾问</p>
                 </div>
                 <ul class="space-y-2 text-sm text-[color:var(--ink-muted)] flex-1 mb-6">
-                    <li class="flex items-center gap-2"><span class="text-green-400">✓</span> 30 份报告/月</li>
+                    <li class="flex items-center gap-2"><span class="text-green-400">✓</span> 350 积分/月</li>
                     <li class="flex items-center gap-2"><span class="text-green-400">✓</span> 完整分析 + 战略雷达</li>
                     <li class="flex items-center gap-2"><span class="text-green-400">✓</span> AI 战略判定</li>
                     <li class="flex items-center gap-2"><span class="text-green-400">✓</span> 导出 Markdown</li>
-                    <li class="flex items-center gap-2"><span class="text-green-400">✓</span> 7 天免费试用</li>
+                    <li class="flex items-center gap-2"><span class="text-green-400">✓</span> 网页和 MCP 共用一个余额</li>
                 </ul>
-                <button onclick="checkout('pro')" class="block w-full text-center btn-primary text-sm font-medium py-2.5 rounded-lg transition-colors">开始免费试用</button>
+                <button onclick="checkout('pro')" class="block w-full text-center btn-primary text-sm font-medium py-2.5 rounded-lg transition-colors">订阅</button>
             </div>
 
             <!-- Team -->
             <div class="bg-gray-900 rounded-2xl border border-[color:var(--border)] p-6 flex flex-col">
                 <div class="mb-6">
                     <h3 class="text-lg font-semibold">Team</h3>
-                    <div class="mt-2"><span class="text-3xl font-bold">$79</span><span class="text-[color:var(--ink-faint)] text-sm">/月</span></div>
+                    <div class="mt-2"><span class="text-3xl font-bold">$99</span><span class="text-[color:var(--ink-faint)] text-sm">/月</span></div>
                     <p class="text-xs text-[color:var(--ink-faint)] mt-2">代理机构 & VC 团队</p>
                 </div>
                 <ul class="space-y-2 text-sm text-[color:var(--ink-muted)] flex-1 mb-6">
-                    <li class="flex items-center gap-2"><span class="text-green-400">✓</span> 100 份报告/月</li>
+                    <li class="flex items-center gap-2"><span class="text-green-400">✓</span> 1,200 积分/月 · 5 个席位</li>
                     <li class="flex items-center gap-2"><span class="text-green-400">✓</span> 包含 Pro 全部功能</li>
                     <li class="flex items-center gap-2"><span class="text-green-400">✓</span> 优先支持</li>
-                    <li class="flex items-center gap-2"><span class="text-green-400">✓</span> API 访问（即将推出）</li>
+                    <li class="flex items-center gap-2"><span class="text-green-400">✓</span> MCP 与 API 访问</li>
                 </ul>
                 <button onclick="checkout('team')" class="block w-full text-center bg-gray-800 hover:bg-gray-700 text-white text-sm font-medium py-2.5 rounded-lg transition-colors">订阅</button>
             </div>
@@ -246,9 +246,9 @@ body{font-family:Inter,-apple-system,system-ui,sans-serif;background:var(--bg);c
 
         <!-- Single report -->
         <div class="bg-gray-900 rounded-2xl border border-[color:var(--border)] p-6 max-w-md mx-auto text-center">
-            <h3 class="text-lg font-semibold mb-1">只需要一份报告？</h3>
-            <p class="text-sm text-[color:var(--ink-muted)] mb-4">$5 一次性付费，获取一份完整竞品分析 — 无需订阅。</p>
-            <button onclick="checkout('single_report')" class="bg-gray-800 hover:bg-gray-700 text-white text-sm font-medium px-6 py-2.5 rounded-lg transition-colors">购买单份报告 — $5</button>
+            <h3 class="text-lg font-semibold mb-1">需要更多积分？</h3>
+            <p class="text-sm text-[color:var(--ink-muted)] mb-4">充值 $10 起（100 积分）— 无需订阅。</p>
+            <button onclick="checkout('topup_10')" class="bg-gray-800 hover:bg-gray-700 text-white text-sm font-medium px-6 py-2.5 rounded-lg transition-colors">购买积分 — $10 起</button>
         </div>
     </main>
 
