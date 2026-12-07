@@ -243,3 +243,32 @@ def test_enforce_length_compresses_every_chapter_past_its_share():
     asyncio.run(eng._enforce_length())
     assert sum(len(v) for k, v in eng.chapters.items() if k.startswith("A")) <= A_MAX_CHARS
     assert len(eng.chapters["A7"]) == 900 and len(eng.chapters["B1"]) == 1000
+
+
+def test_english_translation_keeps_evidence_ids_and_maps_confidence():
+    from modules.report_v2 import translate as T
+
+    class FakeLLM:
+        async def chat(self, sys, text, **k):
+            if "JSON" in sys:
+                return '{"verdict": "Win on search", "verdict_confidence": "高", "actions": [{"action": "Ship a page", "confidence": "中"}]}'
+            return text.replace("Creem 有 634 个自然关键词（置信度：高｜E3）", "Creem has 634 organic keywords (Confidence: High | E3)")
+
+    md = "## A1. 产品\nCreem 有 634 个自然关键词（置信度：高｜E3）"
+    card = {"verdict": "靠搜索赢", "verdict_confidence": "高", "actions": [{"action": "做一页", "confidence": "中"}]}
+    out = asyncio.run(T.to_english(FakeLLM(), md, card))
+    assert "E3" in out["markdown"] and "Confidence: High" in out["markdown"]
+    assert out["card"]["verdict_confidence"] == "high" and out["card"]["actions"][0]["confidence"] == "medium"
+
+
+def test_english_translation_rejects_dropped_evidence():
+    from modules.report_v2 import translate as T
+    assert not T.faithful("结论（置信度：高｜E3,E7）", "Conclusion (Confidence: High | E3)")
+    assert T.faithful("结论（置信度：高｜E3,E7）", "Conclusion (Confidence: High | E3, E7)")
+
+
+def test_growth_plan_accepts_english():
+    from modules.report_v2.service import validate
+    spec, err = validate({"own_url": "https://waffo.ai", "competitor_urls": "creem.io", "lang": "en"})
+    assert err is None and spec["lang"] == "en"
+    assert validate({"own_url": "https://waffo.ai", "competitor_urls": "creem.io", "lang": "fr"})[1]

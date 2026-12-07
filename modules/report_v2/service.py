@@ -12,6 +12,7 @@ from urllib.parse import urlparse
 from modules.credit_catalog import MAX_GROWTH_PLAN_COMPETITORS, report_v2_mode
 
 from .engine import Engine
+from .translate import to_english
 
 log = logging.getLogger(__name__)
 
@@ -63,8 +64,8 @@ def validate(body: dict) -> tuple[dict | None, str | None]:
     if not 1 <= len(comps) <= MAX_GROWTH_PLAN_COMPETITORS:
         return None, f"competitor_urls needs 1-{MAX_GROWTH_PLAN_COMPETITORS} websites other than own_url"
     lang = (body.get("lang") or "zh").strip().lower()
-    if lang != "zh":
-        return None, "only lang=zh is supported for now"
+    if lang not in ("zh", "en"):
+        return None, "lang must be zh or en"
     return {"brand": brand, "competitors": comps, "lang": lang}, None
 
 
@@ -123,12 +124,15 @@ async def _run(job_id: str, persist) -> None:
             job["stage"] = "plan"
         elif event == "scored":
             job["stage"] = "review"
-        if eng is not None and not job.get("card") and _card_ready(eng.card):
+        if spec["lang"] == "zh" and eng is not None and not job.get("card") and _card_ready(eng.card):
             job["card"] = dict(eng.card)
 
-    eng = Engine(spec["brand"], spec["competitors"], lang=spec["lang"], progress=progress)
+    eng = Engine(spec["brand"], spec["competitors"], lang="zh", progress=progress)
     try:
         res = await asyncio.wait_for(eng.run(), timeout=JOB_TIMEOUT_S)
+        if spec["lang"] == "en":
+            job["stage"] = "translate"
+            res.update(await asyncio.wait_for(to_english(eng.llm, res["markdown"], res["card"]), timeout=900))
     except Exception as exc:
         log.exception("report_v2 job %s failed", job_id)
         job.update(status="failed", stage="done", error=type(exc).__name__)

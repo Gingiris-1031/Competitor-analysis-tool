@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Complete Growth Plan · Analook</title>
+<meta name="robots" content="noindex"/>
+<link rel="icon" href="/assets/favicon-32x32.png"/>
+<link rel="stylesheet" href="/css/gingiris-brand.css?v=20260722"/>
+<link href="https://fonts.googleapis.com/css2?family=Josefin+Slab:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-regular.css" rel="stylesheet"/>
+<link href="/css/analook-vis.css?v=20261207b" rel="stylesheet"/>
+<script>window._ANALOOK_LANG = 'en';</script>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+<style>
+  body { background:#fff; color:#111; margin:0; }
+  .gp-band { background:#C0D696; border-bottom:1px solid #000; }
+  .gp-band .gp-wrap { padding-bottom:40px; }
+  .gp-eyebrow { font-size:12px; letter-spacing:.16em; text-transform:uppercase; margin:0 0 10px; }
+  .gp-wrap { max-width: 960px; margin: 0 auto; padding: 32px 20px 80px; }
+  .gp-main { padding-top:32px; }
+  .gp-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:32px; }
+  .gp-top a { color:#111; text-decoration:none; }
+  h1 { font-family: "Josefin Slab", "LXGW WenKai", serif; font-weight:400; font-size: 52px; line-height:1.15; margin: 0 0 12px; }
+  .gp-sub { color:#1a2a1f; margin:0; max-width:640px; font-size:17px; }
+  .gp-form { background:#fff; border:1px solid #111; border-radius:24px; padding:24px; display:grid; gap:14px; }
+  .gp-form label { font-weight:600; display:block; margin-bottom:6px; }
+  .gp-form input, .gp-form textarea { width:100%; box-sizing:border-box; border:1px solid #bbb; border-radius:14px; padding:12px 14px; font-size:15px; font-family:inherit; }
+  .gp-btn { background:#111; color:#fff; border:0; border-radius:999px; padding:12px 26px; font-size:15px; cursor:pointer; justify-self:start; }
+  .gp-btn[disabled] { opacity:.5; cursor:wait; }
+  .gp-note { color:#555; font-size:13px; }
+  .gp-err { color:#a40000; min-height:1em; }
+  .gp-status { margin:28px 0 12px; padding:14px 18px; border-radius:16px; background:#f3f7e9; }
+  .gp-card { border:1px solid #111; border-radius:24px; padding:24px; margin:16px 0; }
+  .gp-card h2 { margin:0 0 12px; font-size:22px; }
+  .gp-conf { display:inline-block; font-size:12px; border-radius:999px; padding:2px 8px; margin-left:6px; background:#B0D5DF; }
+  .gp-conf.high { background:#C0D696; } .gp-conf.low { background:#eee; }
+  .gp-card ol { padding-left:20px; }
+  .gp-table { width:100%; border-collapse:collapse; font-size:14px; margin-top:8px; }
+  .gp-table th, .gp-table td { border-top:1px solid #ddd; padding:8px 6px; text-align:left; vertical-align:top; }
+  .gp-report { line-height:1.75; }
+  .gp-report table { border-collapse:collapse; font-size:14px; display:block; overflow-x:auto; }
+  .gp-report th, .gp-report td { border:1px solid #ddd; padding:6px 8px; }
+  .gp-hidden { display:none; }
+</style>
+</head>
+<body>
+<div class="gp-band"><div class="gp-wrap">
+  <div class="gp-top"><a href="/"><strong>Analook</strong> · Complete Growth Plan</a><span><a href="/zh/growth-plan.html" hreflang="zh">中文</a> · <a href="/pricing.html">Pricing</a></span></div>
+  <p class="gp-eyebrow">Growth plan</p>
+  <h1>Complete Growth Plan</h1>
+  <p class="gp-sub">Research 1–3 competitors and get a growth plan you can execute. Every number carries a source, date and confidence level. The verdict card comes first, then the full report.</p>
+</div></div>
+<div class="gp-wrap gp-main">
+
+  <form id="gp-form" class="gp-form">
+    <div><label for="gp-own">Your product URL</label><input id="gp-own" placeholder="e.g. waffo.ai" required/></div>
+    <div><label for="gp-name">Product name (optional)</label><input id="gp-name" placeholder="Defaults to the domain"/></div>
+    <div><label for="gp-comps">Competitor URLs (1–3, separated by commas or new lines)</label><textarea id="gp-comps" rows="3" placeholder="creem.io" required></textarea></div>
+    <button class="gp-btn" id="gp-submit" type="submit">Generate plan (<span id="gp-credits">250</span> credits)</button>
+    <div class="gp-note">Takes about 10–20 minutes. If the job fails, or the report misses our quality bar (75 points and zero red lines), your credits are refunded in full.</div>
+    <div class="gp-err" id="gp-err"></div>
+  </form>
+
+  <div id="gp-status" class="gp-status gp-hidden"></div>
+  <div id="gp-card" class="gp-card gp-hidden"></div>
+  <article id="gp-report" class="gp-report gp-hidden"></article>
+</div>
+<script src="/js/auth.js?v=20260708"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const STAGE = { collect: 'Collecting public data', research: 'Writing the research', plan: 'Writing the execution plan', review: 'Checking quality and scoring', translate: 'Translating into English', done: 'Done' };
+  const CONF = { high: 'high', medium: 'medium', low: 'low' };
+  let timer = null;
+
+  fetch('/api/credits/catalog').then(r => r.json()).then(c => {
+    const t = c && c.tasks && c.tasks.run_growth_plan;
+    if (t && t.credits) $('gp-credits').textContent = t.credits;
+  }).catch(() => {});
+
+  function token() { return window._analookAuth && window._analookAuth.getToken && window._analookAuth.getToken(); }
+  function el(tag, text, cls) { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
+  function conf(level) { const c = String(level || '').toLowerCase(); return el('span', 'Confidence: ' + (CONF[c] || c || '—'), 'gp-conf ' + c); }
+  function line(label, item) {
+    const p = el('p'); p.appendChild(el('strong', label + ': ')); p.appendChild(document.createTextNode((item && item.text) || '—'));
+    if (item) p.appendChild(conf(item.confidence)); return p;
+  }
+  function list(title, items) {
+    const box = document.createElement('div'); box.appendChild(el('h3', title));
+    const ol = el('ol'); (items || []).forEach(i => { const li = el('li', i.text || ''); li.appendChild(conf(i.confidence)); ol.appendChild(li); });
+    box.appendChild(ol); return box;
+  }
+  function renderCard(card) {
+    const box = $('gp-card'); box.replaceChildren(); box.classList.remove('gp-hidden');
+    box.appendChild(el('h2', 'Verdict card'));
+    const v = el('p'); v.appendChild(el('strong', 'Verdict: ')); v.appendChild(document.createTextNode(card.verdict || '')); v.appendChild(conf(card.verdict_confidence)); box.appendChild(v);
+    box.appendChild(line('Competitor turning points', card.pivots));
+    box.appendChild(line('Most effective channel', card.best_channel));
+    box.appendChild(list('Borrow', card.borrow));
+    box.appendChild(list('Avoid', card.avoid));
+    box.appendChild(el('h3', 'Next 3 actions'));
+    const t = el('table', null, 'gp-table'); const head = el('tr');
+    ['Action', 'Budget', 'Owner', 'Metric', 'Stop rule', 'Confidence'].forEach(h => head.appendChild(el('th', h))); t.appendChild(head);
+    (card.actions || []).forEach(a => {
+      const tr = el('tr'); [a.action, a.budget, a.owner, a.metric, a.stop_rule].forEach(x => tr.appendChild(el('td', x || '')));
+      const td = el('td'); td.appendChild(conf(a.confidence)); tr.appendChild(td); t.appendChild(tr);
+    });
+    box.appendChild(t);
+  }
+  function setStatus(text) { const s = $('gp-status'); s.textContent = text; s.classList.remove('gp-hidden'); }
+
+  async function poll(jobId) {
+    const r = await fetch('/api/v2/growth-plan/' + encodeURIComponent(jobId), { headers: { Authorization: 'Bearer ' + token() } });
+    if (!r.ok) { setStatus('Could not load progress (' + r.status + '). Retrying shortly.'); return; }
+    const d = await r.json();
+    if (d.card && d.card.verdict) renderCard(d.card);
+    if (d.status === 'running') { setStatus(STAGE[d.stage] || 'Generating'); return; }
+    clearInterval(timer);
+    if (d.status === 'failed') { setStatus('Generation failed and your credits were refunded. Please try again later.'); return; }
+    setStatus(d.status === 'completed' ? 'Done · quality score ' + d.score + '/100' : 'The report missed our quality bar (' + d.score + '/100). Your credits were refunded in full; the draft below is for reference only.');
+    const rep = $('gp-report'); rep.classList.remove('gp-hidden');
+    rep.innerHTML = DOMPurify.sanitize(marked.parse(d.markdown || ''));
+  }
+
+  function start(jobId) {
+    history.replaceState(null, '', '?job=' + encodeURIComponent(jobId));
+    $('gp-form').classList.add('gp-hidden');
+    setStatus('Started — collecting public data');
+    poll(jobId); timer = setInterval(() => poll(jobId), 15000);
+  }
+
+  $('gp-form').addEventListener('submit', async (e) => {
+    e.preventDefault(); $('gp-err').textContent = '';
+    if (!token()) { window._analookAuth && window._analookAuth.showModal && window._analookAuth.showModal(); return; }
+    $('gp-submit').disabled = true;
+    try {
+      const r = await fetch('/api/v2/growth-plan', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() },
+        body: JSON.stringify({ own_url: $('gp-own').value, own_name: $('gp-name').value, competitor_urls: $('gp-comps').value, lang: 'en' }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        $('gp-err').textContent = d.error || ('Request failed (' + r.status + ')');
+        if (r.status === 402 && d.upgrade_url) { const a = el('a', ' Top up'); a.href = '/pricing.html'; $('gp-err').appendChild(a); }
+        return;
+      }
+      start(d.job_id);
+    } finally { $('gp-submit').disabled = false; }
+  });
+
+  const existing = new URLSearchParams(location.search).get('job');
+  if (existing) {
+    const wait = () => token() ? start(existing) : setTimeout(wait, 500);
+    wait();
+  }
+})();
+</script>
+</body>
+</html>
