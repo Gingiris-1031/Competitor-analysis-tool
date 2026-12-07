@@ -12,12 +12,12 @@ class CatalogTests(unittest.TestCase):
         with patch.dict(os.environ, {"ANALOOK_CREDIT_PRICING": ""}):
             self.assertEqual(1, credit_catalog.task_credits("quick_scan"))
             self.assertEqual(10, credit_catalog.task_credits("run_growth_audit"))
-            self.assertEqual(180, credit_catalog.task_credits("run_growth_plan"))
+            self.assertEqual(250, credit_catalog.task_credits("run_growth_plan"))
 
     def test_v2_prices(self):
         with patch.dict(os.environ, {"ANALOOK_CREDIT_PRICING": "v2"}):
             self.assertEqual(15, credit_catalog.task_credits("quick_scan"))
-            self.assertEqual(60, credit_catalog.task_credits("run_growth_audit"))
+            self.assertEqual(110, credit_catalog.task_credits("run_growth_audit"))
             self.assertEqual(5, credit_catalog.task_credits("page_screenshots", pages=5))
             self.assertEqual(20, credit_catalog.task_credits("page_screenshots", pages=500))
             quote = credit_catalog.estimate("quick_scan")
