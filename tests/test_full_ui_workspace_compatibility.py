@@ -35,9 +35,10 @@ class WorkspaceCompatibility(unittest.IsolatedAsyncioTestCase):
   for file,target,report in [('static/workspace.html','/zh/workspace.html','/zh/report/'),('static/zh/workspace.html','/workspace.html','/report/')]:
    text=(ROOT/file).read_text();code=re.search(r"document.getElementById\('lang-switch-btn'\)\.addEventListener\('click', function\(e\)\{(.*?)\n                  \}\);",text,re.S).group(1)
    for job,expected in [(None,target),('abc',report+'abc')]:
+    suffix='&lang=en' if job and report=='/report/' else ''
     harness='const e={preventDefault(){}}; const location={origin:"https://www.analook.com",search:"?url=example.com&oss_repo=owner/repo&payment=success"};const window={currentJobId:'+json.dumps(job)+',location:{assign(v){console.log(v)}}};'+code
     value=subprocess.check_output(['node','-e',harness],text=True).strip()
-    self.assertEqual(value,expected+'?url=example.com&oss_repo=owner%2Frepo')
+    self.assertEqual(value,expected+'?url=example.com&oss_repo=owner%2Frepo'+suffix)
    self.assertIn('id="workspace-home"',text)
 
  def test_auth_callback_retains_existing_origin_allowlist(self):

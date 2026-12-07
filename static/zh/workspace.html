@@ -198,6 +198,7 @@
                     const target = new URL(window.currentJobId ? '/report/' + window.currentJobId : '/workspace.html', location.origin);
                     const params = new URLSearchParams(location.search);
                     for (const key of ['url','oss_repo']) if (params.has(key)) target.searchParams.set(key, params.get(key));
+                    if (window.currentJobId) target.searchParams.set('lang', 'en');
                     window.location.assign(target.pathname + target.search);
                   });
                 })();

@@ -365,7 +365,7 @@ document.querySelectorAll('.copy-btn').forEach(btn => {
         catch (error) { setStatus(error.message || '无法撤销密钥。'); }
     }
     async function refresh() {
-        if (!token()) { controls.classList.add('hidden'); signIn.classList.remove('hidden'); setStatus('请登录以创建和管理可撤销的密钥。'); return; }
+        if (!token()) { raw.textContent = ''; once.classList.add('hidden'); controls.classList.add('hidden'); signIn.classList.remove('hidden'); setStatus('请登录以创建和管理可撤销的密钥。'); return; }
         signIn.classList.add('hidden'); controls.classList.remove('hidden'); await loadKeys();
     }
     signIn.onclick = () => window._analookAuth?.showModal?.();

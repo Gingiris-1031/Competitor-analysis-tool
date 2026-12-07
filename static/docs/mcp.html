@@ -366,7 +366,7 @@ document.querySelectorAll('.copy-btn').forEach(btn => {
         catch (error) { setStatus(error.message || 'Unable to revoke key.'); }
     }
     async function refresh() {
-        if (!token()) { controls.classList.add('hidden'); signIn.classList.remove('hidden'); setStatus('Sign in to create and manage revocable keys.'); return; }
+        if (!token()) { raw.textContent = ''; once.classList.add('hidden'); controls.classList.add('hidden'); signIn.classList.remove('hidden'); setStatus('Sign in to create and manage revocable keys.'); return; }
         signIn.classList.add('hidden'); controls.classList.remove('hidden'); await loadKeys();
     }
     signIn.onclick = () => window._analookAuth?.showModal?.();

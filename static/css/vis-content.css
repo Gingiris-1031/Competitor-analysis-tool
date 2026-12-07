@@ -59,3 +59,5 @@ html[lang^="zh"] .vis-hero h1{letter-spacing:0;line-height:1.15!important}
 .vis-page main :where(p,li,td,dd,blockquote){color:#1f241f!important}
 .vis-page main :where(.text-xs,.text-\[11px\],small){color:#4a514a!important}
 .vis-page main :where(h1,h2,h3,h4){text-transform:none!important;letter-spacing:-.01em}
+.vis-page main .pv2-black :where(h2,h3,p,li,b){color:#fff!important}
+.vis-page main .pv2-black :where(.pv2-sub,.pv2-eyebrow,small){color:#cfd3cc!important}
