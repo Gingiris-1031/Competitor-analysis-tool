@@ -451,3 +451,17 @@ def test_cached_prefix_is_prepended_when_provider_has_no_cache(monkeypatch):
     monkeypatch.setattr(L.httpx, "AsyncClient", Client)
     assert asyncio.run(L.LLM().chat("SYS", "U", cached="EVID")) == "ok"
     assert seen["messages"][0]["content"] == "EVID\n\nSYS"
+
+
+class CompetitorSuggestionFetchTests(unittest.TestCase):
+    def test_private_hosts_are_not_fetched(self):
+        from modules.report_v2 import service
+        for host in ("localhost", "127.0.0.1", "169.254.169.254", "10.0.0.1", "[::1]"):
+            with mock.patch("httpx.AsyncClient.stream") as stream:
+                self.assertEqual(asyncio.run(service._homepage_summary(f"http://{host}/")), "")
+                stream.assert_not_called()
+
+    def test_public_host_check_rejects_internal_addresses(self):
+        from modules.report_v2 import service
+        for host in ("localhost", "127.0.0.1", "10.0.0.1", "169.254.169.254", "fdaa::1", ""):
+            self.assertFalse(asyncio.run(service._public_host(host)), host)

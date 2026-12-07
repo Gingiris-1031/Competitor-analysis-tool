@@ -62,15 +62,46 @@ _suggest_cache: dict[str, tuple[float, list[str]]] = {}
 _DOMAIN_RE = re.compile(r"^(?:[a-z0-9-]+\.)+[a-z]{2,}$")
 
 
+_HOMEPAGE_MAX_BYTES = 200_000
+
+
+async def _public_host(host: str) -> bool:
+    import ipaddress
+    import socket
+
+    if not host:
+        return False
+    try:
+        infos = await asyncio.get_running_loop().getaddrinfo(host, None, type=socket.SOCK_STREAM)
+    except OSError:
+        return False
+    return bool(infos) and all(ipaddress.ip_address(i[4][0].split("%")[0]).is_global for i in infos)
+
+
 async def _homepage_summary(url: str) -> str:
+    """Title + meta description, fetched only from public hosts and capped at 200 KB."""
     import httpx
 
+    body = b""
     try:
-        async with httpx.AsyncClient(timeout=8, follow_redirects=True,
+        async with httpx.AsyncClient(timeout=8, follow_redirects=False,
                                      headers={"User-Agent": "Mozilla/5.0 (compatible; AnalookBot/1.0)"}) as client:
-            html = (await client.get(url)).text[:200_000]
+            for _ in range(4):
+                u = httpx.URL(url)
+                if u.scheme not in ("http", "https") or not await _public_host(u.host):
+                    return ""
+                async with client.stream("GET", u) as resp:
+                    if resp.is_redirect and resp.headers.get("location"):
+                        url = str(u.join(resp.headers["location"]))
+                        continue
+                    async for chunk in resp.aiter_bytes():
+                        body += chunk
+                        if len(body) >= _HOMEPAGE_MAX_BYTES:
+                            break
+                    break
     except Exception:
         return ""
+    html = body[:_HOMEPAGE_MAX_BYTES].decode("utf-8", "ignore")
     title = re.search(r"<title[^>]*>(.*?)</title>", html, re.S | re.I)
     desc = re.search(r'<meta[^>]+name=["\']description["\'][^>]+content=["\']([^"\']*)', html, re.I)
     return " | ".join(x.group(1).strip()[:300] for x in (title, desc) if x)

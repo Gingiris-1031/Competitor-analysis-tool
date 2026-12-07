@@ -37,6 +37,7 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
   }
   _syncPostHogIdentity(session?.user ?? null);
   if (session?.user) _sendFirstTouch();
+  if (session?.user) _consumeAuthReturn();
 
   // 监听 Auth 状态变化（登录 / 登出 / token 刷新）
   sb.auth.onAuthStateChange((_event, newSession) => {
@@ -46,11 +47,33 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
     // 新登录/注册：上报首次触点归因（服务端 write-once，只填 NULL）
     if (newSession?.user) _sendFirstTouch();
     if (newSession?.user && _event === 'SIGNED_IN') _showAccountMigrationNotice(newSession.user, true);
+    if (newSession?.user && _event === 'SIGNED_IN') _consumeAuthReturn();
     // 登录/登出切换后，重新从服务端拉历史
     if (typeof window.syncServerHistory === 'function') {
       window.syncServerHistory();
     }
   });
+
+  // OAuth / magic links can only return to the site root, so remember which report page started sign-in.
+  const _AUTH_RETURN_KEY = 'analook_auth_return';
+  function _rememberAuthReturn() {
+    try {
+      if (/^\/(zh\/)?growth-plan\.html$/.test(location.pathname) && new URLSearchParams(location.search).get('job')) {
+        localStorage.setItem(_AUTH_RETURN_KEY, JSON.stringify({ path: location.pathname + location.search, at: Date.now() }));
+      }
+    } catch (_) {}
+  }
+  function _consumeAuthReturn() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(_AUTH_RETURN_KEY) || 'null');
+      if (!saved) return;
+      localStorage.removeItem(_AUTH_RETURN_KEY);
+      const path = String(saved.path || '');
+      if (Date.now() - (saved.at || 0) > 30 * 60 * 1000) return;
+      if (!/^\/(zh\/)?growth-plan\.html\?/.test(path)) return;
+      if (path !== location.pathname + location.search) location.replace(path);
+    } catch (_) {}
+  }
 
   // ── 首次触点归因上报 ──────────────────────────────────────────────────────
   // localStorage 里由 attribution.js 锁定的首次 utm/referrer/landing，在用户
@@ -331,10 +354,12 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
       _switchAuthTab('login');
     });
     document.getElementById('auth-google-btn')?.addEventListener('click', async () => {
+      _rememberAuthReturn();
       const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin } });
       if (error) _setAuthError(error.message);
     });
     document.getElementById('auth-github-btn')?.addEventListener('click', async () => {
+      _rememberAuthReturn();
       const { error } = await sb.auth.signInWithOAuth({ provider: 'github', options: { redirectTo: window.location.origin } });
       if (error) _setAuthError(error.message);
     });
@@ -344,6 +369,7 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
                   || document.getElementById('auth-signup-email')?.value || '').trim();
       if (!email) return _setAuthError('Enter your email above, then click "Email me a magic link"');
       _setLoading(true);
+      _rememberAuthReturn();
       const { error } = await sb.auth.signInWithOtp({
         email,
         options: { emailRedirectTo: window.location.origin, shouldCreateUser: true },
@@ -456,6 +482,7 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
     // Google OAuth
     document.getElementById('auth-google-btn')?.addEventListener('click', async () => {
       _clearAuthError();
+      _rememberAuthReturn();
       const { error } = await sb.auth.signInWithOAuth({
         provider: 'google',
         options: { redirectTo: 'https://www.analook.com' },
@@ -471,6 +498,7 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
                   || document.getElementById('auth-signup-email')?.value || '').trim();
       if (!email) return _setAuthError(_t('Enter your email above, then click the magic-link button', '请先填邮箱再点击「邮件登录」'));
       _setLoading(true);
+      _rememberAuthReturn();
       const { error } = await sb.auth.signInWithOtp({
         email,
         options: { emailRedirectTo: 'https://www.analook.com', shouldCreateUser: true },
@@ -483,6 +511,7 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
     // GitHub OAuth
     document.getElementById('auth-github-btn')?.addEventListener('click', async () => {
       _clearAuthError();
+      _rememberAuthReturn();
       const { error } = await sb.auth.signInWithOAuth({
         provider: 'github',
         options: { redirectTo: 'https://www.analook.com' },
