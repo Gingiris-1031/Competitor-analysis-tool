@@ -325,25 +325,7 @@
     <!-- Top gradient accent stripe (Oginify-style) -->
     <div class="top-accent" style="height: 4px;"></div>
 
-    <header class="border-b border-[color:var(--warm-border)] py-4">
-        <div class="max-w-6xl mx-auto px-6 flex items-center justify-between">
-            <div class="flex items-center gap-3">
-                <a id="workspace-home" href="/" class="flex items-baseline gap-2" style="text-decoration:none">
-                    <span class="font-serif italic text-[28px] text-[color:var(--ink)] leading-none">Analook</span>
-                    <span class="text-[10px] text-[color:var(--ink-muted)] uppercase tracking-[0.2em]">Competitor intelligence</span>
-                </a>
-            </div>
-            <!-- Nav + Auth -->
-            <div class="flex items-center gap-4">
-                <a href="/comparison.html" class="text-sm text-[color:var(--ink-muted)] hover:text-[color:var(--ink)] transition-colors">Compare</a>
-                <a href="/docs/mcp.html" class="text-sm text-[color:var(--ink-muted)] hover:text-[color:var(--ink)] transition-colors">MCP</a>
-                <a href="/blog/" class="text-sm text-[color:var(--ink-muted)] hover:text-[color:var(--ink)] transition-colors">Blog</a>
-                <a href="/growth-audit.html" class="text-sm text-orange-400 hover:text-orange-300 font-medium transition-colors">Growth Audit</a>
-                <a href="/open-source-growth-attribution.html" class="text-sm text-[color:var(--ink-muted)] hover:text-[color:var(--ink)] transition-colors">OSS Growth</a>
-                <a href="/reports/" class="text-sm text-[color:var(--ink-muted)] hover:text-[color:var(--ink)] transition-colors">Reports</a>
-                <a href="/pricing.html" class="text-sm text-[color:var(--ink-muted)] hover:text-[color:var(--ink)] transition-colors">Pricing</a>
-                <a href="/contact.html" class="text-sm text-[color:var(--ink-muted)] hover:text-[color:var(--ink)] transition-colors">Contact</a>
-                <a id="lang-switch-btn" href="/zh/workspace.html" hreflang="zh" title="Chinese version" aria-label="Switch to Chinese version" class="text-xs text-[color:var(--ink-faint)] hover:text-[color:var(--ink)] transition-colors">ZH</a>
+    <!-- ac:header --><header class="ac-header"><div class="ac-bar"><a class="ac-brand" id="workspace-home" href="/" aria-label="Analook Home">Analook</a><a class="ac-by" href="https://gingiris.com/" rel="noopener" target="_blank"><img alt="Gingiris" height="24" src="/assets/brand-vnext/gingiris-logo.svg" width="76"/></a><nav class="ac-nav" aria-label="Main"><details class="ac-menu"><summary>Products</summary><div class="ac-drop"><a href="/workspace.html"><b>Competitor report</b><small>Traffic, keywords, pricing and positioning</small></a><a href="/growth-audit.html"><b>Growth Audit</b><small>Your product against the market</small></a><a href="/open-source-growth-attribution.html"><b>Open-source diagnosis</b><small>Stars, community and launch plan</small></a><a href="/autopilot.html"><b>Growth Autopilot</b><small>Weekly competitor monitoring</small></a><a href="/docs/mcp.html"><b>MCP & API</b><small>Run Analook inside Claude or Cursor</small></a></div></details><a href="/reports/">Sample reports</a><a href="/comparison.html">Compare</a><a href="/docs/mcp.html">MCP & API</a><a href="/blog/">Blog</a><a href="/pricing.html">Pricing</a></nav><div class="ac-actions"><a id="lang-switch-btn" href="/zh/workspace.html" hreflang="zh" title="Chinese version" aria-label="Switch to Chinese version" class="ac-lang">ZH</a>
                 <script>
                 (function(){
                   // If a report is loaded, switch language while keeping the report
@@ -355,14 +337,10 @@
                     window.location.assign(target.pathname + target.search);
                   });
                 })();
-                </script>
-                <!-- Not logged in: show sign-in button -->
-                <button id="auth-btn"
+                </script><button id="auth-btn"
                         class="text-sm bg-[color:var(--ink)] hover:bg-white text-[color:var(--cream-bg)] px-4 py-1.5 rounded-full font-medium transition-colors">
                     Sign in
-                </button>
-                <!-- Logged in: credits + avatar dropdown -->
-                <div id="auth-user-area" class="hidden flex items-center gap-2 relative">
+                </button><div id="auth-user-area" class="hidden flex items-center gap-2 relative">
                     <span id="credits-display"
                           class="hidden text-xs bg-[color:var(--cream-card)] text-[color:var(--ink)] border border-[color:var(--warm-border)] px-2.5 py-1 rounded-full font-medium cursor-default">
                         ⚡ — Credits
@@ -382,10 +360,7 @@
                             Sign out
                         </button>
                     </div>
-                </div>
-            </div>
-        </div>
-    </header>
+                </div></div></div></header><!-- /ac:header -->
 
     <main class="max-w-6xl mx-auto px-6 py-8">
 

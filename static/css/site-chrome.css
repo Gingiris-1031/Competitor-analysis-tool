@@ -51,3 +51,7 @@
 }
 .ac-page-note{max-width:1180px;margin:48px auto 0;padding:20px 24px 0;border-top:1px solid rgba(0,0,0,.12);font-size:14px;color:#3f4a43}
 .ac-page-note a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.ac-actions #auth-btn{background:#000!important;color:#fff!important;border:0!important;border-radius:999px!important;padding:9px 18px!important;font:400 14px/1.2 "Josefin Slab","LXGW WenKai",serif!important;white-space:nowrap}
+.ac-actions #auth-btn.hidden,.ac-actions .hidden{display:none!important}
+.ac-actions #credits-display{border:1px solid #000!important;background:#fff!important;font-family:inherit}
+.ac-actions #auth-dropdown{border:1px solid #000!important;box-shadow:none!important;border-radius:16px!important;background:#fff!important}

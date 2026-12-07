@@ -16,6 +16,7 @@ PAIRS = {
 }
 ZH_OF = {k: v for k, v in PAIRS.items()}
 EN_OF = {v: k for k, v in PAIRS.items()}
+APP_HEADERS = {"workspace.html", "zh/workspace.html", "growth-audit.html", "zh/growth-audit.html"}
 CSS = '<link href="/css/site-chrome.css?v=20261207" rel="stylesheet"/>'
 
 
@@ -80,7 +81,29 @@ def ext(href: str) -> str:
     return ' rel="noopener" target="_blank"' if href.startswith("http") else ""
 
 
-def header(rel: str, zh: bool) -> str:
+def _div_at(s: str, i: int) -> str:
+    depth, j = 0, i
+    for m in re.finditer(r"<div\b|</div>", s[i:]):
+        depth += 1 if m.group(0) != "</div>" else -1
+        if depth == 0:
+            return s[i:i + m.end()]
+    raise ValueError("unbalanced div")
+
+
+def app_actions(old: str, rel: str) -> str:
+    """Carry the page's working sign-in widget and language switch into the shared header."""
+    lang = (re.search(r'<a\b[^>]*id="lang-switch-btn".*?</a>(\s*<script>.*?</script>)?', old, re.S)
+            or re.search(r'<a\b[^>]*hreflang=[^>]*>.*?</a>', old, re.S)
+            or re.search(r'<a\b[^>]*>\s*(?:EN|English|ZH|中文)\s*</a>', old))
+    btn = re.search(r'<button\b[^>]*id="auth-btn".*?</button>', old, re.S)
+    area = _div_at(old, re.search(r'<div\b[^>]*id="auth-user-area"', old).start())
+    zh = rel.startswith("zh/")
+    lang_html = (re.sub(r'class="[^"]*"', 'class="ac-lang"', lang.group(0), count=1) if lang else
+                 f'<a class="ac-lang" href="{url(EN_OF[rel] if zh else ZH_OF[rel])}" hreflang="{"en" if zh else "zh"}">{T["lang"][int(zh)]}</a>')
+    return f'<div class="ac-actions">{lang_html}{btn.group(0)}{area}</div>'
+
+
+def header(rel: str, zh: bool, actions: str = "") -> str:
     i = 1 if zh else 0
     other = EN_OF.get(rel) if zh else ZH_OF.get(rel)
     lang_href = url(other) if other else ("/" if zh else "/zh/")
@@ -94,8 +117,8 @@ def header(rel: str, zh: bool) -> str:
             f'<a class="ac-by" href="https://gingiris.com/" rel="noopener" target="_blank"><img alt="Gingiris" height="24" src="/assets/brand-vnext/gingiris-logo.svg" width="76"/></a>'
             f'<nav class="ac-nav" aria-label="{T["nav"][i]}"><details class="ac-menu"><summary>{T["products"][i]}</summary>'
             f'<div class="ac-drop">{drop}</div></details>{links}</nav>'
-            f'<div class="ac-actions"><a class="ac-lang" href="{lang_href}" hreflang="{"en" if zh else "zh"}">{T["lang"][i]}</a>'
-            f'<a class="ac-cta" href="{L(zh, "/workspace.html")}">{T["cta"][i]} ↗</a></div></div>'
+            + (actions or f'<div class="ac-actions"><a class="ac-lang" href="{lang_href}" hreflang="{"en" if zh else "zh"}">{T["lang"][i]}</a>'
+               f'<a class="ac-cta" href="{L(zh, "/workspace.html")}">{T["cta"][i]} ↗</a></div>') + '</div>'
             f'{crumbs(rel, zh)}</header><!-- /ac:header -->')
 
 
@@ -143,7 +166,12 @@ def apply(rel: str) -> bool:
     s = orig = p.read_text()
     zh = rel.startswith("zh/")
     hm = re.search(r"<!-- ac:header -->.*?<!-- /ac:header -->", s, re.S) or re.search(r"<header\b.*?</header>", s, re.S)
-    if hm and 'id="auth-btn"' not in hm.group(0) and "<script" not in hm.group(0):
+    if hm and not hm.group(0).startswith("<!-- ac:") and rel in APP_HEADERS:
+        new = header(rel, zh, app_actions(hm.group(0), rel))
+        if 'id="workspace-home"' in hm.group(0):
+            new = new.replace('<a class="ac-brand"', '<a class="ac-brand" id="workspace-home"', 1)
+        s = s[:hm.start()] + new + s[hm.end():]
+    elif hm and 'id="auth-btn"' not in hm.group(0) and "<script" not in hm.group(0):
         s = s[:hm.start()] + header(rel, zh) + s[hm.end():]
     s = re.sub(r"<!-- ac:footer -->.*?<!-- /ac:footer -->\n?", "", s, flags=re.S)
     s = re.sub(r"[ \t]*<footer\b[^>]*>(.*?)</footer>", _keep_note, s, flags=re.S)
