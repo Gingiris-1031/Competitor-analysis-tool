@@ -77,6 +77,73 @@ function fillExample(domain) {
     _syncUrlPrefix();
     input.focus();
     clearError();
+    suggestCompetitors(domain);
+}
+
+// Prefill competitors so a user only has to type their own URL.
+let _autoCompetitors = '';
+let _suggestSeq = 0;
+function _competitorHint(text) {
+    let hint = document.getElementById('competitor-hint');
+    const row = document.getElementById('competitor-row');
+    if (!hint && row) {
+        hint = document.createElement('p');
+        hint.id = 'competitor-hint';
+        hint.className = 'text-xs text-[color:var(--ink-muted)] -mt-1 mb-3 text-left pl-5';
+        row.insertAdjacentElement('afterend', hint);
+    }
+    if (hint) hint.textContent = text || '';
+}
+async function suggestCompetitors(rawUrl) {
+    if (isOssAttributionMode()) return;
+    const compInput = document.getElementById('competitor-input');
+    const url = normalizeUrl(rawUrl || '');
+    if (!compInput || !url) return;
+    const current = compInput.value.trim();
+    if (current && current !== _autoCompetitors) return;
+    const seq = ++_suggestSeq;
+    _competitorHint(_t('Finding competitors…', '正在找竞品…'));
+    try {
+        const resp = await fetch('/api/v2/competitor-suggestions?url=' + encodeURIComponent(url));
+        const data = await resp.json().catch(() => ({}));
+        if (seq !== _suggestSeq) return;
+        const list = (data.competitors || []).slice(0, 3);
+        const now = compInput.value.trim();
+        if (now && now !== _autoCompetitors) { _competitorHint(''); return; }
+        if (!list.length) {
+            _competitorHint(_t('No obvious competitors found. Add 1–3 websites yourself.', '没找到明显的竞品，请手动填写 1–3 个官网。'));
+            return;
+        }
+        _autoCompetitors = list.join(', ');
+        compInput.value = _autoCompetitors;
+        _competitorHint(_t('AI-suggested from the homepage and search overlap. Edit freely.', 'AI 根据官网和搜索重合度推荐，可直接修改。'));
+    } catch (_) {
+        if (seq === _suggestSeq) _competitorHint('');
+    }
+}
+
+const _PENDING_PLAN_KEY = 'analook_pending_plan';
+function _savePendingPlan() {
+    if (isOssAttributionMode()) return;
+    try {
+        localStorage.setItem(_PENDING_PLAN_KEY, JSON.stringify({
+            url: document.getElementById('url-input')?.value.trim() || '',
+            competitors: document.getElementById('competitor-input')?.value.trim() || '',
+            at: Date.now(),
+        }));
+    } catch (_) {}
+}
+function _restorePendingPlan() {
+    try {
+        const p = JSON.parse(localStorage.getItem(_PENDING_PLAN_KEY) || 'null');
+        localStorage.removeItem(_PENDING_PLAN_KEY);
+        if (!p || Date.now() - p.at > 30 * 60 * 1000) return false;
+        const urlInput = document.getElementById('url-input');
+        const compInput = document.getElementById('competitor-input');
+        if (urlInput && p.url && !urlInput.value.trim()) { urlInput.value = p.url; _syncUrlPrefix(); }
+        if (compInput && p.competitors) compInput.value = p.competitors;
+        return !!(p.url && p.competitors);
+    } catch (_) { return false; }
 }
 
 // The visible `https://` prefix is helpful when someone types a domain, but
@@ -238,6 +305,7 @@ async function startAnalysis() {
 
     // ── Auth 检查：未登录则弹出登录框 ─────────────────────────────────────
     if (window._analookAuth && !window._analookAuth.user) {
+        _savePendingPlan();
         window._analookAuth.showModal();
         return;
     }
@@ -761,6 +829,19 @@ document.addEventListener('DOMContentLoaded', () => {
     const entryParams = new URLSearchParams(window.location.search);
     const requestedUrl = entryParams.get('url');
     if (requestedUrl && mainUrlInput) { mainUrlInput.value = requestedUrl.slice(0, 2048); _syncUrlPrefix(); }
+    if (!entryParams.get('oss_repo')) {
+        if (_restorePendingPlan()) {
+            _competitorHint(_t('Your inputs are kept — click Generate plan to start.', '刚才填的内容都保留了，点“生成方案”即可开始。'));
+            document.getElementById('start-btn')?.focus();
+        } else if (mainUrlInput?.value.trim()) {
+            suggestCompetitors(mainUrlInput.value);
+        }
+        let _suggestTimer = null;
+        mainUrlInput?.addEventListener('input', () => {
+            clearTimeout(_suggestTimer);
+            _suggestTimer = setTimeout(() => suggestCompetitors(mainUrlInput.value), 700);
+        });
+    }
     const ossRepo = normalizeGithubRepo(entryParams.get('oss_repo') || '');
     if (ossRepo) {
         sessionStorage.setItem('analook_entry_source', 'oss_attribution');

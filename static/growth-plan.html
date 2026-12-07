@@ -6,6 +6,8 @@
 <title>Complete Growth Plan · Analook</title>
 <meta name="robots" content="noindex"/>
 <link rel="icon" href="/assets/favicon-32x32.png"/>
+<script>(()=>{const q=new URLSearchParams(location.search);if(!q.get('job')){location.replace('/workspace.html'+(q.get('url')?'?url='+encodeURIComponent(q.get('url')):''));return}document.documentElement.classList.add('gp-has-job')})();</script>
+<style>.gp-has-job #gp-form{display:none}</style>
 <meta name="supabase-url"  content="https://nkunysycqapregxubcil.supabase.co">
 <meta name="supabase-anon" content="sb_publishable_LuA9_i4yYn1ZKXzxJWY5AA_C0P6INGh">
 <script src="https://cdn.tailwindcss.com"></script>
@@ -117,6 +119,12 @@
 
   async function poll(jobId) {
     const r = await fetch('/api/v2/growth-plan/' + encodeURIComponent(jobId), { headers: { Authorization: 'Bearer ' + token() } });
+    if (r.status === 404) {
+      clearInterval(timer);
+      setStatus('This job is no longer available (a server restart interrupts running jobs, and their credits are refunded automatically). ');
+      const a = el('a', 'Back to the workspace'); a.href = '/workspace.html'; $('gp-status').appendChild(a);
+      return;
+    }
     if (!r.ok) { setStatus('Could not load progress (' + r.status + '). Retrying shortly.'); return; }
     const d = await r.json();
     if (d.card && d.card.verdict) renderCard(d.card);
@@ -158,7 +166,18 @@
   if (prefill) $('gp-own').value = prefill.slice(0, 2048);
   const existing = new URLSearchParams(location.search).get('job');
   if (existing) {
-    const wait = () => token() ? start(existing) : setTimeout(wait, 500);
+    setStatus('Loading progress…');
+    let waited = 0, prompted = false;
+    const wait = () => {
+      if (token()) return start(existing);
+      waited += 500;
+      if (!prompted && window._analookAuth && waited >= 3000) {
+        prompted = true;
+        setStatus('Sign in to see this report’s progress.');
+        window._analookAuth.showModal && window._analookAuth.showModal();
+      }
+      setTimeout(wait, 500);
+    };
     wait();
   }
 })();
