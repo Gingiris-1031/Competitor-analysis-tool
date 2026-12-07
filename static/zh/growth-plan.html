@@ -150,6 +150,8 @@
     } finally { $('gp-submit').disabled = false; }
   });
 
+  const prefill = new URLSearchParams(location.search).get('url');
+  if (prefill) $('gp-own').value = prefill.slice(0, 2048);
   const existing = new URLSearchParams(location.search).get('job');
   if (existing) {
     const wait = () => token() ? start(existing) : setTimeout(wait, 500);
