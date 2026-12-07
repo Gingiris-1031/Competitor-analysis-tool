@@ -45,7 +45,7 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
         background: linear-gradient(90deg, #FB923C, #FDBA74);
       }
       .ana-ref-card h2 {
-        font-family: "Instrument Serif", Georgia, serif;
+        font-family: "Josefin Slab", Georgia, serif;
         font-style: italic; font-size: 30px; line-height: 1.15;
         margin: 0 0 8px; font-weight: 400;
         letter-spacing: -0.02em;
