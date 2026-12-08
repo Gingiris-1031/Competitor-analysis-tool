@@ -3,7 +3,7 @@ import os
 import unittest
 from unittest import mock
 
-from modules.report_v2 import aisa, redlines as R
+from modules.report_v2 import aisa, redlines as R, service
 from modules.report_v2.engine import render_card
 from modules.report_v2.evidence import Registry, blocked_reason
 
@@ -199,6 +199,15 @@ def test_growth_plan_refunds_below_bar_and_failure(monkeypatch):
     assert refunds == ["run_growth_plan_below_bar_refund", "run_growth_plan_failed_refund"]
     view = service.public_view(below, service.jobs[below])
     assert view["refunded"] and view["sellable"] is False and "credit_charge" not in view
+
+
+def test_quality_summary_keeps_round_redlines():
+    res = {"rounds": [{"round": 0, "score": 81, "judge_flagged": 2, "items": [], "issues": [],
+                       "redlines": [{"type": "fabricated_number", "chapter": "A3", "detail": "x" * 500}]}]}
+    assert service.quality_summary(res) == [{"round": 0, "score": 81, "judge_flagged": 2,
+                                            "redlines": [{"type": "fabricated_number", "chapter": "A3"}]}]
+    assert service.quality_summary(res, details=True)[0]["redlines"][0]["detail"] == "x" * 200
+    assert service.quality_summary(None) == []
 
 
 def test_report_length_cap_is_a_redline_on_the_longest_chapter():

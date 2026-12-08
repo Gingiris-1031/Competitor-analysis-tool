@@ -239,6 +239,19 @@ def public_view(job_id: str, job: dict) -> dict:
     return view
 
 
+def quality_summary(res: dict | None, *, details: bool = False) -> list:
+    """Per-round score and redline types, kept with the stored report so below-bar runs can be diagnosed.
+    Draft excerpts (``details``) go only to server logs, never to stored reports."""
+    def red(i):
+        out = {"type": i.get("type"), "chapter": i.get("chapter")}
+        if details:
+            out["detail"] = str(i.get("detail") or i.get("quote") or "")[:200]
+        return out
+    return [{"round": r.get("round"), "score": r.get("score"), "judge_flagged": r.get("judge_flagged"),
+             "redlines": [red(i) for i in r.get("redlines") or []]}
+            for r in (res or {}).get("rounds") or []]
+
+
 async def _refund(job: dict, reason: str) -> None:
     if job.get("refunded") or not job.get("credit_charge"):
         return
@@ -363,16 +376,20 @@ async def _run_job(job_id: str, persist, hb) -> None:
         res = await asyncio.wait_for(eng.run(), timeout=JOB_TIMEOUT_S)
         if spec["lang"] == "en":
             job["stage"] = "translate"
+            t_translate = time.time()
             res.update(await asyncio.wait_for(to_english(eng.llm, res["markdown"], res["card"]), timeout=900))
+            res.setdefault("timing", {})["translate_s"] = round(time.time() - t_translate)
     except Exception as exc:
         log.exception("report_v2 job %s failed", job_id)
-        job.update(status="failed", stage="done", error=type(exc).__name__)
+        job.update(status="failed", stage="done", error=type(exc).__name__, error_detail=str(exc)[:300])
         await _refund(job, "run_growth_plan_failed_refund")
         await _stop(hb)
         await _snapshot(job_id, job)
         persist(job_id, job)
         return
     job["result"] = res
+    log.info("report_v2 job %s finished status=%s score=%s quality=%s timing=%s", job_id, res["status"],
+             res.get("score"), quality_summary(res, details=True), res.get("timing"))
     job["card"] = res.get("card") or job.get("card")
     job["stage"] = "done"
     if res["status"] == "sellable":
