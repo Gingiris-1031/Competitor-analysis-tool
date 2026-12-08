@@ -1397,6 +1397,10 @@ def _persist_report_v2(job_id: str, job: dict):
     from modules.report_v2 import service as report_v2
 
     view = report_v2.public_view(job_id, job)
+    if job["status"] in ("completed", "below_bar"):
+        view["quality"] = report_v2.quality_summary(job.get("result"))
+    elif job["status"] == "failed":
+        view["error_detail"] = job.get("error_detail")
     record = {"job_id": job_id, "user_id": job["user_id"], "report_v2": view}
     try:
         os.makedirs(os.path.join(REPORTS_DIR, "v2"), exist_ok=True)

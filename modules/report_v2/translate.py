@@ -72,5 +72,6 @@ async def translate_card(llm, card: dict) -> dict:
 
 async def to_english(llm, markdown: str, card: dict, concurrency: int = 6) -> dict:
     sem = asyncio.Semaphore(concurrency)
+    card_task = asyncio.create_task(translate_card(llm, card))
     parts = await asyncio.gather(*(_section(llm, p, sem) for p in _sections(markdown)))
-    return {"markdown": "\n".join(parts), "card": await translate_card(llm, card)}
+    return {"markdown": "\n".join(parts), "card": await card_task}
