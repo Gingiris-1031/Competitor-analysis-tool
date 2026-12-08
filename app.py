@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse, PlainTextResponse, JSONResponse, Red
 from pydantic import BaseModel
 from traceroot import observe
 from typing import Optional
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 
 from modules.growth_strategy import build_qa_playbook_context
 from modules.supabase_client import (
@@ -3130,7 +3130,8 @@ async def _serve_report_shell(shell_path: str, job_id: str, zh: bool):
             message = "该报告不存在或已被删除。" if zh else "This report does not exist or has been removed."
             home, reports = ("/zh/", "/zh/reports/") if zh else ("/", "/reports/")
             cta = "看样例报告 →" if zh else "Browse sample reports →"
-            other = f'/report/{job_id}' if zh else f'/zh/report/{job_id}'
+            safe_id = _html.escape(quote(job_id, safe=''))
+            other = f'/report/{safe_id}?lang=en' if zh else f'/zh/report/{safe_id}'
             return HTMLResponse(
                 content=(
                     f'<!doctype html><html lang="{lang}"><head><meta charset="utf-8">'
