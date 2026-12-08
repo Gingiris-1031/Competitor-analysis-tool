@@ -101,6 +101,15 @@
   const STAGE = { collect: 'Collecting public data', research: 'Writing the research', plan: 'Writing the execution plan', review: 'Checking quality and scoring', translate: 'Translating into English', done: 'Done' };
   const CONF = { high: 'high', medium: 'medium', low: 'low' };
   let timer = null;
+  const KIND = {
+    plan: { title: 'Complete Growth Plan', gen: 'Generating your growth plan', research: 'Research competitors', plan: 'Write the growth plan' },
+    audit: { title: 'Growth Audit', gen: 'Running your growth audit', research: 'Diagnose your product', plan: 'Write the 30-day plan' },
+    scan: { title: 'Quick scan', gen: 'Running your quick scan', research: 'Write sourced findings' },
+  };
+  function kindOf(d) { return KIND[d.kind] || KIND.plan; }
+  function setKind(d) {
+    const k = kindOf(d); document.querySelector('h1').textContent = k.title; document.title = k.title + ' · Analook';
+  }
 
   fetch('/api/credits/catalog').then(r => r.json()).then(c => {
     const t = c && c.tasks && c.tasks.run_growth_plan;
@@ -164,11 +173,13 @@
   function renderProgress(d) {
     const box = $('gp-progress');
     $('gp-status').classList.add('gp-hidden');
-    const steps = [['collect','Collect public data (traffic, SEO, pricing, social)'],['research','Research competitors'],['plan','Write the growth plan'],['review','Quality check and scoring']];
-    if (d.lang === 'en') steps.push(['translate','Translate into English']);
+    const k = kindOf(d);
+    const steps = d.kind === 'scan' ? [['collect','Collect public data (SEO, search, social, site)'],['research',k.research]]
+      : [['collect','Collect public data (traffic, SEO, pricing, social)'],['research',k.research],['plan',k.plan],['review','Quality check and scoring']];
+    if (d.lang === 'en' && d.kind !== 'scan') steps.push(['translate','Translate into English']);
     const idx = Math.max(0, steps.findIndex(s => s[0] === d.stage));
     box.replaceChildren(); box.classList.remove('gp-hidden');
-    const top = el('div', null, 'gp-progress-top'); top.appendChild(el('strong', 'Generating your growth plan')); const pct = el('span', (d.progress || 0) + '%'); top.appendChild(pct); box.appendChild(top);
+    const top = el('div', null, 'gp-progress-top'); top.appendChild(el('strong', k.gen)); const pct = el('span', (d.progress || 0) + '%'); top.appendChild(pct); box.appendChild(top);
     const bar = el('div', null, 'gp-bar'); const fill = document.createElement('i'); bar.appendChild(fill); box.appendChild(bar);
     requestAnimationFrame(() => { fill.style.width = Math.max(3, d.progress || 0) + '%'; });
     const ul = el('ul', null, 'gp-steps');
@@ -183,7 +194,7 @@
   }
   function hideProgress() { clearInterval(tick); $('gp-progress').classList.add('gp-hidden'); }
   async function poll(jobId) {
-    const r = await fetch('/api/v2/growth-plan/' + encodeURIComponent(jobId), { headers: { Authorization: 'Bearer ' + token() } });
+    const r = await fetch('/api/v2/report/' + encodeURIComponent(jobId), { headers: { Authorization: 'Bearer ' + token() } });
     if (r.status === 404) {
       clearInterval(timer); hideProgress();
       setStatus('This job is no longer available (a server restart interrupts running jobs, and their credits are refunded automatically). ');
@@ -192,12 +203,13 @@
     }
     if (!r.ok) { setStatus('Could not load progress (' + r.status + '). Retrying shortly.'); return; }
     const d = await r.json();
+    setKind(d);
     if (d.card && d.card.verdict) renderCard(d.card);
     if (d.status === 'running') { renderQuick(d.quick); renderProgress(d); return; }
     hideProgress(); renderQuick(null);
     clearInterval(timer);
     if (d.status === 'failed') { setStatus(d.error === 'ServerRestart' ? 'A server update interrupted this job and your credits were refunded. Please start it again from the workspace.' : 'Generation failed and your credits were refunded. Please try again later.'); return; }
-    setStatus(d.status === 'completed' ? 'Done · quality score ' + d.score + '/100' : 'The report missed our quality bar (' + d.score + '/100). Your credits were refunded in full; the draft below is for reference only.');
+    setStatus(d.status === 'completed' ? (d.score == null ? 'Done · preliminary findings, not a reviewed report' : 'Done · quality score ' + d.score + '/100') : 'The report missed our quality bar (' + d.score + '/100). Your credits were refunded in full; the draft below is for reference only.');
     const rep = $('gp-report'); rep.classList.remove('gp-hidden');
     rep.innerHTML = DOMPurify.sanitize(marked.parse(d.markdown || ''));
   }

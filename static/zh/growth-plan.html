@@ -101,6 +101,15 @@
   const STAGE = { collect: '正在采集公开数据', research: '正在写研究部分', plan: '正在写执行方案', review: '正在质检与评分', done: '已完成' };
   const CONF = { high: '高', medium: '中', low: '低' };
   let timer = null;
+  const KIND = {
+    plan: { title: '完整增长方案', gen: '正在生成增长方案', research: '竞品研究', plan: '写增长方案' },
+    audit: { title: '增长诊断', gen: '正在做增长诊断', research: '诊断你的产品', plan: '写 30 天方案' },
+    scan: { title: '快速扫描', gen: '正在快速扫描', research: '写带来源的初步判断' },
+  };
+  function kindOf(d) { return KIND[d.kind] || KIND.plan; }
+  function setKind(d) {
+    const k = kindOf(d); document.querySelector('h1').textContent = k.title; document.title = k.title + ' · Analook';
+  }
 
   fetch('/api/credits/catalog').then(r => r.json()).then(c => {
     const t = c && c.tasks && c.tasks.run_growth_plan;
@@ -164,11 +173,13 @@
   function renderProgress(d) {
     const box = $('gp-progress');
     $('gp-status').classList.add('gp-hidden');
-    const steps = [['collect','采集公开数据（流量、SEO、定价、社媒）'],['research','竞品研究'],['plan','写增长方案'],['review','质检与评分']];
+    const k = kindOf(d);
+    const steps = d.kind === 'scan' ? [['collect','采集公开数据（SEO、搜索、社媒、官网）'],['research',k.research]]
+      : [['collect','采集公开数据（流量、SEO、定价、社媒）'],['research',k.research],['plan',k.plan],['review','质检与评分']];
     if (d.lang === 'en') steps.push(['translate','翻译成英文']);
     const idx = Math.max(0, steps.findIndex(s => s[0] === d.stage));
     box.replaceChildren(); box.classList.remove('gp-hidden');
-    const top = el('div', null, 'gp-progress-top'); top.appendChild(el('strong', '正在生成增长方案')); const pct = el('span', (d.progress || 0) + '%'); top.appendChild(pct); box.appendChild(top);
+    const top = el('div', null, 'gp-progress-top'); top.appendChild(el('strong', k.gen)); const pct = el('span', (d.progress || 0) + '%'); top.appendChild(pct); box.appendChild(top);
     const bar = el('div', null, 'gp-bar'); const fill = document.createElement('i'); bar.appendChild(fill); box.appendChild(bar);
     requestAnimationFrame(() => { fill.style.width = Math.max(3, d.progress || 0) + '%'; });
     const ul = el('ul', null, 'gp-steps');
@@ -183,7 +194,7 @@
   }
   function hideProgress() { clearInterval(tick); $('gp-progress').classList.add('gp-hidden'); }
   async function poll(jobId) {
-    const r = await fetch('/api/v2/growth-plan/' + encodeURIComponent(jobId), { headers: { Authorization: 'Bearer ' + token() } });
+    const r = await fetch('/api/v2/report/' + encodeURIComponent(jobId), { headers: { Authorization: 'Bearer ' + token() } });
     if (r.status === 404) {
       clearInterval(timer); hideProgress();
       setStatus('找不到这个任务（服务重启会中断正在跑的任务，积分会自动退回）。');
@@ -192,12 +203,13 @@
     }
     if (!r.ok) { setStatus('读取进度失败（' + r.status + '），稍后自动重试'); return; }
     const d = await r.json();
+    setKind(d);
     if (d.card && d.card.verdict) renderCard(d.card);
     if (d.status === 'running') { renderQuick(d.quick); renderProgress(d); return; }
     hideProgress(); renderQuick(null);
     clearInterval(timer);
     if (d.status === 'failed') { setStatus(d.error === 'ServerRestart' ? '服务器更新中断了这次生成，积分已退回。请回到工作台重新开始。' : '生成失败，积分已退回。可以稍后重试。'); return; }
-    setStatus(d.status === 'completed' ? '已完成 · 质量评分 ' + d.score + '/100' : '报告没达到质量线（' + d.score + '/100），积分已全额退回，以下内容仅供参考。');
+    setStatus(d.status === 'completed' ? (d.score == null ? '已完成 · 初步判断，未经完整质检' : '已完成 · 质量评分 ' + d.score + '/100') : '报告没达到质量线（' + d.score + '/100），积分已全额退回，以下内容仅供参考。');
     const rep = $('gp-report'); rep.classList.remove('gp-hidden');
     rep.innerHTML = DOMPurify.sanitize(marked.parse(d.markdown || ''));
   }

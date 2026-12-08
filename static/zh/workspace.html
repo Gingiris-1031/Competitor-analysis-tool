@@ -174,7 +174,7 @@
             {
                 "@type": "Question",
                 "name": "Analook 能配合 Claude Code 或 AI agent 使用吗？",
-                "acceptedAnswer": {"@type": "Answer", "text": "可以。Analook 提供 REST API `/api/v1/analyze`，可从 Claude Code、MCP server 或任何 AI agent 调用。POST 一个 URL，返回完整竞品报告 JSON。"}
+                "acceptedAnswer": {"@type": "Answer", "text": "可以。Analook 提供远程 MCP 服务（https://www.analook.com/mcp/），Claude Code、Claude Desktop、Cursor 等 MCP 客户端都能直接调用，跑快速扫描、增长诊断和增长方案，并以 JSON 或 Markdown 读取带来源的报告。"}
             },
             {
                 "@type": "Question",
@@ -296,15 +296,10 @@
 
                 <!-- Compact name input (auto-detect by default) -->
                 <details id="advanced-input" class="hidden mt-8 text-left max-w-md mx-auto">
-                    <summary class="text-xs text-[color:var(--ink-muted)] cursor-pointer hover:text-[color:var(--ink)]">高级 — 产品名称、文本、PDF 输入</summary>
+                    <summary class="text-xs text-[color:var(--ink-muted)] cursor-pointer hover:text-[color:var(--ink)]">高级 — 产品名称</summary>
                     <div class="mt-3 space-y-2">
                         <input type="text" id="name-input" placeholder="产品名称（留空自动识别）"
                             class="w-full bg-[color:var(--cream-elev)] border border-[color:var(--warm-border)] rounded-lg px-4 py-2.5 text-sm placeholder-[color:var(--ink-faint)] focus:outline-none focus:border-[color:var(--warm-border-strong)]">
-                        <div class="flex gap-1 mt-3 bg-[color:var(--cream-card)] border border-[color:var(--warm-border)] rounded-lg p-1 w-fit text-xs">
-                            <button id="tab-url" onclick="switchMode('url')" class="px-3 py-1 rounded-md font-medium bg-[color:var(--ink)] text-[color:var(--cream-bg)]">URL</button>
-                            <button id="tab-text" onclick="switchMode('text')" class="px-3 py-1 rounded-md font-medium text-[color:var(--ink-muted)]">文本</button>
-                            <button id="tab-pdf" onclick="switchMode('pdf')" class="px-3 py-1 rounded-md font-medium text-[color:var(--ink-muted)]">PDF</button>
-                        </div>
                     </div>
                 </details>
             </div>
@@ -313,53 +308,8 @@
         <!-- Hidden URL panel (legacy ID kept for JS compatibility) -->
         <div id="panel-url" class="hidden"></div>
 
-        <!-- Text/PDF panels (kept fully functional, hidden until mode switch) -->
+        <!-- Progress host for the open-source attribution flow -->
         <div id="input-section" class="hidden">
-
-            <div id="panel-text" class="hidden">
-                <div class="card-cream p-6 max-w-3xl mx-auto">
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-3">
-                        <div class="md:col-span-2">
-                            <label class="block text-sm text-[color:var(--ink-muted)] mb-1">产品描述 <span class="text-red-500">*</span></label>
-                            <textarea id="text-input" rows="5" placeholder="粘贴产品介绍、Pitch Deck 文字、竞品调研笔记等（支持中英文，至少 30 字）"
-                                class="w-full bg-[color:var(--cream-card)] border border-[color:var(--warm-border)] rounded-lg px-4 py-2.5 text-[color:var(--ink)] placeholder-[color:var(--ink-faint)] focus:outline-none focus:border-[color:var(--warm-border-strong)] resize-none text-sm"></textarea>
-                            <p class="text-xs text-[color:var(--ink-faint)] mt-1">Ctrl+Enter 快速提交</p>
-                        </div>
-                        <div>
-                            <label class="block text-sm text-[color:var(--ink-muted)] mb-1">产品名称 <span class="text-red-500">*</span></label>
-                            <input type="text" id="text-name-input" placeholder="例如：Cursor"
-                                class="w-full bg-[color:var(--cream-card)] border border-[color:var(--warm-border)] rounded-lg px-4 py-2.5 text-[color:var(--ink)] placeholder-[color:var(--ink-faint)] focus:outline-none focus:border-[color:var(--warm-border-strong)]">
-                            <p class="text-xs text-[color:var(--ink-muted)] mt-2 leading-relaxed">适合还没有网站的产品、Pitch Deck 分析、内部产品文档。</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div id="panel-pdf" class="hidden">
-                <div class="card-cream p-6 max-w-3xl mx-auto">
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <div class="md:col-span-2">
-                            <label class="block text-sm text-[color:var(--ink-muted)] mb-1">上传 PDF <span class="text-red-500">*</span></label>
-                            <div class="border-2 border-dashed border-[color:var(--warm-border)] rounded-lg p-6 text-center cursor-pointer hover:border-[color:var(--warm-border-strong)] transition-colors"
-                                onclick="document.getElementById('pdf-input').click()">
-                                <input type="file" id="pdf-input" accept=".pdf" class="hidden"
-                                    onchange="document.getElementById('pdf-filename').textContent = this.files[0]?.name || ''">
-                                <div class="font-mono text-xs uppercase tracking-[0.2em] text-[color:var(--ink-muted)] mb-2">PDF</div>
-                                <p class="text-sm text-[color:var(--ink-muted)]">点击上传 PDF，或将文件拖入此处</p>
-                                <p class="text-xs text-[color:var(--ink-faint)] mt-1">Pitch Deck、产品文档、竞品报告，最大 20 MB。</p>
-                                <p id="pdf-filename" class="text-xs text-[color:var(--ink)] mt-2 font-medium"></p>
-                            </div>
-                        </div>
-                        <div>
-                            <label class="block text-sm text-[color:var(--ink-muted)] mb-1">产品名称（可选）</label>
-                            <input type="text" id="pdf-name-input" placeholder="留空使用文件名"
-                                class="w-full bg-[color:var(--cream-card)] border border-[color:var(--warm-border)] rounded-lg px-4 py-2.5 text-[color:var(--ink)] placeholder-[color:var(--ink-faint)] focus:outline-none focus:border-[color:var(--warm-border-strong)]">
-                            <p class="text-xs text-[color:var(--ink-muted)] mt-2 leading-relaxed">适合 Pitch Deck 分析、竞品调研报告、产品 PRD 文档。</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
         </div>
 
         <!-- Error message (lives just below hero block) -->
@@ -705,8 +655,8 @@
                 <div class="flex-1">
                     <div class="inline-block bg-green-900/30 border border-green-700/40 text-green-300 text-xs px-3 py-1 rounded-full mb-3">API 开放</div>
                     <h4 class="text-xl font-bold text-white mb-2">支持 Claude Code 与 AI Agent 调用</h4>
-                    <p class="text-sm text-[color:var(--ink-muted)] mb-4">一次 API 调用即可获得完整竞品报告，适合自动化研究工作流。</p>
-                    <code class="block bg-gray-800 text-green-300 text-xs p-3 rounded-lg font-mono overflow-x-auto">curl -X POST https://www.analook.com/api/v1/analyze \<br>&nbsp; -H "Content-Type: application/json" \<br>&nbsp; -d '{"url": "notion.so"}'</code>
+                    <p class="text-sm text-[color:var(--ink-muted)] mb-4">把 Analook MCP 加进 Claude Desktop 或 Cursor，就能用工具调用跑快速扫描、增长诊断和增长方案，报告以 JSON 和 Markdown 返回，每条判断都带来源。</p>
+                    <code class="block bg-gray-800 text-green-300 text-xs p-3 rounded-lg font-mono overflow-x-auto">{"mcpServers": {"analook": {<br>&nbsp; "url": "https://www.analook.com/mcp/",<br>&nbsp; "headers": {"Authorization": "Bearer &lt;你的 Analook MCP key&gt;"}}}}</code>
                 </div>
                 <div class="flex-shrink-0">
                     <a href="/zh/pricing.html" class="btn-primary font-medium px-6 py-3 rounded-lg transition-colors inline-block">查看定价 →</a>

@@ -1,16 +1,12 @@
 /**
  * Multi-competitor comparison page.
  *
- * Accepts 2–4 URLs or Analook job_ids, fetches the corresponding reports via
- * /api/v1/report/{id}, and renders a side-by-side table of key metrics.
+ * Accepts 2–4 URLs or Analook report IDs and stacks them side by side.
  *
- * For raw URLs the page first POSTs to /api/analyze to kick off a job, then
- * polls /api/v1/status/{job_id} until completed. Every fresh analysis deducts
- * 1 credit (Auth required).
- *
- * Design choice: this page is a thin consumer of existing endpoints — no new
- * backend routes. That keeps the MVP scope small and reuses all the existing
- * auth/credit/persistence logic.
+ * Raw URLs start a v2 quick scan each (POST /api/v2/quick-scan, quick_scan
+ * credits, auth required) and poll /api/v2/report/{job_id}: every column shows
+ * 3 sourced findings with confidence. Older report IDs still load their saved
+ * report from /api/v1/report/{id} and fill the radar and metrics tables.
  */
 
 const MAX_COLS = 4;
@@ -30,6 +26,16 @@ function normalizeUrl(raw) {
 function looksLikeJobId(s) {
     return /^[a-f0-9]{6,64}$/i.test((s || '').trim());
 }
+
+function looksLikeV2Id(s) {
+    return /^(qs|ga|gp)-[a-f0-9]{10}$/i.test((s || '').trim());
+}
+
+const _ZH = location.pathname.startsWith('/zh');
+const _authHeaders = () => {
+    const token = window._analookAuth?.getToken?.();
+    return token ? { Authorization: `Bearer ${token}` } : {};
+};
 
 function fmt(val, opts = {}) {
     if (val === null || val === undefined || val === '') return '—';
@@ -105,6 +111,7 @@ async function onCompareClick() {
 
     // Classify each input: job_id | url
     const items = raw.map(v => {
+        if (looksLikeV2Id(v)) return { kind: 'v2', value: v.trim(), label: v.trim() };
         if (looksLikeJobId(v)) return { kind: 'id', value: v, label: v };
         const u = normalizeUrl(v);
         if (!u) return { kind: 'error', value: v, label: v };
@@ -116,7 +123,7 @@ async function onCompareClick() {
     }
 
     // If any URLs present, require auth (analyses deduct credits)
-    if (items.some(i => i.kind === 'url')) {
+    if (items.some(i => i.kind === 'url' || i.kind === 'v2')) {
         if (window._analookAuth && !window._analookAuth.user) {
             window._analookAuth.showModal();
             return;
@@ -135,7 +142,7 @@ async function onCompareClick() {
     // Kick off all jobs in parallel
     const reports = await Promise.all(items.map((it, i) => resolveReport(it, i)));
 
-    if (reports.every(r => !r.report)) {
+    if (reports.every(r => !r.report && !r.scan)) {
         showErr('All analyses failed. Check your URLs / credits and retry.');
         document.getElementById('input-panel').classList.remove('hidden');
         statusPanel.classList.add('hidden');
@@ -173,45 +180,33 @@ async function resolveReport(item, idx) {
             jobId = item.value;
             setRowStatus(idx, 'fetching cached report…');
         } else {
-            // url: start analysis
-            setRowStatus(idx, 'starting analysis…');
-            const token = window._analookAuth?.getToken?.();
-            const res = await fetch('/api/analyze', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-                },
-                body: JSON.stringify({ url: item.value }),
-            });
-            if (!res.ok) {
-                // Map known status codes to actionable messages instead of
-                // "failed to start: 401" which leaves the user guessing.
-                let msg;
-                if (res.status === 401) {
-                    msg = '⚠️ Session expired — refresh the page and sign in again';
-                    if (window._analookAuth?.showModal) window._analookAuth.showModal();
-                } else if (res.status === 402) {
-                    msg = '💳 Out of credits — <a href="/pricing.html" class="underline">upgrade your plan</a>';
-                } else if (res.status === 503) {
-                    msg = '🚧 Service temporarily unavailable (backend misconfigured) — try again later';
-                } else {
-                    let body = '';
-                    try { body = await res.text(); } catch {}
-                    // body is server-returned text — escape before injecting via innerHTML
-                    msg = `Failed (${res.status})${body ? ': ' + esc(body.slice(0, 100)) : ''}`;
+            let scanId = item.value;
+            if (item.kind === 'url') {
+                setRowStatus(idx, 'starting quick scan…');
+                const res = await fetch('/api/v2/quick-scan', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', ..._authHeaders() },
+                    body: JSON.stringify({ own_url: item.value, lang: _ZH ? 'zh' : 'en' }),
+                });
+                if (!res.ok) {
+                    let msg;
+                    if (res.status === 401) {
+                        msg = '⚠️ Session expired — refresh the page and sign in again';
+                        if (window._analookAuth?.showModal) window._analookAuth.showModal();
+                    } else if (res.status === 402) {
+                        msg = '💳 Out of credits — <a href="/pricing.html" class="underline">top up</a>';
+                    } else {
+                        let body = {};
+                        try { body = await res.json(); } catch {}
+                        msg = `Failed (${res.status})${body.error ? ': ' + esc(String(body.error).slice(0, 100)) : ''}`;
+                    }
+                    setRowStatus(idx, msg, 'text-red-400');
+                    return { idx, label: item.label, report: null, error: res.status };
                 }
-                setRowStatus(idx, msg, 'text-red-400');
-                return { idx, label: item.label, report: null, error: res.status };
+                scanId = (await res.json()).job_id;
             }
-            const data = await res.json();
-            jobId = data.job_id;
-            setRowStatus(idx, 'analyzing… (may take 2–5 min)');
-            // Poll status
-            jobId = await pollUntilComplete(jobId, idx);
-            if (!jobId) {
-                return { idx, label: item.label, report: null, error: 'timeout or failed' };
-            }
+            const scan = await pollReportV2(scanId, idx);
+            return { idx, label: scan?.product?.name || item.label, report: null, scan, jobId: scanId };
         }
         setRowStatus(idx, 'loading report…');
         const r = await fetch(`/api/v1/report/${jobId}`);
@@ -232,27 +227,20 @@ async function resolveReport(item, idx) {
     }
 }
 
-async function pollUntilComplete(jobId, idx, maxMs = 6 * 60 * 1000) {
+async function pollReportV2(jobId, idx, maxMs = (/^qs-/i.test(jobId) ? 5 : 40) * 60 * 1000) {
     const start = Date.now();
-    // 3s → 5s → 8s polling backoff
-    const intervals = [3000, 5000, 8000];
-    let attempt = 0;
     while (Date.now() - start < maxMs) {
-        const wait = intervals[Math.min(attempt, intervals.length - 1)];
-        await new Promise(r => setTimeout(r, wait));
-        attempt++;
         try {
-            const res = await fetch(`/api/v1/status/${jobId}`);
-            if (!res.ok) continue;
-            const data = await res.json();
-            if (data.status === 'completed') return jobId;
-            if (data.status === 'failed') {
-                setRowStatus(idx, 'analysis failed', 'text-red-400');
-                return null;
+            const res = await fetch(`/api/v2/report/${encodeURIComponent(jobId)}`, { headers: _authHeaders() });
+            if (res.status === 404) { setRowStatus(idx, 'report not found', 'text-red-400'); return null; }
+            if (res.ok) {
+                const d = await res.json();
+                if (d.status === 'completed' || d.status === 'below_bar') { setRowStatus(idx, '✓ ready', 'text-green-400'); return d; }
+                if (d.status === 'failed') { setRowStatus(idx, 'scan failed — credits refunded', 'text-red-400'); return null; }
+                setRowStatus(idx, `scanning… ${Math.round((Date.now() - start) / 1000)}s`);
             }
-            const elapsed = Math.round((Date.now() - start) / 1000);
-            setRowStatus(idx, `analyzing… ${elapsed}s`);
         } catch {}
+        await new Promise(r => setTimeout(r, 4000));
     }
     setRowStatus(idx, 'timeout', 'text-red-400');
     return null;
@@ -261,11 +249,12 @@ async function pollUntilComplete(jobId, idx, maxMs = 6 * 60 * 1000) {
 // ── render compare ─────────────────────────────────────────────────────────
 // 3 sections: AI verdict cards, strategy radar (6 dims), detailed metrics.
 function renderCompareTable(reports) {
-    const valid = reports.filter(r => r.report);
-    if (!valid.length) return;
-    renderVerdicts(valid);
-    renderRadar(valid);
-    renderMetrics(valid);
+    const shown = reports.filter(r => r.report || r.scan);
+    if (!shown.length) return;
+    renderVerdicts(shown);
+    const legacy = reports.filter(r => r.report);
+    for (const id of ['radar-section', 'metrics-section']) document.getElementById(id)?.classList.toggle('hidden', !legacy.length);
+    if (legacy.length) { renderRadar(legacy); renderMetrics(legacy); }
 }
 
 // ── 1. AI Verdict cards ─────────────────────────────────────────────────────
@@ -276,6 +265,7 @@ function renderVerdicts(valid) {
     grid.style.gridTemplateColumns = `repeat(${valid.length}, minmax(0, 1fr))`;
 
     grid.innerHTML = valid.map(r => {
+        if (r.scan) return scanCard(r);
         const sections = r.report?.sections || {};
         const ai = sections.ai_insights || {};
         const verdict = ai.verdict || {};
@@ -315,6 +305,31 @@ function renderVerdicts(valid) {
             </div>
         </div>`;
     }).join('');
+}
+
+function scanCard(r) {
+    const q = r.scan.quick || {};
+    const conf = { low: _ZH ? '低' : 'low', medium: _ZH ? '中' : 'medium', high: _ZH ? '高' : 'high' };
+    const viewer = (_ZH ? '/zh/growth-plan.html' : '/growth-plan.html') + '?job=' + encodeURIComponent(r.jobId);
+    const card = r.scan.card || {};
+    const list = v => (Array.isArray(v) ? v : []);
+    const fromCard = () => list(card.borrow).concat(list(card.actions)).slice(0, 3).map(i => ({
+        text: i.text || i.action || '', confidence: i.confidence,
+        evidence: [].concat(i.evidence || []).map(e => (typeof e === 'object' ? e : { id: String(e) })),
+    }));
+    const headline = q.headline || card.verdict;
+    const points = (list(q.points).length ? q.points : fromCard()).map(p => {
+        const src = (p.evidence || []).map(e => `${esc(e.id)} ${esc(e.source || '')} · ${esc(e.date || '')}`).join('; ');
+        return `<li class="mb-2"><div class="text-sm text-[color:var(--ink)] leading-snug">${esc(p.text)}</div>
+            <div class="text-[10px] text-gray-500">${_ZH ? '置信度' : 'Confidence'}: ${esc(conf[p.confidence] || p.confidence)} · ${src}</div></li>`;
+    }).join('');
+    return `<div class="card-subtle rounded-xl p-5">
+        <div class="text-base font-semibold truncate">${esc(r.scan.product?.name || r.label)}</div>
+        <div class="text-xs text-gray-500 truncate mb-3">${esc((r.scan.product?.url || '').replace(/^https?:\/\//, ''))}</div>
+        ${headline ? `<div class="text-sm font-medium mb-3">${esc(headline)}</div>` : ''}
+        <ol class="list-decimal pl-4">${points}</ol>
+        <a class="text-xs underline" href="${viewer}">${_ZH ? '查看证据表 →' : 'Open evidence table →'}</a>
+    </div>`;
 }
 
 // ── 2. Strategy Radar (6 dimensions side-by-side) ───────────────────────────

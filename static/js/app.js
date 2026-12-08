@@ -6,7 +6,6 @@ let currentJobId = null;
 window.currentJobId = null;
 let analysisStartTime = null;
 let timerInterval = null;
-let currentMode = 'url'; // 'url' | 'text' | 'pdf'
 
 function setCurrentJobId(jobId) {
     currentJobId = jobId || null;
@@ -49,24 +48,6 @@ function showError(msg) {
 function clearError() {
     const el = document.getElementById('error-msg');
     if (el) el.classList.add('hidden');
-}
-
-// ── Mode switching ───────────────────────────────────────────────────────────
-function switchMode(mode) {
-    currentMode = mode;
-    clearError();
-    const modes = ['url', 'text', 'pdf'];
-    modes.forEach(m => {
-        const tab = document.getElementById(`tab-${m}`);
-        const panel = document.getElementById(`panel-${m}`);
-        if (tab) {
-            tab.classList.toggle('bg-blue-600', m === mode);
-            tab.classList.toggle('text-white', m === mode);
-            tab.classList.toggle('text-gray-400', m !== mode);
-            tab.classList.toggle('bg-gray-800', m !== mode);
-        }
-        if (panel) panel.classList.toggle('hidden', m !== mode);
-    });
 }
 
 // ── Example chips ───────────────────────────────────────────────────────────
@@ -299,9 +280,6 @@ async function startGrowthPlan(ownUrl) {
 }
 
 async function startAnalysis() {
-    if (currentMode === 'text') return startTextAnalysis();
-    if (currentMode === 'pdf') return startPdfAnalysis();
-
     clearError();
 
     // ── Auth 检查：未登录则弹出登录框 ─────────────────────────────────────
@@ -363,57 +341,6 @@ async function startAnalysis() {
         const data = await resp.json();
         setCurrentJobId(data.job_id);
         saveToHistory(data.job_id, normalized, name || normalized);
-        pollStatus();
-    } catch (e) {
-        _abortProgress(_t('Failed to start: ', '启动失败：') + e.message);
-    }
-}
-
-async function startTextAnalysis() {
-    clearError();
-    const text = (document.getElementById('text-input')?.value || '').trim();
-    const name = (document.getElementById('text-name-input')?.value || '').trim() || _t('Product', '产品');
-    if (!text || text.length < 30) {
-        showError(_t('Please enter a product description of at least 30 characters', '请输入至少 30 个字的产品描述'));
-        return;
-    }
-    _beginProgress(_t('📝 Analyzing product description...', '📝 正在分析产品描述...'));
-    try {
-        const resp = await fetch('/api/analyze-text', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ text, product_name: name }),
-        });
-        if (!resp.ok) throw new Error(_t(`Server error ${resp.status}`, `服务器错误 ${resp.status}`));
-        const data = await resp.json();
-        setCurrentJobId(data.job_id);
-        saveToHistory(data.job_id, _t(`[text] ${name}`, `[描述] ${name}`), name);
-        pollStatus();
-    } catch (e) {
-        _abortProgress(_t('Failed to start: ', '启动失败：') + e.message);
-    }
-}
-
-async function startPdfAnalysis() {
-    clearError();
-    const fileInput = document.getElementById('pdf-input');
-    const file = fileInput?.files?.[0];
-    if (!file) { showError(_t('Please choose a PDF file', '请选择一个 PDF 文件')); return; }
-    if (file.size > 20 * 1024 * 1024) { showError(_t('PDF must be under 20MB', 'PDF 文件不能超过 20MB')); return; }
-    const name = (document.getElementById('pdf-name-input')?.value || '').trim() || file.name.replace('.pdf', '');
-    _beginProgress(_t('📄 Parsing PDF content...', '📄 正在解析 PDF 内容...'));
-    try {
-        const form = new FormData();
-        form.append('file', file);
-        form.append('product_name', name);
-        const resp = await fetch('/api/analyze-pdf', { method: 'POST', body: form });
-        if (!resp.ok) {
-            const err = await resp.json().catch(() => ({}));
-            throw new Error(err.error || _t(`Server error ${resp.status}`, `服务器错误 ${resp.status}`));
-        }
-        const data = await resp.json();
-        setCurrentJobId(data.job_id);
-        saveToHistory(data.job_id, `[PDF] ${name}`, name);
         pollStatus();
     } catch (e) {
         _abortProgress(_t('Failed to start: ', '启动失败：') + e.message);
@@ -825,9 +752,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     mainUrlInput?.addEventListener('input', _syncUrlPrefix);
     _syncUrlPrefix();
-    document.getElementById('text-input')?.addEventListener('keydown', e => {
-        if (e.key === 'Enter' && e.ctrlKey) startAnalysis();
-    });
 
     renderHistory();
     // 暴露给 auth.js 调用：首次同步交给 auth.js 的 onAuthStateChange 触发
