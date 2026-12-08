@@ -217,7 +217,7 @@
             {
                 "@type": "Question",
                 "name": "Can I use Analook with Claude Code or AI agents?",
-                "acceptedAnswer": {"@type": "Answer", "text": "Yes, Analook offers a REST API at /api/v1/analyze that can be called from Claude Code, MCP servers, or any AI agent. Simply POST a URL and get a full competitive intelligence report as JSON."}
+                "acceptedAnswer": {"@type": "Answer", "text": "Yes. Analook runs a remote MCP server at https://www.analook.com/mcp/ that Claude Code, Claude Desktop, Cursor or any MCP client can call to run quick scans, Growth Audits and growth plans and read the sourced reports as JSON or Markdown."}
             }
         ]
     }
@@ -312,7 +312,7 @@
             {
                 "@type": "Question",
                 "name": "Can I use Analook with Cursor or other AI coding tools?",
-                "acceptedAnswer": {"@type": "Answer", "text": "Yes. Analook exposes a REST API at /api/v1/analyze that can be called from Cursor, Claude Code, Windsurf, or any AI agent or MCP server. POST a competitor URL and receive the full structured intelligence report as JSON — useful for automating competitive research inside your coding workflow."}
+                "acceptedAnswer": {"@type": "Answer", "text": "Yes. Add Analook's remote MCP server (https://www.analook.com/mcp/) to Cursor, Claude Code, Windsurf or any MCP client, then call analyze_competitor, run_growth_audit or run_growth_plan and read the sourced report as JSON or Markdown inside your coding workflow."}
             }
         ]
     }
@@ -428,15 +428,10 @@
 
                 <!-- Compact name input (auto-detect by default) -->
                 <details id="advanced-input" class="hidden mt-8 text-left max-w-md mx-auto">
-                    <summary class="text-xs text-[color:var(--ink-muted)] cursor-pointer hover:text-[color:var(--ink)]">Advanced — name, text, PDF input</summary>
+                    <summary class="text-xs text-[color:var(--ink-muted)] cursor-pointer hover:text-[color:var(--ink)]">Advanced — product name</summary>
                     <div class="mt-3 space-y-2">
                         <input type="text" id="name-input" placeholder="Product name (auto-detect if blank)"
                             class="w-full bg-[color:var(--cream-elev)] border border-[color:var(--warm-border)] rounded-lg px-4 py-2.5 text-sm placeholder-[color:var(--ink-faint)] focus:outline-none focus:border-[color:var(--warm-border-strong)]">
-                        <div class="flex gap-1 mt-3 bg-[color:var(--cream-card)] border border-[color:var(--warm-border)] rounded-lg p-1 w-fit text-xs">
-                            <button id="tab-url" onclick="switchMode('url')" class="px-3 py-1 rounded-md font-medium bg-[color:var(--ink)] text-[color:var(--cream-bg)]">URL</button>
-                            <button id="tab-text" onclick="switchMode('text')" class="px-3 py-1 rounded-md font-medium text-[color:var(--ink-muted)]">Text</button>
-                            <button id="tab-pdf" onclick="switchMode('pdf')" class="px-3 py-1 rounded-md font-medium text-[color:var(--ink-muted)]">PDF</button>
-                        </div>
                     </div>
                 </details>
             </div>
@@ -445,53 +440,8 @@
         <!-- Hidden URL panel (legacy ID kept for JS compatibility) -->
         <div id="panel-url" class="hidden"></div>
 
-        <!-- Text/PDF panels (kept fully functional, hidden until mode switch) -->
+        <!-- Progress host for the open-source attribution flow -->
         <div id="input-section" class="hidden">
-
-            <div id="panel-text" class="hidden">
-                <div class="card-cream p-6 max-w-3xl mx-auto">
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-3">
-                        <div class="md:col-span-2">
-                            <label class="block text-sm text-[color:var(--ink-muted)] mb-1">Product description <span class="text-red-500">*</span></label>
-                            <textarea id="text-input" rows="5" placeholder="Paste product description, Pitch Deck text, or research notes (min 30 characters)"
-                                class="w-full bg-[color:var(--cream-card)] border border-[color:var(--warm-border)] rounded-lg px-4 py-2.5 text-[color:var(--ink)] placeholder-[color:var(--ink-faint)] focus:outline-none focus:border-[color:var(--warm-border-strong)] resize-none text-sm"></textarea>
-                            <p class="text-xs text-[color:var(--ink-faint)] mt-1">Ctrl+Enter to submit</p>
-                        </div>
-                        <div>
-                            <label class="block text-sm text-[color:var(--ink-muted)] mb-1">Product name <span class="text-red-500">*</span></label>
-                            <input type="text" id="text-name-input" placeholder="e.g. Cursor"
-                                class="w-full bg-[color:var(--cream-card)] border border-[color:var(--warm-border)] rounded-lg px-4 py-2.5 text-[color:var(--ink)] placeholder-[color:var(--ink-faint)] focus:outline-none focus:border-[color:var(--warm-border-strong)]">
-                            <p class="text-xs text-[color:var(--ink-muted)] mt-2 leading-relaxed">Best for products without a website, pitch deck analysis, internal docs.</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div id="panel-pdf" class="hidden">
-                <div class="card-cream p-6 max-w-3xl mx-auto">
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <div class="md:col-span-2">
-                            <label class="block text-sm text-[color:var(--ink-muted)] mb-1">Upload PDF <span class="text-red-500">*</span></label>
-                            <div class="border-2 border-dashed border-[color:var(--warm-border)] rounded-lg p-6 text-center cursor-pointer hover:border-[color:var(--warm-border-strong)] transition-colors"
-                                onclick="document.getElementById('pdf-input').click()">
-                                <input type="file" id="pdf-input" accept=".pdf" class="hidden"
-                                    onchange="document.getElementById('pdf-filename').textContent = this.files[0]?.name || ''">
-                                <div class="font-mono text-xs uppercase tracking-[0.2em] text-[color:var(--ink-muted)] mb-2">PDF</div>
-                                <p class="text-sm text-[color:var(--ink-muted)]">Click to upload PDF, or drag and drop</p>
-                                <p class="text-xs text-[color:var(--ink-faint)] mt-1">Pitch decks, product docs, competitive reports. Max 20 MB.</p>
-                                <p id="pdf-filename" class="text-xs text-[color:var(--ink)] mt-2 font-medium"></p>
-                            </div>
-                        </div>
-                        <div>
-                            <label class="block text-sm text-[color:var(--ink-muted)] mb-1">Product name (optional)</label>
-                            <input type="text" id="pdf-name-input" placeholder="Auto-detect from filename"
-                                class="w-full bg-[color:var(--cream-card)] border border-[color:var(--warm-border)] rounded-lg px-4 py-2.5 text-[color:var(--ink)] placeholder-[color:var(--ink-faint)] focus:outline-none focus:border-[color:var(--warm-border-strong)]">
-                            <p class="text-xs text-[color:var(--ink-muted)] mt-2 leading-relaxed">Best for pitch deck analysis, competitive research, PRD docs.</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
         </div>
 
         <!-- Error message (lives just below hero block) -->
@@ -762,7 +712,7 @@
     <script src="/js/auth.js?v=20261207e"></script>
     <script src="/js/referral-modal.js?v=20261207b" defer></script>
     <script src="/js/promo-modal.js" defer></script>
-    <script src="/js/app.js?v=20261207e"></script>
+    <script src="/js/app.js?v=20261208"></script>
     <script src="/js/render-research-map.js?v=20260722"></script>
     <script src="/js/health.js?v=20260707"></script>
     <script src="/js/render-github.js?v=20260818"></script>
@@ -906,8 +856,8 @@
                 <div class="flex-1">
                     <div class="text-[10px] uppercase tracking-[0.2em] text-emerald-400 mb-3">API · MCP server</div>
                     <h4 class="font-serif text-3xl text-white mb-3">Works with Claude, Cursor & any AI agent</h4>
-                    <p class="text-sm text-gray-400 mb-5 leading-relaxed max-w-xl">One REST call — or one MCP tool call from Claude Desktop / Cursor — and the full competitive intelligence report comes back as JSON.</p>
-                    <code class="block bg-[#1F1F23] text-emerald-300 text-xs p-4 rounded-lg font-mono overflow-x-auto">curl -X POST https://www.analook.com/api/v1/analyze \<br>&nbsp; -H "Content-Type: application/json" \<br>&nbsp; -d '{"url": "notion.so"}'</code>
+                    <p class="text-sm text-gray-400 mb-5 leading-relaxed max-w-xl">Add the Analook MCP server to Claude Desktop or Cursor, then run quick scans, Growth Audits and growth plans as tool calls. Reports come back as JSON and Markdown, every claim sourced.</p>
+                    <code class="block bg-[#1F1F23] text-emerald-300 text-xs p-4 rounded-lg font-mono overflow-x-auto">{"mcpServers": {"analook": {<br>&nbsp; "url": "https://www.analook.com/mcp/",<br>&nbsp; "headers": {"Authorization": "Bearer &lt;your Analook MCP key&gt;"}}}}</code>
                 </div>
                 <div class="flex-shrink-0 md:self-center">
                     <a href="/pricing.html" class="bg-[color:var(--ink)] hover:bg-white text-[color:var(--cream-bg)] font-medium text-sm px-6 py-3 rounded-full transition-colors inline-block">View pricing →</a>
