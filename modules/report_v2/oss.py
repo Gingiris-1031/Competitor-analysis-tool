@@ -396,8 +396,10 @@ async def collect_oss(target: dict, mine: dict, *, data_budget_usd: float = 1.0)
             if p.get("mix"):
                 reg.add(name, "stargazers", f"拐点 {p['day']} 前后 48 小时内 star 的用户（GH Archive 事件 + GitHub 公开资料）— {p['mix']}",
                         url, date=p["day"], source=SRC_GHA, confidence="medium")
-        if not peak_list and (gh["daily"] or len(gh["points"]) > 3):
-            reg.gap(name, "peaks", "Star 曲线平稳，没有超过中位速度 3 倍的拐点", "按渠道整体贡献写，不做拐点归因")
+        if not peak_list and len(gh["points"]) > 3:
+            reg.gap(name, "peaks", "已有数据段的 Star 曲线平稳，没有超过中位速度 3 倍的拐点", "按渠道整体贡献写，不做拐点归因")
+        elif not peak_list and gh["daily"]:
+            reg.gap(name, "peaks", f"{GHA_UNTIL[:7]} 前没有超过中位速度 3 倍的拐点，之后的存档点不足，无法判断近期是否有拐点", "近期增长不做拐点归因")
         if gh.get("mix"):
             reg.add(name, "stargazers", f"{GHA_UNTIL[:7]} 前全部 star 用户随机抽样 — {gh['mix']}", url, source=SRC_GHA, confidence="medium")
         if gh.get("fork_mix"):
