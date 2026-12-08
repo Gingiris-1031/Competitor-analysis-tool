@@ -452,12 +452,13 @@ async def _run_job(job_id: str, persist, hb) -> None:
     job["stage"] = "done"
     if res["status"] == "sellable":
         job["status"] = "completed"
-        await _email_ready(job_id, job)
     else:
         job["status"] = "below_bar"
         await _refund(job, f"{task_of(job)}_below_bar_refund")
     await _stop(hb)
     persist(job_id, job)
+    if job["status"] == "completed":
+        await _email_ready(job_id, job)
 
 
 async def _email_ready(job_id: str, job: dict) -> None:
