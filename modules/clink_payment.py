@@ -1,6 +1,6 @@
 """Clink 支付集成 — Checkout + Webhook + 信用额度管理
 
-迁移自 Polar.sh。核心信用逻辑（_grant_credits, _update_user_plan）与
+迁移自 Polar.sh。核心信用逻辑（_grant_credits, _set_plan）与
 polar_payment.py 保持一致，防止并行运行期间出现分叉。
 
 Clink API base: https://api.clinkbill.com/api
@@ -279,112 +279,113 @@ def verify_webhook_signature(
 # ── Webhook event handling ────────────────────────────────────────────────────
 
 async def handle_webhook_event(event: dict) -> dict:
-    """Dispatch a Clink webhook event to the appropriate handler."""
-    # Clink event structure (from docs): top-level keys include the event group
-    # name as the key and the event data as the value.
-    # Known event groups: order, subscription, session, refund, dispute
+    """Dispatch a Clink webhook event to the appropriate handler.
 
-    if "order" in event:
-        return await _handle_order_event(event["order"])
-    elif "subscription" in event:
-        return await _handle_subscription_event(event["subscription"])
-    elif "session" in event:
-        return await _handle_session_event(event["session"])
-    else:
-        log.info("Clink webhook: unhandled event keys=%s", list(event.keys()))
-        return {"action": "ignored", "keys": list(event.keys())}
-
-
-async def _handle_order_event(order: dict) -> dict:
-    """order webhook — triggered when order is created or updated.
-
-    We grant credits on status == SUCCEEDED for one-time plans.
-    Subscription order.SUCCEEDED is also handled here (covers autopilot plan).
+    Accepts both the documented envelope ``{"id", "type": "order.succeeded",
+    "data": {"object": {...}}}`` and the older ``{"order": {...}}`` shape.
     """
-    status = (order.get("status") or "").upper()
-    if status != "SUCCEEDED":
-        return {"action": "order_ignored", "status": status}
+    group, obj, etype = _unwrap_event(event)
+    if group == "order":
+        return await _handle_order_event(obj, etype)
+    if group == "subscription":
+        return await _handle_subscription_event(obj, etype)
+    if group == "session":
+        return await _handle_session_event(obj, etype)
+    log.info("Clink webhook: unhandled event type=%s keys=%s", etype, list(event.keys()))
+    return {"action": "ignored", "type": etype, "keys": list(event.keys())}
 
-    customer_email = _extract_email(order)
+
+def _unwrap_event(event: dict) -> tuple[str, dict, str]:
+    etype = str(event.get("type") or "")
+    data = event.get("data")
+    if etype and isinstance(data, dict) and isinstance(data.get("object"), dict):
+        return etype.split(".", 1)[0], data["object"], etype
+    for group in ("order", "subscription", "session"):
+        if isinstance(event.get(group), dict):
+            return group, event[group], etype
+    return "", {}, etype
+
+
+def _status_is(obj: dict, etype: str, event_names: tuple, statuses: tuple) -> bool:
+    if etype:
+        return etype in event_names
+    return (obj.get("status") or "").upper() in statuses
+
+
+async def _resolve_user(obj: dict) -> tuple[str, str]:
+    email = _extract_email(obj)
+    user_id = _extract_user_id(obj)
+    if not user_id and email:
+        user_id = await _find_user_by_email(email) or ""
+    return user_id, email
+
+
+def _grant_key(obj: dict, product_key: str) -> str | None:
+    """One credit grant per paid checkout (one-time) or per paid invoice (subscription).
+
+    Clink sends session.complete and order.succeeded for the same one-time
+    payment, so both map to the checkout session. Subscription periods are
+    granted only from orders, keyed by invoice so renewals are not mistaken
+    for the first period.
+    """
+    if product_key in SUBSCRIPTION_PLANS:
+        ref = obj.get("invoiceId") or obj.get("orderId") or obj.get("id")
+        return f"clink:invoice:{ref}" if ref else None
+    ref = obj.get("sessionId") or obj.get("merchantReferenceId") or obj.get("orderId") or obj.get("id")
+    return f"clink:checkout:{ref}" if ref else None
+
+
+async def _handle_order_event(order: dict, etype: str = "") -> dict:
+    """order.succeeded fulfils one-time purchases and every paid subscription period."""
+    if not _status_is(order, etype, ("order.succeeded",), ("SUCCEEDED",)):
+        return {"action": "order_ignored", "status": order.get("status") or etype}
+
     product_key = _extract_product_key(order)
-    user_id = _extract_user_id(order)
-
-    log.info("Clink order.SUCCEEDED: email=%s product_key=%s user_id=%s",
-             customer_email, product_key, user_id)
-
-    if not user_id and customer_email:
-        user_id = await _find_user_by_email(customer_email)
+    user_id, customer_email = await _resolve_user(order)
+    log.info("Clink order.succeeded: product_key=%s user_id=%s", product_key, user_id)
 
     if user_id and product_key:
-        if product_key in SUBSCRIPTION_PLANS:
-            await _update_user_plan(user_id, product_key, source_event_id=_credit_event_id("order", order))
-        else:
-            await _grant_credits(user_id, product_key, source_event_id=_credit_event_id("order", order))
-
+        await _grant_credits(user_id, product_key, source_event_id=_grant_key(order, product_key))
     return {"action": "order_succeeded", "plan": product_key, "email": customer_email}
 
 
-async def _handle_subscription_event(sub: dict) -> dict:
-    """subscription webhook — created, activated, updated, canceled."""
-    status = (sub.get("status") or "").upper()
-    customer_email = _extract_email(sub)
+async def _handle_subscription_event(sub: dict, etype: str = "") -> dict:
+    """Subscription lifecycle only changes the plan; credits come from paid orders."""
     product_key = _extract_product_key(sub)
+    user_id, customer_email = await _resolve_user(sub)
 
-    user_id = _extract_user_id(sub)
-    if not user_id and customer_email:
-        user_id = await _find_user_by_email(customer_email)
-
-    if status in ("ACTIVE", "ACTIVATED", "TRIALING"):
-        if user_id and product_key:
-            await _update_user_plan(user_id, product_key, source_event_id=_credit_event_id("subscription", sub))
+    if _status_is(sub, etype, ("subscription.activated", "subscription.trialing"),
+                  ("ACTIVE", "ACTIVATED", "TRIALING")):
+        if user_id and product_key in SUBSCRIPTION_PLANS:
+            await _set_plan(user_id, product_key)
         return {"action": "subscription_activated", "plan": product_key}
-    elif status in ("CANCELED", "CANCELLED", "EXPIRED"):
+    if _status_is(sub, etype, ("subscription.cancelled", "subscription.incomplete_expired"),
+                  ("CANCELED", "CANCELLED", "EXPIRED")):
         if user_id:
-            await _update_user_plan(user_id, "free", source_event_id=_credit_event_id("subscription", sub))
+            await _set_plan(user_id, "free")
         return {"action": "subscription_canceled", "email": customer_email}
-    elif status == "PAST_DUE":
-        log.warning("Clink subscription PAST_DUE: email=%s", customer_email)
+    if _status_is(sub, etype, ("subscription.past_due",), ("PAST_DUE",)):
+        log.warning("Clink subscription past_due: user_id=%s", user_id)
         return {"action": "subscription_past_due", "email": customer_email}
-    else:
-        return {"action": "subscription_ignored", "status": status}
+    return {"action": "subscription_ignored", "status": sub.get("status") or etype}
 
 
-async def _handle_session_event(session: dict) -> dict:
-    """session webhook — completed or expired.
-
-    On COMPLETED we derive plan from metadata and grant credits.
-    This is the primary fulfillment signal for hosted-page checkout.
-    """
-    status = (session.get("status") or "").upper()
-    if status != "COMPLETED":
-        return {"action": "session_ignored", "status": status}
+async def _handle_session_event(session: dict, etype: str = "") -> dict:
+    """session.complete fulfils one-time purchases; subscriptions wait for the paid order."""
+    if not _status_is(session, etype, ("session.complete", "session.completed"), ("COMPLETE", "COMPLETED")):
+        return {"action": "session_ignored", "status": session.get("status") or etype}
 
     metadata = session.get("metadata") or {}
-    product_key = metadata.get("product_key", "")
-    user_id = metadata.get("user_id", "")
-    customer_email = _extract_email(session)
+    product_key = metadata.get("product_key", "") or _extract_product_key(session)
+    user_id, customer_email = await _resolve_user(session)
+    log.info("Clink session.complete: product_key=%s user_id=%s", product_key, user_id)
 
-    log.info("Clink session.COMPLETED: product_key=%s user_id=%s email=%s",
-             product_key, user_id, customer_email)
-
-    if not user_id and customer_email:
-        user_id = await _find_user_by_email(customer_email)
-
-    if user_id and product_key:
-        if product_key in SUBSCRIPTION_PLANS:
-            await _update_user_plan(user_id, product_key, source_event_id=_credit_event_id("session", session))
-        else:
-            await _grant_credits(user_id, product_key, source_event_id=_credit_event_id("session", session))
-
+    if user_id and product_key and product_key not in SUBSCRIPTION_PLANS:
+        await _grant_credits(user_id, product_key, source_event_id=_grant_key(session, product_key))
     return {"action": "session_completed", "plan": product_key, "email": customer_email}
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
-
-def _credit_event_id(kind: str, payload: dict) -> str | None:
-    """Return a provider event id for ledger idempotency, without PII."""
-    event_id = (payload or {}).get("id") or (payload or {}).get("eventId")
-    return f"clink:{kind}:{event_id}" if event_id else None
 
 def _extract_email(obj: dict) -> str:
     """Try common paths for customer email in Clink event payloads."""
@@ -450,107 +451,73 @@ async def _find_user_by_email(email: str) -> str | None:
 
 
 async def _grant_credits(user_id: str, plan: str, source_event_id: str | None = None) -> None:
-    """Add credits to user based on plan.
+    """Add a plan's credits once per payment.
 
-    Same balance-preservation logic as polar_payment._grant_credits:
-        new_balance = max(current_balance, plan_quota)
-    Never downgrades a user with accumulated credits.
+    The ledger row is written first: a duplicate source id means another event
+    for the same payment already granted, so the balance is left alone.
     """
     credits = plan_credits(plan, 0)
     if not credits:
         return
+    if source_event_id and not mark_event_seen("grant:" + source_event_id):
+        log.info("Clink grant already applied in-process: %s", source_event_id)
+        return
     try:
-        from .supabase_client import get_supabase, get_user_profile
-        from .insforge_client import record_account_credit_event
-        from .supabase_client import ensure_data_profile
+        from .supabase_client import get_supabase, get_user_profile, ensure_data_profile
+        from .insforge_client import insert_account_credit_event
         if not ensure_data_profile(user_id):
             raise RuntimeError("Payment recipient profile provisioning failed")
         sb = get_supabase()
         if not sb:
             return
-        if plan == "single_report" or plan in TOPUP_PLANS:
-            # One-time top-up: increment the balance. The add_credits() Postgres
-            # RPC was never created in the DB (PGRST202 "function not found"), so
-            # the old sb.rpc("add_credits") call threw, got swallowed by the
-            # except below, and $5 single-report buyers received 0 credits.
-            # Do the add in application code instead (read-modify-write; concurrent
-            # single-report webhooks for the same user are rare enough that the
-            # lack of atomicity is acceptable, and matches the subscription path).
-            cur = sb.table("profiles").select("credits_balance").eq("id", user_id).single().execute()
-            current = (cur.data or {}).get("credits_balance") or 0
-            sb.table("profiles").update(
-                {"credits_balance": current + credits}
-            ).eq("id", user_id).execute()
-            log.info("Clink granted %d one-time credit(s) for %s to %s: %d→%d",
-                     credits, plan, user_id, current, current + credits)
-            profile = await get_user_profile(user_id)
-            if profile:
-                await record_account_credit_event(
-                    profile, credits, "purchase_single_report" if plan == "single_report" else "purchase_topup",
-                    source_event_id=source_event_id,
-                    metadata={"provider": "clink"},
-                )
-            return
-
+        subscription = plan in SUBSCRIPTION_PLANS
+        reason = ("subscription_credit_grant" if subscription
+                  else "purchase_single_report" if plan == "single_report" else "purchase_topup")
+        profile = await get_user_profile(user_id)
+        if profile and source_event_id:
+            claim = await insert_account_credit_event(
+                profile, credits, reason, source_event_id=source_event_id,
+                metadata={"provider": "clink", "plan": plan},
+            )
+            if claim == "duplicate":
+                log.info("Clink grant already recorded: %s", source_event_id)
+                return
+            if claim == "failed":
+                log.error("Clink ledger claim failed for %s; granting without cross-machine dedupe", source_event_id)
         cur = sb.table("profiles").select("credits_balance").eq("id", user_id).single().execute()
         current = (cur.data or {}).get("credits_balance") or 0
-        # v2 credits roll over: each paid period adds its grant on top of the balance.
-        new_balance = current + credits if pricing_version() == "v2" else max(current, credits)
-        sb.table("profiles").update({
-            "plan_type":             plan,
-            "credits_monthly_quota": credits,
-            "credits_balance":       new_balance,
-            "credits_used":          0,
-        }).eq("id", user_id).execute()
-        log.info(
-            "Clink granted plan=%s to %s: quota=%d, balance %d→%d",
-            plan, user_id, credits, current, new_balance,
-        )
-        if new_balance > current:
-            profile = await get_user_profile(user_id)
-            if profile:
-                await record_account_credit_event(
-                    profile, new_balance - current, "subscription_credit_grant",
-                    source_event_id=source_event_id,
-                    metadata={"provider": "clink", "plan": plan},
-                )
+        if subscription:
+            # v2 credits roll over: each paid period adds its grant on top of the balance.
+            new_balance = current + credits if pricing_version() == "v2" else max(current, credits)
+            update = {
+                "plan_type":             plan,
+                "credits_monthly_quota": credits,
+                "credits_balance":       new_balance,
+                "credits_used":          0,
+            }
+        else:
+            new_balance = current + credits
+            update = {"credits_balance": new_balance}
+        sb.table("profiles").update(update).eq("id", user_id).execute()
+        log.info("Clink granted %s to %s: balance %d→%d", plan, user_id, current, new_balance)
+        if profile and not source_event_id and new_balance > current:
+            from .insforge_client import record_account_credit_event
+            await record_account_credit_event(
+                profile, new_balance - current, reason, metadata={"provider": "clink", "plan": plan},
+            )
     except Exception as exc:
         log.error("Clink _grant_credits failed user=%s: %s", user_id, exc)
 
 
-async def _update_user_plan(user_id: str, plan: str, source_event_id: str | None = None) -> None:
-    """Update subscription plan. Same balance-preservation rule as _grant_credits."""
-    credits = plan_credits(plan, 2)
+async def _set_plan(user_id: str, plan: str) -> None:
+    """Change the plan label without touching the credit balance."""
     try:
-        from .supabase_client import get_supabase, get_user_profile
-        from .insforge_client import record_account_credit_event
-        from .supabase_client import ensure_data_profile
-        if not ensure_data_profile(user_id):
-            raise RuntimeError("Payment recipient profile provisioning failed")
+        from .supabase_client import get_supabase
         sb = get_supabase()
         if not sb:
             return
-        cur = sb.table("profiles").select("credits_balance").eq("id", user_id).single().execute()
-        current = (cur.data or {}).get("credits_balance") or 0
-        # v2 credits roll over: each paid period adds its grant on top of the balance.
-        new_balance = current + credits if pricing_version() == "v2" else max(current, credits)
-        sb.table("profiles").update({
-            "plan_type":             plan,
-            "credits_monthly_quota": credits,
-            "credits_balance":       new_balance,
-            "credits_used":          0,
-        }).eq("id", user_id).execute()
-        log.info(
-            "Clink updated plan for %s: %s, quota=%d, balance %d→%d",
-            user_id, plan, credits, current, new_balance,
-        )
-        if new_balance > current:
-            profile = await get_user_profile(user_id)
-            if profile:
-                await record_account_credit_event(
-                    profile, new_balance - current, "subscription_credit_grant",
-                    source_event_id=source_event_id,
-                    metadata={"provider": "clink", "plan": plan},
-                )
+        quota = plan_credits(plan, 0) if plan in SUBSCRIPTION_PLANS else 0
+        sb.table("profiles").update({"plan_type": plan, "credits_monthly_quota": quota}).eq("id", user_id).execute()
+        log.info("Clink set plan for %s: %s", user_id, plan)
     except Exception as exc:
-        log.error("Clink _update_user_plan failed user=%s: %s", user_id, exc)
+        log.error("Clink _set_plan failed user=%s: %s", user_id, exc)

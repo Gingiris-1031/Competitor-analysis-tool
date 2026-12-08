@@ -610,10 +610,25 @@ async def record_account_credit_event(
     must be operational only: never include emails, bearer tokens, URLs, or
     report contents.
     """
+    result = await insert_account_credit_event(
+        profile, delta, reason, source_event_id=source_event_id, metadata=metadata
+    )
+    return result != "failed"
+
+
+async def insert_account_credit_event(
+    profile: dict,
+    delta: int,
+    reason: str,
+    *,
+    source_event_id: str | None = None,
+    metadata: dict | None = None,
+) -> str:
+    """Write one ledger row; returns "inserted", "duplicate" (same source id) or "failed"."""
     if not enabled() or not profile.get("id") or not profile.get("email") or not delta:
-        return False
+        return "failed"
     if not await save_account_profile(profile):
-        return False
+        return "failed"
     row = {
         "legacy_user_id": str(profile["id"]),
         "delta": int(delta),
@@ -630,14 +645,14 @@ async def record_account_credit_event(
             # Retried webhook/promo events carry the same source id; an existing
             # ledger row means the desired immutable event is already present.
             if resp.status_code == 409 and source_event_id:
-                return True
+                return "duplicate"
             if resp.status_code >= 300:
                 log.error("InsForge credit ledger write failed reason=%s status=%s", reason, resp.status_code)
-                return False
-        return True
+                return "failed"
+        return "inserted"
     except Exception as e:
         log.error("InsForge credit ledger write exception reason=%s: %s", reason, e)
-        return False
+        return "failed"
 
 
 def _key_hash(raw_key: str) -> str:
