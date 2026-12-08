@@ -5,11 +5,11 @@
 
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Analook MCP Server — Competitor Analysis for AI Agents</title>
-<meta name="description" content="Use Analook from Claude Desktop, Cursor, or any MCP-compatible client. Zero install — add the URL and a revocable MCP API key." />
+<title>Analook MCP Server: Competitor Research for Claude Code, Cursor and Codex</title>
+<meta name="description" content="Connect Analook to Claude Code, Cursor, Codex, Claude Desktop, VS Code or Windsurf in 2 minutes. Your agent runs evidence-backed competitor scans, growth audits and growth plans on one shared credit balance." />
 <link rel="canonical" href="https://www.analook.com/docs/mcp.html" />
-<meta property="og:title" content="Analook MCP Server — Competitor Analysis for AI Agents" />
-<meta property="og:description" content="Run competitor analysis from Claude Desktop or Cursor via the Analook MCP server. Setup in 60s." />
+<meta property="og:title" content="Analook MCP Server: Competitor Research for Claude Code, Cursor and Codex" />
+<meta property="og:description" content="Connect Analook to Claude Code, Cursor, Codex, Claude Desktop, VS Code or Windsurf in 2 minutes. Your agent runs evidence-backed competitor scans, growth audits and growth plans on one shared credit balance." />
 <meta property="og:url" content="https://www.analook.com/docs/mcp.html" />
 <meta property="og:image" content="https://www.analook.com/assets/og/docs-mcp.png" />
 <meta name="twitter:card" content="summary_large_image" />
@@ -34,84 +34,49 @@ code.inline{padding:1px 6px;border-radius:6px;font-size:.9em}
 <link rel="alternate" hreflang="zh" href="https://www.analook.com/zh/docs/mcp.html"/>
 <link rel="alternate" hreflang="x-default" href="https://www.analook.com/docs/mcp.html"/>
 <link href="/css/vis-content.css?v=20261207" rel="stylesheet"/>
+<style>
+.mcp-doc h2{font-family:"Josefin Slab",Georgia,serif;font-size:1.6rem;margin:2.4rem 0 .8rem;scroll-margin-top:90px}
+.mcp-doc h3{font-weight:600;font-size:1.05rem;margin:1.6rem 0 .5rem;scroll-margin-top:90px}
+.mcp-doc p,.mcp-doc li{color:var(--ink-muted);line-height:1.7;font-size:.95rem}
+.mcp-doc ul,.mcp-doc ol{padding-left:1.3rem;margin:.6rem 0}.mcp-doc ul{list-style:disc}.mcp-doc ol{list-style:decimal}
+.mcp-doc li{margin:.25rem 0}.mcp-doc a{color:var(--ink);text-decoration:underline}
+.mcp-doc code{font-family:"JetBrains Mono",Menlo,monospace;font-size:.86em;padding:1px 5px;border-radius:5px;background:var(--surface-2,rgba(127,127,127,.12))}
+.mcp-doc pre{position:relative;padding:14px 16px;border-radius:10px;overflow-x:auto;border:1px solid var(--border);background:var(--surface-2,rgba(127,127,127,.08));margin:.8rem 0}
+.mcp-doc pre code{padding:0;background:none}
+.mcp-doc table{width:100%;border-collapse:collapse;margin:.8rem 0;font-size:.88rem}
+.mcp-doc th,.mcp-doc td{border:1px solid var(--border);padding:8px 10px;text-align:left;vertical-align:top;color:var(--ink-muted)}
+.mcp-doc th{color:var(--ink);font-weight:600}
+.mcp-doc blockquote{border-left:3px solid var(--vis-green,#7c7);padding:.4rem .9rem;margin:.8rem 0}
+.mcp-toc a{display:block;padding:3px 0;color:var(--ink-muted);font-size:.85rem}.mcp-toc a:hover{color:var(--ink)}
+.mcp-tabs button{padding:6px 12px;border-radius:999px;font-size:.85rem;border:1px solid var(--border);color:var(--ink-muted)}
+.mcp-tabs button[aria-selected=true]{background:var(--ink);color:var(--bg,#000);border-color:var(--ink)}
+.mcp-key{color:var(--vis-forest,#2f5d3a);font-weight:600}
+.vis-page main .copy-btn,.vis-page main .copy-btn *{color:#fff!important}
+</style>
 </head>
 <body class="vis-page min-h-screen">
 <div class="top-accent"></div>
-
 <!-- ac:header --><header class="ac-header"><div class="ac-bar"><a class="ac-brand" href="/" aria-label="Analook Home">Analook</a><a class="ac-by" href="https://gingiris.com/" rel="noopener" target="_blank"><img alt="Gingiris" height="24" src="/assets/brand-vnext/gingiris-logo.svg" width="76"/></a><nav class="ac-nav" aria-label="Main"><details class="ac-menu"><summary>Products</summary><div class="ac-drop"><a href="/workspace.html"><b>Competitor report</b><small>Traffic, keywords, pricing and positioning</small></a><a href="/growth-audit.html"><b>Growth Audit</b><small>Your product against the market</small></a><a href="/open-source-growth-attribution.html"><b>Open-source diagnosis</b><small>Stars, community and launch plan</small></a><a href="/autopilot.html"><b>Growth Autopilot</b><small>Weekly competitor monitoring</small></a><a href="/docs/mcp.html"><b>MCP & API</b><small>Run Analook inside Claude or Cursor</small></a></div></details><a href="/reports/">Sample reports</a><a href="/comparison.html">Compare</a><a href="/docs/mcp.html">MCP & API</a><a href="/blog/">Blog</a><a href="/pricing.html">Pricing</a></nav><div class="ac-actions"><a class="ac-lang" href="/zh/docs/mcp.html" hreflang="zh" onclick="location.href=this.pathname+location.search+location.hash;return false">中文</a><a class="ac-cta" href="/workspace.html">Open app ↗</a></div></div></header><!-- /ac:header -->
-
 <main class="max-w-4xl mx-auto px-6 py-10">
+  <div class="vis-hero mb-10">
+    <p class="text-xs uppercase tracking-widest text-[color:var(--ink-faint)] mb-2">MCP & API</p>
+    <h1 class="font-serif text-4xl md:text-5xl leading-tight tracking-tight mb-3">Competitor research inside your AI agent</h1>
+    <p class="text-[color:var(--ink-muted)] leading-relaxed">Connect Analook to Claude Code, Cursor, Codex or any MCP client. Your agent runs competitor scans, growth audits and growth plans, and every figure keeps its source, date and confidence.</p>
+    <div class="mt-4 flex flex-wrap items-center gap-2 text-xs"><span class="rounded-full border border-[color:var(--border-strong)] px-3 py-1 text-[color:var(--ink)]">Endpoint: <code class="inline">https://www.analook.com/mcp/</code></span><span class="rounded-full border border-[color:var(--border)] px-3 py-1 text-[color:var(--ink-muted)]">Hosted, nothing to install</span><span class="rounded-full border border-[color:var(--border)] px-3 py-1 text-[color:var(--ink-muted)]">Streamable HTTP</span><span class="rounded-full border border-[color:var(--border)] px-3 py-1 text-[color:var(--ink-muted)]">Same credits as the web app</span></div>
+    <div class="mt-6 flex flex-wrap gap-3"><a href="#key" class="btn-primary rounded-lg px-4 py-2 text-sm font-medium">Create a key</a><a href="/docs/mcp-guide.html" class="rounded-lg border border-[color:var(--border-strong)] px-4 py-2 text-sm">Read the full guide →</a></div>
+  </div>
 
-    <div class="vis-hero mb-10">
-        <h1 class="font-serif text-4xl md:text-5xl leading-tight tracking-tight mb-3">Analook MCP Server</h1>
-        <p class="text-[color:var(--ink-muted)] leading-relaxed">
-            Use Analook from Claude Desktop, Cursor, or any MCP-compatible client — no installs, no local processes.
-            One HTTPS endpoint, one revocable MCP API key, and thirteen tools for running and reading competitor analyses from inside
-            your agent workflow.
-        </p>
-        <div class="mt-4 flex items-center gap-3 text-sm">
-            <span class="bg-blue-900/40 text-[color:var(--ink)] border border-blue-800 px-3 py-1 rounded-full">
-                Endpoint: <code class="inline">https://www.analook.com/mcp</code>
-            </span>
-            <span class="bg-gray-800 text-[color:var(--ink-muted)] border border-[color:var(--border)] px-3 py-1 rounded-full">
-                Transport: Streamable HTTP
-            </span>
-            <span class="bg-gray-800 text-[color:var(--ink-muted)] border border-[color:var(--border)] px-3 py-1 rounded-full">
-                Protocol: MCP 2024-11-05
-            </span>
-        </div>
-    </div>
+  <section class="card-subtle rounded-xl p-5 mb-12">
+    <h2 class="text-lg font-semibold mb-1">Fastest: let your agent set it up</h2>
+    <p class="text-sm text-[color:var(--ink-muted)] mb-3">Paste this into Claude Code, Cursor or Codex. It reads our setup guide, adds the server and asks you for your key.</p>
+    <div class="relative"><pre id="cfg-agent" class="rounded-lg border border-[color:var(--border)] p-4 pr-20 whitespace-pre-wrap"><code>Read https://www.analook.com/docs/mcp.md and connect the Analook MCP server for me. Ask me for my API key, and do not save it in project files.</code></pre>
+    <button class="copy-btn absolute top-3 right-3 text-xs btn-primary px-3 py-1 rounded" data-copy="cfg-agent">Copy</button></div>
+  </section>
 
-    <!-- Claude Desktop -->
-    <section class="mb-10">
-        <h2 class="text-xl font-semibold mb-3">Claude Desktop</h2>
-        <p class="text-sm text-[color:var(--ink-muted)] mb-3">
-            Edit <code class="inline">~/Library/Application Support/Claude/claude_desktop_config.json</code>
-            (macOS) or <code class="inline">%APPDATA%\Claude\claude_desktop_config.json</code> (Windows) and add:
-        </p>
-        <div class="relative">
-            <pre id="cfg-claude" class="card-subtle rounded-lg p-4 overflow-x-auto"><code>{
-  "mcpServers": {
-    "analook": {
-      "url": "https://www.analook.com/mcp",
-      "headers": {
-        "Authorization": "Bearer anl_mcp_&lt;YOUR_API_KEY&gt;"
-      }
-    }
-  }
-}</code></pre>
-            <button class="copy-btn absolute top-3 right-3 text-xs bg-blue-600 text-white px-3 py-1 rounded" data-copy="cfg-claude">Copy</button>
-        </div>
-        <p class="text-xs text-[color:var(--ink-faint)] mt-2">Restart Claude Desktop after editing. Then ask Claude: "use Analook to analyze linear.app".</p>
-    </section>
-
-    <!-- Cursor -->
-    <section class="mb-10">
-        <h2 class="text-xl font-semibold mb-3">Cursor</h2>
-        <p class="text-sm text-[color:var(--ink-muted)] mb-3">
-            Open Settings → MCP → Add new MCP server. Use the same JSON as above, or manually:
-        </p>
-        <div class="relative">
-            <pre id="cfg-cursor" class="card-subtle rounded-lg p-4 overflow-x-auto"><code>Name:     analook
-URL:      https://www.analook.com/mcp
-Headers:  Authorization: Bearer anl_mcp_&lt;YOUR_API_KEY&gt;</code></pre>
-            <button class="copy-btn absolute top-3 right-3 text-xs bg-blue-600 text-white px-3 py-1 rounded" data-copy="cfg-cursor">Copy</button>
-        </div>
-    </section>
-
-    <!-- Create API key -->
-    <section class="mb-10">
-        <h2 class="text-xl font-semibold mb-3">Create an MCP API key</h2>
-        <ol class="list-decimal list-inside text-sm text-[color:var(--ink)] space-y-2 ml-2">
-            <li>Sign in to <a href="/" class="text-[color:var(--ink)] underline">analook.com</a></li>
-            <li>Create a named MCP key below and copy it once</li>
-            <li>Paste it into the <code class="inline">Bearer anl_mcp_&lt;...&gt;</code> slot above</li>
-            <li>Revoke the key immediately if it is exposed or a device is lost</li>
-        </ol>
-        <p class="text-xs text-[color:var(--ink-faint)] mt-3">
-            Keys are scoped to your Analook account, stored hashed server-side, and can be revoked without signing out of the website.
-        </p>
-        <div id="mcp-key-panel" class="card-subtle mt-5 p-5">
+  <section id="key" class="mb-12" style="scroll-margin-top:90px">
+    <h2 class="font-serif text-2xl mb-2">1. Create an MCP key</h2>
+    <p class="text-sm text-[color:var(--ink-muted)] mb-4">Sign in, name the key after the client you use, and copy it. The full key is shown once.</p>
+    <div id="mcp-key-panel" class="card-subtle mt-5 p-5">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div>
                     <h3 class="font-medium">Your MCP keys</h3>
@@ -128,169 +93,100 @@ Headers:  Authorization: Bearer anl_mcp_&lt;YOUR_API_KEY&gt;</code></pre>
                 <p class="text-xs text-[color:var(--ink-faint)] mt-2">The full key is shown once. Store it in your MCP client, not in a document or chat.</p>
                 <div id="mcp-key-once" class="hidden mt-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3">
                     <div class="text-xs text-amber-200 mb-2">Copy this key now — it cannot be shown again.</div>
-                    <div class="flex gap-2"><code id="mcp-key-raw" class="min-w-0 flex-1 break-all text-sm text-amber-100"></code><button id="mcp-key-copy" class="copy-btn shrink-0 rounded bg-blue-600 px-3 py-1 text-xs text-white">Copy</button></div>
+                    <div class="text-xs text-[color:var(--ink-muted)] mb-2">Snippets below now include this key.</div><div class="flex gap-2"><code id="mcp-key-raw" class="min-w-0 flex-1 break-all text-sm text-amber-100"></code><button id="mcp-key-copy" class="copy-btn shrink-0 rounded bg-blue-600 px-3 py-1 text-xs text-white">Copy</button></div>
                 </div>
                 <div id="mcp-key-list" class="mt-4 space-y-2"></div>
             </div>
         </div>
-    </section>
+    <label class="block text-xs text-[color:var(--ink-faint)] mt-4 mb-2" for="mcp-key-paste">Already have a key? Paste it to fill the snippets below. It stays in this tab and is never sent anywhere.</label>
+    <input id="mcp-key-paste" autocomplete="off" spellcheck="false" placeholder="anl_mcp_..." class="w-full rounded-lg border border-[color:var(--border-strong)] bg-transparent px-3 py-2 text-sm font-mono" />
+  </section>
 
-    <!-- Tools -->
-    <section class="mb-10">
-        <h2 class="text-xl font-semibold mb-4">Available tools</h2>
-        <div class="space-y-3">
-            <div class="tool-card rounded-lg p-4">
-                <div class="flex items-center justify-between mb-1">
-                    <code class="text-sm font-semibold text-[color:var(--ink)]">analyze_competitor(url, product_name?, lang?)</code>
-                    <span class="text-xs text-amber-400">credits · auth required</span>
-                </div>
-                <p class="text-sm text-[color:var(--ink-muted)]">Kick off a full analysis across 15+ data sources. Returns <code class="inline">job_id</code>.</p>
-                <p class="text-xs text-[color:var(--ink-faint)] mt-2">Example: <code class="inline">analyze_competitor(url="lovable.dev")</code></p>
-            </div>
-            <div class="tool-card rounded-lg p-4">
-                <div class="flex items-center justify-between mb-1">
-                    <code class="text-sm font-semibold text-[color:var(--ink)]">get_report_status(job_id)</code>
-                    <span class="text-xs text-amber-400">owner only</span>
-                </div>
-                <p class="text-sm text-[color:var(--ink-muted)]">Poll until <code class="inline">status="completed"</code>. Typical run is 2–5 min.</p>
-            </div>
-            <div class="tool-card rounded-lg p-4">
-                <div class="flex items-center justify-between mb-1">
-                    <code class="text-sm font-semibold text-[color:var(--ink)]">get_report(job_id)</code>
-                    <span class="text-xs text-amber-400">owner only</span>
-                </div>
-                <p class="text-sm text-[color:var(--ink-muted)]">Full structured JSON report — website, SEO/traffic, social, Product Hunt, GitHub, pricing, funding, AI insights, growth playbooks.</p>
-            </div>
-            <div class="tool-card rounded-lg p-4">
-                <div class="flex items-center justify-between mb-1">
-                    <code class="text-sm font-semibold text-[color:var(--ink)]">get_report_markdown(job_id)</code>
-                    <span class="text-xs text-amber-400">owner only</span>
-                </div>
-                <p class="text-sm text-[color:var(--ink-muted)]">Human-readable Markdown — pipe directly to agents or paste into docs.</p>
-            </div>
-            <div class="tool-card rounded-lg p-4">
-                <div class="flex items-center justify-between mb-1">
-                    <code class="text-sm font-semibold text-[color:var(--ink)]">list_my_reports()</code>
-                    <span class="text-xs text-amber-400">auth required</span>
-                </div>
-                <p class="text-sm text-[color:var(--ink-muted)]">List your last 50 reports (id, url, product_name, created_at, status).</p>
-            </div>
-            <div class="tool-card rounded-lg p-4">
-                <div class="flex items-center justify-between mb-1">
-                    <code class="text-sm font-semibold text-[color:var(--ink)]">run_growth_audit(url, product_name?, lang?)</code>
-                    <span class="text-xs text-amber-400">credits · auth required</span>
-                </div>
-                <p class="text-sm text-[color:var(--ink-muted)]">Start a three-part Growth Audit: executive summary, diagnosis, and 30-day action plan.</p>
-            </div>
-            <div class="tool-card rounded-lg p-4">
-                <div class="flex items-center justify-between mb-1">
-                    <code class="text-sm font-semibold text-[color:var(--ink)]">get_growth_audit(job_id)</code>
-                    <span class="text-xs text-amber-400">owner only</span>
-                </div>
-                <p class="text-sm text-[color:var(--ink-muted)]">Poll and retrieve your completed Growth Audit without exposing it to other MCP users.</p>
-            </div>
-            <div class="tool-card rounded-lg p-4">
-                <div class="flex items-center justify-between mb-1">
-                    <code class="text-sm font-semibold text-[color:var(--ink)]">run_growth_plan(own_url, competitor_urls, own_name?, lang?)</code>
-                    <span class="text-xs text-[color:var(--ink-faint)]">early access · auth required</span>
-                </div>
-                <p class="text-sm text-[color:var(--ink-muted)]">Complete growth plan: verdict card first, then research and an execution plan with budgets, owners and stop conditions. Refunded automatically if it fails or misses the quality bar.</p>
-            </div>
-            <div class="tool-card rounded-lg p-4">
-                <div class="flex items-center justify-between mb-1">
-                    <code class="text-sm font-semibold text-[color:var(--ink)]">get_growth_plan(job_id)</code>
-                    <span class="text-xs text-[color:var(--ink-faint)]">owner only</span>
-                </div>
-                <p class="text-sm text-[color:var(--ink-muted)]">Poll a growth plan: stage, verdict card as soon as it is ready, then the full Markdown report.</p>
-            </div>
-            <div class="tool-card rounded-lg p-4">
-                <div class="flex items-center justify-between mb-1">
-                    <code class="text-sm font-semibold text-[color:var(--ink)]">estimate_cost(task)</code>
-                    <span class="text-xs text-[color:var(--ink-faint)]">free</span>
-                </div>
-                <p class="text-sm text-[color:var(--ink-muted)]">How many credits a task costs before you run it.</p>
-            </div>
-            <div class="tool-card rounded-lg p-4">
-                <div class="flex items-center justify-between mb-1">
-                    <code class="text-sm font-semibold text-[color:var(--ink)]">get_balance()</code>
-                    <span class="text-xs text-[color:var(--ink-faint)]">free</span>
-                </div>
-                <p class="text-sm text-[color:var(--ink-muted)]">Your shared web + MCP credit balance, and how much this key may still spend this month.</p>
-            </div>
-            <div class="tool-card rounded-lg p-4">
-                <div class="flex items-center justify-between mb-1">
-                    <code class="text-sm font-semibold text-[color:var(--ink)]">list_usage(limit?)</code>
-                    <span class="text-xs text-[color:var(--ink-faint)]">free</span>
-                </div>
-                <p class="text-sm text-[color:var(--ink-muted)]">Recent charges and refunds on your account.</p>
-            </div>
-            <div class="tool-card rounded-lg p-4">
-                <div class="flex items-center justify-between mb-1">
-                    <code class="text-sm font-semibold text-[color:var(--ink)]">browse_public_reports(category?)</code>
-                    <span class="text-xs text-[color:var(--ink-faint)]">public</span>
-                </div>
-                <p class="text-sm text-[color:var(--ink-muted)]">Discover explicitly published reports before spending a credit on a fresh analysis.</p>
-            </div>
-        </div>
-    </section>
+  <section class="mb-12">
+    <h2 class="font-serif text-2xl mb-3">2. Add Analook to your client</h2>
+    <div class="flex flex-wrap items-center gap-2 mb-5 text-sm"><span class="text-[color:var(--ink-muted)]">One-click install (after you create or paste a key):</span>
+      <a id="add-cursor" class="rounded-lg border border-[color:var(--border-strong)] px-3 py-1.5 opacity-50 pointer-events-none" aria-disabled="true" title="Create or paste a key first">Add to Cursor</a>
+      <a id="add-vscode" class="rounded-lg border border-[color:var(--border-strong)] px-3 py-1.5 opacity-50 pointer-events-none" aria-disabled="true" title="Create or paste a key first">Add to VS Code</a></div>
+    <div class="mcp-tabs flex flex-wrap gap-2 mb-4" role="tablist"><button type="button" role="tab" data-tab="claude-code" aria-selected="true">Claude Code</button><button type="button" role="tab" data-tab="cursor" aria-selected="false">Cursor</button><button type="button" role="tab" data-tab="codex" aria-selected="false">Codex</button><button type="button" role="tab" data-tab="claude-desktop" aria-selected="false">Claude Desktop</button><button type="button" role="tab" data-tab="vscode" aria-selected="false">VS Code</button><button type="button" role="tab" data-tab="windsurf" aria-selected="false">Windsurf</button><button type="button" role="tab" data-tab="other" aria-selected="false">Other</button></div>
+    <div class="mcp-panel" data-panel="claude-code"><p class="text-sm text-[color:var(--ink-muted)] mb-3">Run in your terminal, then start a new session. Check with <code class='inline'>claude mcp list</code>.</p>
+<div class="relative"><pre id="cfg-claude-code" class="card-subtle rounded-lg p-4 overflow-x-auto"><code>claude mcp add --transport http analook https://www.analook.com/mcp/ \
+  --header "Authorization: Bearer <span class="mcp-key">anl_mcp_YOUR_KEY</span>"</code></pre>
+<button class="copy-btn absolute top-3 right-3 text-xs btn-primary px-3 py-1 rounded" data-copy="cfg-claude-code">Copy</button></div></div><div class="mcp-panel hidden" data-panel="cursor"><p class="text-sm text-[color:var(--ink-muted)] mb-3">Use the button above, or add to <code class='inline'>~/.cursor/mcp.json</code>. A green dot in Settings → MCP means the tools loaded.</p>
+<div class="relative"><pre id="cfg-cursor" class="card-subtle rounded-lg p-4 overflow-x-auto"><code>{
+  "mcpServers": {
+    "analook": {
+      "url": "https://www.analook.com/mcp/",
+      "headers": { "Authorization": "Bearer <span class="mcp-key">anl_mcp_YOUR_KEY</span>" }
+    }
+  }
+}</code></pre>
+<button class="copy-btn absolute top-3 right-3 text-xs btn-primary px-3 py-1 rounded" data-copy="cfg-cursor">Copy</button></div></div><div class="mcp-panel hidden" data-panel="codex"><p class="text-sm text-[color:var(--ink-muted)] mb-3">Add to <code class='inline'>~/.codex/config.toml</code> and set the key as an environment variable.</p>
+<div class="relative"><pre id="cfg-codex" class="card-subtle rounded-lg p-4 overflow-x-auto"><code>[mcp_servers.analook]
+url = "https://www.analook.com/mcp/"
+bearer_token_env_var = "ANALOOK_MCP_KEY"
 
-    <!-- Example workflow -->
-    <section class="mb-10">
-        <h2 class="text-xl font-semibold mb-3">Example agent workflow</h2>
-        <p class="text-sm text-[color:var(--ink-muted)] mb-3">Ask your agent: <em>"Analyze my top 3 competitors and tell me where I'm losing."</em></p>
-        <div class="relative">
-            <pre id="ex-flow" class="card-subtle rounded-lg p-4 overflow-x-auto"><code>1. analyze_competitor(url="linear.app")        → job_id: "abc123"
-2. analyze_competitor(url="notion.so")         → job_id: "def456"
-3. analyze_competitor(url="asana.com")         → job_id: "ghi789"
-4. [wait 3 min]
-5. get_report("abc123"), get_report("def456"), get_report("ghi789")
-6. Agent synthesizes: "Linear leads on DX (open-source energy + GitHub stars),
-   Notion on content (blog traffic 3x yours), Asana on enterprise (pricing tier
-   gap). Your weak spot: zero Product Hunt presence across 3 launches — all 3
-   competitors launched 4+ times."</code></pre>
-            <button class="copy-btn absolute top-3 right-3 text-xs bg-blue-600 text-white px-3 py-1 rounded" data-copy="ex-flow">Copy</button>
-        </div>
-    </section>
+# then, in your shell:
+export ANALOOK_MCP_KEY=<span class="mcp-key">anl_mcp_YOUR_KEY</span></code></pre>
+<button class="copy-btn absolute top-3 right-3 text-xs btn-primary px-3 py-1 rounded" data-copy="cfg-codex">Copy</button></div></div><div class="mcp-panel hidden" data-panel="claude-desktop"><p class="text-sm text-[color:var(--ink-muted)] mb-3">Claude Desktop starts local servers from its config, so connect through <code class='inline'>mcp-remote</code> (Node.js 18+). Edit <code class='inline'>claude_desktop_config.json</code>, then quit and reopen the app.</p>
+<div class="relative"><pre id="cfg-claude-desktop" class="card-subtle rounded-lg p-4 overflow-x-auto"><code>{
+  "mcpServers": {
+    "analook": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "https://www.analook.com/mcp/", "--header", "Authorization:${ANALOOK_AUTH}"],
+      "env": { "ANALOOK_AUTH": "Bearer <span class="mcp-key">anl_mcp_YOUR_KEY</span>" }
+    }
+  }
+}</code></pre>
+<button class="copy-btn absolute top-3 right-3 text-xs btn-primary px-3 py-1 rounded" data-copy="cfg-claude-desktop">Copy</button></div></div><div class="mcp-panel hidden" data-panel="vscode"><p class="text-sm text-[color:var(--ink-muted)] mb-3">Use the button above, or add to <code class='inline'>.vscode/mcp.json</code>.</p>
+<div class="relative"><pre id="cfg-vscode" class="card-subtle rounded-lg p-4 overflow-x-auto"><code>{
+  "servers": {
+    "analook": {
+      "type": "http",
+      "url": "https://www.analook.com/mcp/",
+      "headers": { "Authorization": "Bearer <span class="mcp-key">anl_mcp_YOUR_KEY</span>" }
+    }
+  }
+}</code></pre>
+<button class="copy-btn absolute top-3 right-3 text-xs btn-primary px-3 py-1 rounded" data-copy="cfg-vscode">Copy</button></div></div><div class="mcp-panel hidden" data-panel="windsurf"><p class="text-sm text-[color:var(--ink-muted)] mb-3">Add to <code class='inline'>~/.codeium/windsurf/mcp_config.json</code>.</p>
+<div class="relative"><pre id="cfg-windsurf" class="card-subtle rounded-lg p-4 overflow-x-auto"><code>{
+  "mcpServers": {
+    "analook": {
+      "serverUrl": "https://www.analook.com/mcp/",
+      "headers": { "Authorization": "Bearer <span class="mcp-key">anl_mcp_YOUR_KEY</span>" }
+    }
+  }
+}</code></pre>
+<button class="copy-btn absolute top-3 right-3 text-xs btn-primary px-3 py-1 rounded" data-copy="cfg-windsurf">Copy</button></div></div><div class="mcp-panel hidden" data-panel="other"><p class="text-sm text-[color:var(--ink-muted)] mb-3">Any client that supports remote MCP servers over Streamable HTTP works.</p>
+<div class="relative"><pre id="cfg-other" class="card-subtle rounded-lg p-4 overflow-x-auto"><code>URL:     https://www.analook.com/mcp/
+Header:  Authorization: Bearer <span class="mcp-key">anl_mcp_YOUR_KEY</span>
+Transport: Streamable HTTP</code></pre>
+<button class="copy-btn absolute top-3 right-3 text-xs btn-primary px-3 py-1 rounded" data-copy="cfg-other">Copy</button></div></div>
+  </section>
 
-    <!-- Rate / limits -->
-    <section class="mb-10">
-        <h2 class="text-xl font-semibold mb-3">Limits & pricing</h2>
-        <ul class="text-sm text-[color:var(--ink-muted)] space-y-1.5 list-disc list-inside">
-            <li>MCP and the web app spend one shared credit balance; each task costs the same credits in both (check with <code class="inline">estimate_cost</code>)</li>
-            <li>Credits are reserved when a job starts and refunded automatically if it fails</li>
-            <li>Owner-only read tools, balance, usage and estimates are free; public gallery browsing exposes links only</li>
-            <li>Reports persist by default — use the job_id in any future session</li>
-            <li>Each key can carry a monthly credit budget; plans and top-ups are on the <a href="/pricing.html" class="text-[color:var(--ink)] underline">pricing</a> page</li>
-        </ul>
-    </section>
+  <section class="mb-12">
+    <h2 class="font-serif text-2xl mb-2">3. Ask your first question</h2>
+    <p class="text-sm text-[color:var(--ink-muted)] mb-4">Start a new chat so the tools load, then try one of these:</p>
+    <div class="grid md:grid-cols-3 gap-3"><div class="card-subtle rounded-lg p-4 flex flex-col gap-3"><span class="text-xs text-[color:var(--ink-faint)]">Free</span>
+<p id="pr-0" class="text-sm text-[color:var(--ink)] flex-1">Use Analook to check my credit balance and list what each task costs.</p><button class="copy-btn self-start text-xs border border-[color:var(--border)] px-3 py-1 rounded" data-copy="pr-0">Copy</button></div><div class="card-subtle rounded-lg p-4 flex flex-col gap-3"><span class="text-xs text-[color:var(--ink-faint)]">15 credits · ~1 min</span>
+<p id="pr-1" class="text-sm text-[color:var(--ink)] flex-1">Use Analook to quick-scan linear.app. Give me the 3 findings with their sources and mark the low-confidence ones.</p><button class="copy-btn self-start text-xs border border-[color:var(--border)] px-3 py-1 rounded" data-copy="pr-1">Copy</button></div><div class="card-subtle rounded-lg p-4 flex flex-col gap-3"><span class="text-xs text-[color:var(--ink-faint)]">250 credits · 10–20 min</span>
+<p id="pr-2" class="text-sm text-[color:var(--ink)] flex-1">Use Analook to build a growth plan for myproduct.com against lovable.dev and bolt.new, in English. Show me the conclusion card first.</p><button class="copy-btn self-start text-xs border border-[color:var(--border)] px-3 py-1 rounded" data-copy="pr-2">Copy</button></div></div>
+  </section>
 
-    <!-- Troubleshooting -->
-    <section class="mb-10">
-        <h2 class="text-xl font-semibold mb-3">Troubleshooting</h2>
-        <dl class="text-sm space-y-4">
-            <div>
-                <dt class="text-[color:var(--ink)] font-medium">AUTH_REQUIRED on every call</dt>
-                <dd class="text-[color:var(--ink-faint)] mt-0.5">Check the API key prefix, or create a new key and revoke the old one in the key panel above.</dd>
-            </div>
-            <div>
-                <dt class="text-[color:var(--ink)] font-medium">INSUFFICIENT_CREDITS</dt>
-                <dd class="text-[color:var(--ink-faint)] mt-0.5">Top up at <a href="/pricing.html" class="text-[color:var(--ink)] underline">/pricing</a> or wait for monthly reset.</dd>
-            </div>
-            <div>
-                <dt class="text-[color:var(--ink)] font-medium">Tool responds but agent says "not connected"</dt>
-                <dd class="text-[color:var(--ink-faint)] mt-0.5">Fully restart the MCP client — Claude Desktop caches server state across reloads.</dd>
-            </div>
-            <div>
-                <dt class="text-[color:var(--ink)] font-medium">Still stuck?</dt>
-                <dd class="text-[color:var(--ink-faint)] mt-0.5">Email <a href="mailto:iris@gingiris.com" class="text-[color:var(--ink)] underline">iris@gingiris.com</a> with your job_id and the failing call.</dd>
-            </div>
-        </dl>
-    </section>
+  <section class="mb-12">
+    <h2 class="font-serif text-2xl mb-2">What your agent can do</h2>
+    <p class="text-sm text-[color:var(--ink-muted)] mb-5">13 tools. Running research uses credits; reading results, prices and your balance is free.</p>
+    <div class="mb-6"><h3 class="text-sm uppercase tracking-widest text-[color:var(--ink-faint)] mb-2">Run research</h3><div class="divide-y divide-[color:var(--border)] border border-[color:var(--border)] rounded-lg"><div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 px-4 py-3"><code class="text-sm font-semibold text-[color:var(--ink)] sm:w-56 shrink-0">analyze_competitor</code><span class="text-sm text-[color:var(--ink-muted)] flex-1">Quick scan of one site: data snapshot and 3 findings with evidence IDs</span><span class="text-xs text-[color:var(--ink-faint)] shrink-0">15 credits · ~1 min</span></div><div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 px-4 py-3"><code class="text-sm font-semibold text-[color:var(--ink)] sm:w-56 shrink-0">run_growth_audit</code><span class="text-sm text-[color:var(--ink-muted)] flex-1">Your product against 0–3 benchmarks: conclusion card, diagnosis, $1,000 cold-start plan, 30-day schedule</span><span class="text-xs text-[color:var(--ink-faint)] shrink-0">110 credits · ~10 min</span></div><div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 px-4 py-3"><code class="text-sm font-semibold text-[color:var(--ink)] sm:w-56 shrink-0">run_growth_plan</code><span class="text-sm text-[color:var(--ink-muted)] flex-1">Research on 1–3 competitors plus an execution plan with budget, owner, metric and stop rule per action</span><span class="text-xs text-[color:var(--ink-faint)] shrink-0">250 credits · 10–20 min</span></div></div></div><div class="mb-6"><h3 class="text-sm uppercase tracking-widest text-[color:var(--ink-faint)] mb-2">Read results</h3><div class="divide-y divide-[color:var(--border)] border border-[color:var(--border)] rounded-lg"><div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 px-4 py-3"><code class="text-sm font-semibold text-[color:var(--ink)] sm:w-56 shrink-0">get_report_status</code><span class="text-sm text-[color:var(--ink-muted)] flex-1">Poll a quick scan</span><span class="text-xs text-[color:var(--ink-faint)] shrink-0">free</span></div><div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 px-4 py-3"><code class="text-sm font-semibold text-[color:var(--ink)] sm:w-56 shrink-0">get_report</code><span class="text-sm text-[color:var(--ink-muted)] flex-1">Report as JSON with the evidence table</span><span class="text-xs text-[color:var(--ink-faint)] shrink-0">free</span></div><div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 px-4 py-3"><code class="text-sm font-semibold text-[color:var(--ink)] sm:w-56 shrink-0">get_report_markdown</code><span class="text-sm text-[color:var(--ink-muted)] flex-1">Report as Markdown</span><span class="text-xs text-[color:var(--ink-faint)] shrink-0">free</span></div><div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 px-4 py-3"><code class="text-sm font-semibold text-[color:var(--ink)] sm:w-56 shrink-0">get_growth_audit</code><span class="text-sm text-[color:var(--ink-muted)] flex-1">Poll and read a Growth Audit</span><span class="text-xs text-[color:var(--ink-faint)] shrink-0">free</span></div><div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 px-4 py-3"><code class="text-sm font-semibold text-[color:var(--ink)] sm:w-56 shrink-0">get_growth_plan</code><span class="text-sm text-[color:var(--ink-muted)] flex-1">Poll a plan; the conclusion card arrives first</span><span class="text-xs text-[color:var(--ink-faint)] shrink-0">free</span></div><div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 px-4 py-3"><code class="text-sm font-semibold text-[color:var(--ink)] sm:w-56 shrink-0">list_my_reports</code><span class="text-sm text-[color:var(--ink-muted)] flex-1">Your last 50 reports</span><span class="text-xs text-[color:var(--ink-faint)] shrink-0">free</span></div><div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 px-4 py-3"><code class="text-sm font-semibold text-[color:var(--ink)] sm:w-56 shrink-0">browse_public_reports</code><span class="text-sm text-[color:var(--ink-muted)] flex-1">Published sample reports, no key needed</span><span class="text-xs text-[color:var(--ink-faint)] shrink-0">free</span></div></div></div><div class="mb-6"><h3 class="text-sm uppercase tracking-widest text-[color:var(--ink-faint)] mb-2">Account</h3><div class="divide-y divide-[color:var(--border)] border border-[color:var(--border)] rounded-lg"><div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 px-4 py-3"><code class="text-sm font-semibold text-[color:var(--ink)] sm:w-56 shrink-0">estimate_cost</code><span class="text-sm text-[color:var(--ink-muted)] flex-1">Credit price of a task before you run it</span><span class="text-xs text-[color:var(--ink-faint)] shrink-0">free</span></div><div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 px-4 py-3"><code class="text-sm font-semibold text-[color:var(--ink)] sm:w-56 shrink-0">get_balance</code><span class="text-sm text-[color:var(--ink-muted)] flex-1">Balance shared by the web app and all keys</span><span class="text-xs text-[color:var(--ink-faint)] shrink-0">free</span></div><div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 px-4 py-3"><code class="text-sm font-semibold text-[color:var(--ink)] sm:w-56 shrink-0">list_usage</code><span class="text-sm text-[color:var(--ink-muted)] flex-1">Recent charges and refunds</span><span class="text-xs text-[color:var(--ink-faint)] shrink-0">free</span></div></div></div>
+  </section>
 
-    <p class="text-xs text-[color:var(--ink-faint)] border-t border-[color:var(--border)] pt-6">
-        Built on the official <a href="https://modelcontextprotocol.io" class="underline">Model Context Protocol</a> · Source on
-        <a href="https://clawhub.ai/user/gingiris" class="underline">GitHub</a>.
-    </p>
+  <section class="mb-12 grid md:grid-cols-2 gap-4">
+    <div class="card-subtle rounded-xl p-5"><h2 class="font-serif text-xl mb-2">Credits</h2><ul class="list-disc pl-5 text-sm text-[color:var(--ink-muted)] space-y-1.5"><li>One balance for the web app, the API and every MCP key, at the same price per task.</li><li>Failed jobs are refunded in full. Growth Audits and plans that miss the quality bar (70/100, no hard red lines) are refunded too.</li><li>New accounts get 30 free credits. Pro is $29/month for 350 credits, enough for one full growth plan.</li></ul><a class="inline-block mt-3 text-sm underline" href="/pricing.html">See pricing →</a></div>
+    <div class="card-subtle rounded-xl p-5"><h2 class="font-serif text-xl mb-2">Full documentation</h2><p class="text-sm text-[color:var(--ink-muted)] mb-4">Parameters, return values, workflows, error codes and key security.</p><a class="btn-primary inline-block rounded-lg px-4 py-2 text-sm font-medium" href="/docs/mcp-guide.html">Open the MCP guide →</a></div>
+  </section>
+
+  <section class="mb-10">
+    <h2 class="font-serif text-2xl mb-3">Troubleshooting</h2>
+    <dl class="text-sm space-y-4"><div><dt class="text-[color:var(--ink)] font-medium">AUTH_REQUIRED</dt><dd class="text-[color:var(--ink-faint)] mt-0.5">Check the <code class='inline'>Bearer anl_mcp_</code> header, or create a new key and revoke the old one.</dd></div><div><dt class="text-[color:var(--ink)] font-medium">INSUFFICIENT_CREDITS</dt><dd class="text-[color:var(--ink-faint)] mt-0.5">Top up or subscribe on the <a class='underline' href='/pricing.html'>pricing page</a>.</dd></div><div><dt class="text-[color:var(--ink)] font-medium">Tools don't show up</dt><dd class="text-[color:var(--ink-faint)] mt-0.5">Restart the client or open a new chat. Tools load when a session starts.</dd></div><div><dt class="text-[color:var(--ink)] font-medium">Still stuck?</dt><dd class="text-[color:var(--ink-faint)] mt-0.5">Add WeChat 15290810236 or contact us at <a class='underline' href='https://gingiris.com/'>gingiris.com</a> with your job_id.</dd></div></dl>
+  </section>
 </main>
 
 <script src="/js/health.js"></script>
@@ -374,7 +270,7 @@ document.querySelectorAll('.copy-btn').forEach(btn => {
         create.disabled = true; const label = create.textContent; create.textContent = 'Creating…';
         try {
             const data = await api('/api/mcp/keys', { method: 'POST', body: JSON.stringify({ name: name.value.trim() || 'MCP key' }) });
-            raw.textContent = data.key || ''; once.classList.remove('hidden'); await loadKeys();
+            raw.textContent = data.key || ''; once.classList.remove('hidden'); window._mcpFillKey?.(data.key || ''); await loadKeys();
         } catch (error) { setStatus(error.message || 'Unable to create key.'); }
         finally { create.disabled = false; create.textContent = label; }
     };
@@ -389,6 +285,27 @@ document.querySelectorAll('.copy-btn').forEach(btn => {
     };
     watchAuth();
     setInterval(watchAuth, 1000);
+})();
+</script>
+<script>
+(() => {
+  const EP = 'https://www.analook.com/mcp/';
+  document.querySelectorAll('.mcp-tabs button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.mcp-tabs button').forEach(x => x.setAttribute('aria-selected', String(x === b)));
+    document.querySelectorAll('.mcp-panel').forEach(p => p.classList.toggle('hidden', p.dataset.panel !== b.dataset.tab));
+  }));
+  const tab = new URLSearchParams(location.search).get('client');
+  if (tab) document.querySelector(`.mcp-tabs button[data-tab="${CSS.escape(tab)}"]`)?.click();
+  function enable(a, href) { a.href = href; a.classList.remove('opacity-50', 'pointer-events-none'); a.removeAttribute('aria-disabled'); a.removeAttribute('title'); }
+  window._mcpFillKey = key => {
+    key = (key || '').trim();
+    if (!/^anl_mcp_[A-Za-z0-9_-]+$/.test(key)) return;
+    document.querySelectorAll('.mcp-key').forEach(s => { s.textContent = key; });
+    const auth = { Authorization: 'Bearer ' + key };
+    enable(document.getElementById('add-cursor'), 'cursor://anysphere.cursor-deeplink/mcp/install?name=analook&config=' + encodeURIComponent(btoa(JSON.stringify({ url: EP, headers: auth }))));
+    enable(document.getElementById('add-vscode'), 'vscode:mcp/install?' + encodeURIComponent(JSON.stringify({ name: 'analook', type: 'http', url: EP, headers: auth })));
+  };
+  document.getElementById('mcp-key-paste').addEventListener('input', e => window._mcpFillKey(e.target.value));
 })();
 </script>
 <!-- ac:footer --><footer class="ac-footer"><div class="ac-wrap"><div class="ac-about"><a class="ac-brand" href="/">Analook</a><p>Analook is an evidence-led competitor research and growth diagnosis tool by Gingiris, the growth team behind 30+ Product Hunt #1 launches. Every finding links to a public source and states its gaps instead of guessing.</p><a class="ac-gingiris" href="https://gingiris.com/" rel="noopener" target="_blank">A Gingiris product ↗</a></div><div class="ac-cols"><div><h2>Product</h2><ul><li><a href="/workspace.html">Competitor report</a></li><li><a href="/growth-audit.html">Growth Audit</a></li><li><a href="/open-source-growth-attribution.html">Open-source diagnosis</a></li><li><a href="/autopilot.html">Growth Autopilot</a></li><li><a href="/timeline.html">Website timeline</a></li><li><a href="/scorecard.html">Growth scorecard</a></li><li><a href="/docs/mcp.html">MCP & API</a></li><li><a href="/pricing.html">Pricing</a></li></ul></div><div><h2>Reports & research</h2><ul><li><a href="/reports/">All sample reports</a></li><li><a href="/reports/cursor.html">Cursor teardown</a></li><li><a href="/reports/linear.html">Linear teardown</a></li><li><a href="/reports/vercel.html">Vercel teardown</a></li><li><a href="/research/">Research</a></li><li><a href="/research/competitive-intelligence-market-2026.html">CI market map 2026</a></li></ul></div><div><h2>Compare</h2><ul><li><a href="/compare/similarweb.html">Analook vs SimilarWeb</a></li><li><a href="/compare/semrush.html">Analook vs Semrush</a></li><li><a href="/compare/ahrefs.html">Analook vs Ahrefs</a></li><li><a href="/compare/crayon.html">Analook vs Crayon</a></li><li><a href="/compare/klue.html">Analook vs Klue</a></li><li><a href="/compare/visualping.html">Analook vs Visualping</a></li><li><a href="/compare/owler.html">Analook vs Owler</a></li><li><a href="/comparison.html">All comparisons</a></li></ul></div><div><h2>Alternatives</h2><ul><li><a href="/alternatives/similarweb.html">SimilarWeb alternatives</a></li><li><a href="/alternatives/semrush.html">Semrush alternatives</a></li><li><a href="/alternatives/ahrefs.html">Ahrefs alternatives</a></li><li><a href="/alternatives/klue.html">Klue alternatives</a></li><li><a href="/alternatives/crayon.html">Crayon alternatives</a></li><li><a href="/alternatives/moz.html">Moz alternatives</a></li><li><a href="/alternatives/spyfu.html">SpyFu alternatives</a></li><li><a href="/alternatives/">All alternatives</a></li></ul></div><div><h2>Resources</h2><ul><li><a href="/blog/">Blog</a></li><li><a href="/blog/competitive-analysis-guide-2026.html">Competitive analysis guide</a></li><li><a href="/blog/competitive-analysis-template-2026.html">Competitive analysis template</a></li><li><a href="/blog/how-to-find-competitor-traffic-sources.html">Find competitor traffic sources</a></li><li><a href="/blog/product-hunt-launch-strategy.html">Product Hunt launch strategy</a></li><li><a href="https://gingiris.tools/" rel="noopener" target="_blank">Gingiris growth playbooks</a></li><li><a href="/llms.txt">llms.txt</a></li></ul></div><div><h2>Company</h2><ul><li><a href="https://gingiris.com/" rel="noopener" target="_blank">Gingiris</a></li><li><a href="/contact.html">Contact</a></li><li><a href="/terms.html">Terms</a></li><li><a href="/privacy.html">Privacy</a></li></ul></div></div><div class="ac-legal"><span>© 2026 Gingiris. All rights reserved.</span><span>analook.com</span></div></div></footer><!-- /ac:footer -->
