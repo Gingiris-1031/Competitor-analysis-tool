@@ -109,3 +109,5 @@ def test_repo_match_is_whole_word_and_exact_link():
     assert not oss._links_repo("https://github.com/acme/toolkit", "acme", "tool")
     assert oss._about("Show HN: tool, a fast CLI", "acme", "tool")
     assert not oss._about("Show HN: toolkit for agents", "acme", "tool")
+    assert oss._about("Open WebUI adds MCP support", "open-webui", "open-webui")
+    assert oss._about("用open-webui搭了个本地助手", "open-webui", "open-webui")
