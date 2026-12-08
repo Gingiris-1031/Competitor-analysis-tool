@@ -137,7 +137,9 @@ class Engine:
         spec = C.ALL_CHAPTERS.get(cid)
         if cid == "A0":
             title, max_chars, instr = "决策摘要", 900, C.A0_SYSTEM_EXTRA
-            context = "已完成的研究章节：\n\n" + "\n\n".join(self.chapters[k] for k in sorted(self.chapters) if k.startswith("A") and k != "A0")
+            context = ("结论卡（A0 的主渠道、优先级和判断必须与它一致，不得矛盾）：\n" + render_card(self.card) +
+                       "\n\n已完成的研究章节：\n\n" +
+                       "\n\n".join(self.chapters[k] for k in sorted(self.chapters) if k.startswith("A") and k != "A0"))
         elif cid.startswith("A"):
             _, title, kinds, max_chars, instr = spec
             context = "证据表：\n" + self.reg.render(kinds) + "\n\n" + self.reg.coverage()
@@ -197,6 +199,8 @@ class Engine:
         if not text:
             return
         user = f"本章原文：\n{text}\n\n审稿指出的问题：\n- " + "\n- ".join(problems[:12])
+        if cid == "A0":
+            user += "\n\n结论卡（改后的 A0 必须与它一致）：\n" + render_card(self.card)
         try:
             async with self.sem:
                 data = await self.llm.chat_json(PATCH_SYSTEM, user, max_tokens=3000, temperature=0.1,
@@ -313,8 +317,8 @@ class Engine:
         self.progress("collected", len(self.reg.items))
         t_collect = time.time() - t0
         await asyncio.gather(*[self._write(c[0]) for c in self.a_chapters])
-        await asyncio.gather(self._write("A0"), self._card())
-        await asyncio.gather(*[self._write(c[0]) for c in self.b_chapters])
+        await self._card()
+        await asyncio.gather(self._write("A0"), *[self._write(c[0]) for c in self.b_chapters])
         t_first = time.time() - t0
         if self.on_draft:
             self.on_draft(self.markdown())
@@ -360,7 +364,8 @@ class Engine:
             else:
                 tasks = [self._patch(cid, f) for cid, f in fixes.items() if cid in self.chapters]
             if card_fixes:
-                tasks.append(self._card(card_fixes))
+                # A0 and B chapters are rewritten against the corrected card, so they cannot contradict it.
+                await self._card(card_fixes)
             await asyncio.gather(*tasks)
             if rnd == self.max_rounds - 1:
                 await self._enforce_length()
