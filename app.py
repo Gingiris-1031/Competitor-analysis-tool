@@ -469,38 +469,6 @@ async def test_llm_full():
 # Payment endpoints — Polar.sh
 # =========================================================================
 
-@app.get("/api/pricing")
-async def get_pricing():
-    """Return pricing plans for the frontend."""
-    return {
-        "plans": [
-            {"key": "free", "name": "Free", "price": 0, "period": "once", "credits": 2, "features": ["2 free reports", "Basic analysis"]},
-            {"key": "pro", "name": "Pro", "price": 19, "period": "month", "credits": 30, "features": ["30 reports/month", "Full analysis", "AI insights", "Export"]},
-            {"key": "team", "name": "Team", "price": 79, "period": "month", "credits": 100, "features": ["100 reports/month", "Full analysis", "AI insights", "Export", "Priority support"]},
-            {"key": "single_report", "name": "Single Report", "price": 5, "period": "once", "credits": 1, "features": ["1 full analysis report"]},
-            # Growth Audit is a CREDIT-PRICED tool (10 credits / use). It's not a
-            # standalone purchase tier — to run it you buy Pro ($19/mo → 3 audits/mo)
-            # or Team. No standalone Polar product exists for it; if a one-time
-            # tier is re-added later, also wire POLAR_PRODUCT_GROWTH + the
-            # add_credits branch in modules/polar_payment.py.
-            {"key": "autopilot", "name": "Growth Autopilot", "price": 49, "period": "month", "credits": 30, "features": [
-                "10 tracked products (weekly audit + diff)",
-                "Competitive Lens: 3 competitors as benchmark per product",
-                "Weekly email digest with progress timeline",
-                "30 audit credits (covers Pro audit usage too)",
-                "Full /api/autopilot access",
-            ]},
-            {"key": "autopilot_team", "name": "Autopilot Team", "price": 149, "period": "month", "credits": 100, "features": [
-                "30 tracked products (daily audit + diff)",
-                "20 competitors / product",
-                "Daily digest + Slack/Discord webhook",
-                "PDF history export",
-                "Priority support",
-            ]},
-        ],
-    }
-
-
 @app.post("/api/checkout")
 async def create_checkout_session(request: Request):
     """Create a checkout session (Clink by default, Polar as legacy fallback)."""

@@ -586,6 +586,13 @@ async def save_account_profile(profile: dict) -> bool:
                 resp = await c.post(
                     _records_url(ACCOUNT_PROFILES_TABLE), json=[row], headers=_headers(write=True),
                 )
+                if resp.status_code == 409:
+                    # A concurrent request created the mirror first; update it instead.
+                    resp = await c.patch(
+                        _records_url(ACCOUNT_PROFILES_TABLE),
+                        params={"legacy_user_id": f"eq.{row['legacy_user_id']}"},
+                        json=row, headers=_headers(write=True),
+                    )
             if resp.status_code >= 300:
                 log.error("InsForge account profile save failed user=%s status=%s", row["legacy_user_id"], resp.status_code)
                 return False
@@ -610,10 +617,25 @@ async def record_account_credit_event(
     must be operational only: never include emails, bearer tokens, URLs, or
     report contents.
     """
+    result = await insert_account_credit_event(
+        profile, delta, reason, source_event_id=source_event_id, metadata=metadata
+    )
+    return result != "failed"
+
+
+async def insert_account_credit_event(
+    profile: dict,
+    delta: int,
+    reason: str,
+    *,
+    source_event_id: str | None = None,
+    metadata: dict | None = None,
+) -> str:
+    """Write one ledger row; returns "inserted", "duplicate" (same source id) or "failed"."""
     if not enabled() or not profile.get("id") or not profile.get("email") or not delta:
-        return False
+        return "failed"
     if not await save_account_profile(profile):
-        return False
+        return "failed"
     row = {
         "legacy_user_id": str(profile["id"]),
         "delta": int(delta),
@@ -630,13 +652,33 @@ async def record_account_credit_event(
             # Retried webhook/promo events carry the same source id; an existing
             # ledger row means the desired immutable event is already present.
             if resp.status_code == 409 and source_event_id:
-                return True
+                return "duplicate"
             if resp.status_code >= 300:
                 log.error("InsForge credit ledger write failed reason=%s status=%s", reason, resp.status_code)
+                return "failed"
+        return "inserted"
+    except Exception as e:
+        log.error("InsForge credit ledger write exception reason=%s: %s", reason, e)
+        return "failed"
+
+
+async def delete_account_credit_event(source_event_id: str) -> bool:
+    """Remove a claim row whose balance mutation failed, so the payment can be retried."""
+    if not enabled() or not source_event_id:
+        return False
+    try:
+        async with httpx.AsyncClient(timeout=_TIMEOUT) as c:
+            resp = await c.delete(
+                _records_url(ACCOUNT_CREDIT_LEDGER_TABLE),
+                params={"source_event_id": f"eq.{str(source_event_id)[:200]}"},
+                headers=_headers(write=True),
+            )
+            if resp.status_code >= 300:
+                log.error("InsForge credit claim release failed source=%s status=%s", source_event_id, resp.status_code)
                 return False
         return True
     except Exception as e:
-        log.error("InsForge credit ledger write exception reason=%s: %s", reason, e)
+        log.error("InsForge credit claim release exception source=%s: %s", source_event_id, e)
         return False
 
 
