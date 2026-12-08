@@ -11,7 +11,7 @@ from . import scorer as S
 from .collect import collect
 from .llm import LLM
 
-SELL_SCORE = 75
+SELL_SCORE = S.SELL_SCORE
 LENGTH_FACTOR = 0.7
 A_MAX_CHARS, B_MAX_CHARS = 12000, 15000
 FIT_SYSTEM = (
@@ -113,7 +113,7 @@ class Engine:
     a_chapters, b_chapters = C.chapter_set()
     rubric = S.RUBRIC
 
-    def __init__(self, brand: dict, competitors: list, *, lang="zh", market_db="us", target=80, max_rounds=3,
+    def __init__(self, brand: dict, competitors: list, *, lang="zh", market_db="us", target=SELL_SCORE, max_rounds=3,
                  data_budget_usd=4.0, concurrency=12, progress=None, on_draft=None, kind="plan"):
         self.on_draft = on_draft
         self.kind = kind
@@ -137,7 +137,9 @@ class Engine:
         spec = C.ALL_CHAPTERS.get(cid)
         if cid == "A0":
             title, max_chars, instr = "决策摘要", 900, C.A0_SYSTEM_EXTRA
-            context = "已完成的研究章节：\n\n" + "\n\n".join(self.chapters[k] for k in sorted(self.chapters) if k.startswith("A") and k != "A0")
+            context = ("结论卡（A0 的主渠道、优先级和判断必须与它一致，不得矛盾）：\n" + render_card(self.card) +
+                       "\n\n已完成的研究章节：\n\n" +
+                       "\n\n".join(self.chapters[k] for k in sorted(self.chapters) if k.startswith("A") and k != "A0"))
         elif cid.startswith("A"):
             _, title, kinds, max_chars, instr = spec
             context = "证据表：\n" + self.reg.render(kinds) + "\n\n" + self.reg.coverage()
@@ -154,7 +156,7 @@ class Engine:
                      "\n\n审稿意见（必须全部修正，其余保持）：\n- " + "\n- ".join(fixes[:12]))
         async with self.sem:
             text = await self.llm.chat(self._sys(cid, title, int(max_chars * LENGTH_FACTOR)), user,
-                                       max_tokens=6000 if cid == "B6" else 3500)
+                                       role="writer" if fixes else "draft", max_tokens=6000 if cid == "B6" else 3500)
         self.chapters[cid] = text
         self.progress("chapter", cid)
 
@@ -197,6 +199,8 @@ class Engine:
         if not text:
             return
         user = f"本章原文：\n{text}\n\n审稿指出的问题：\n- " + "\n- ".join(problems[:12])
+        if cid == "A0":
+            user += "\n\n结论卡（改后的 A0 必须与它一致）：\n" + render_card(self.card)
         try:
             async with self.sem:
                 data = await self.llm.chat_json(PATCH_SYSTEM, user, max_tokens=3000, temperature=0.1,
@@ -228,6 +232,28 @@ class Engine:
                 m = re.search(re.escape(head.rstrip("。！？；")) + r"[^。！？；\n]*[。！？；]?", line)
                 text = text.replace(m.group(0), "", 1) if m else text
             self.chapters[cid] = text
+
+    def _clear_last_redlines(self, final: dict) -> None:
+        """An over-the-bar report blocked only by sentence-level redlines from the last judge pass: drop those
+        sentences, then re-check. It stays blocked if any redline is still found or a flagged quote survives."""
+        if final["score"] < SELL_SCORE or not final["redlines"] or any(r["type"] not in STRIPPABLE for r in final["redlines"]):
+            return
+        squash = lambda t: re.sub(r"[\s*`_#>]+", "", str(t))
+        for r in final["redlines"]:
+            head = (r.get("detail") or r.get("quote") or "").strip()[:60]
+            if head.startswith("|") or any(ln.lstrip().startswith("|") and squash(head) in squash(ln)
+                                           for ln in "\n".join(self.chapters.values()).splitlines()):
+                return
+        kept = dict(self.chapters)
+        self._strip_units(final["redlines"])
+        text = squash("\n".join(self._checkable().values()))
+        left = R.redlines(R.check(self._checkable(), self.card, self.reg.ids(), self.lang, self.audit_date,
+                                  evidence_text=self.reg.render(), limits=self._limits()))
+        left += [r for r in final["redlines"] if squash((r.get("quote") or r.get("detail") or "")[:60]) in text]
+        if left:
+            self.chapters = kept
+            return
+        final["stripped"], final["redlines"] = final["redlines"], []
 
     async def _enforce_length(self, passes: int = 3):
         """Shave only the excess 字数 over each cap, taking it first from chapters past their own limit."""
@@ -313,8 +339,8 @@ class Engine:
         self.progress("collected", len(self.reg.items))
         t_collect = time.time() - t0
         await asyncio.gather(*[self._write(c[0]) for c in self.a_chapters])
-        await asyncio.gather(self._write("A0"), self._card())
-        await asyncio.gather(*[self._write(c[0]) for c in self.b_chapters])
+        await self._card()
+        await asyncio.gather(self._write("A0"), *[self._write(c[0]) for c in self.b_chapters])
         t_first = time.time() - t0
         if self.on_draft:
             self.on_draft(self.markdown())
@@ -348,7 +374,10 @@ class Engine:
                     fixes.setdefault(ch.strip() or "card", []).append(
                         f"[{i['type']}] {i.get('detail') or i.get('quote', '')} {i.get('why', '')}".strip())
             card_fixes = fixes.pop("card", None) or fixes.pop("结论卡", None)
-            if rnd < self.max_rounds - 1:
+            if judged["total"] >= SELL_SCORE:
+                # Already over the bar: only the redlined sentences change, so the rest cannot regress.
+                tasks = [self._patch(cid, f) for cid, f in fixes.items() if cid in self.chapters]
+            elif rnd < self.max_rounds - 1:
                 for item in judged["items"]:
                     if item["score"] < item["max"] * 0.8 and item["fix"]:
                         for ch in item["chapters"][:2]:
@@ -357,13 +386,16 @@ class Engine:
             else:
                 tasks = [self._patch(cid, f) for cid, f in fixes.items() if cid in self.chapters]
             if card_fixes:
-                tasks.append(self._card(card_fixes))
+                # A0 and B chapters are rewritten against the corrected card, so they cannot contradict it.
+                await self._card(card_fixes)
             await asyncio.gather(*tasks)
             if rnd == self.max_rounds - 1:
                 await self._enforce_length()
                 self._strip_units(judge_red + R.redlines(R.check(self._checkable(), self.card, self.reg.ids(), self.lang,
                                                                  self.audit_date, evidence_text=self.reg.render(),
                                                                  limits=self._limits())))
+        self._clear_last_redlines(rounds[-1])
+        snapshots[-1] = (dict(self.chapters), snapshots[-1][1])
         pick = best_round(rounds)
         self.chapters, self.card = snapshots[pick]
         final = rounds[pick]

@@ -181,7 +181,7 @@ async def _mentions(reg: Registry, ent: dict, client: aisa.AisaClient):
                 continue  # drop results about a namesake (e.g. Chevy Bolt for bolt.new)
             found += 1
             reg.add(name, "web_" + kind, f"{r.get('title')}｜{r.get('snippet')}", r.get("url") or "",
-                    date=str(r.get("age") or ""), source="Brave 搜索结果（第三方页面摘要）", confidence="medium")
+                    date=str(r.get("age") or ""), source="网页搜索结果（第三方页面摘要）", confidence="medium")
     if not found:
         reg.gap(name, "web_reviews", "搜索未返回与该主体相关的评价/发布/替代方案页面", "A8 用户抱怨缺失")
 

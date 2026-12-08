@@ -38,7 +38,8 @@ def rubric_text(rubric=RUBRIC) -> str:
     return "\n".join(f"{rid} {name}（满分 {mx}，看 {','.join(ch)}）：{crit}" for rid, name, mx, ch, crit in rubric)
 
 
-BORDER = (71, 79)
+SELL_SCORE = 70
+BORDER = (SELL_SCORE - 4, SELL_SCORE + 4)
 
 
 async def score(llm, report_md: str, evidence_text: str, passes: int = 2, rubric=RUBRIC) -> dict:
