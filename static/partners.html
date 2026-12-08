@@ -77,7 +77,7 @@ body{font-family:Inter,-apple-system,system-ui,sans-serif;background:var(--bg);c
 
             <div class="card p-6" id="apply">
                 <h2 class="text-sm font-semibold uppercase tracking-wide text-[color:var(--ink-muted)] mb-3">Apply</h2>
-                <form id="partner-form" class="space-y-3 text-sm">
+                <form id="partner-form" method="post" action="/api/partners/apply" class="space-y-3 text-sm">
                     <label class="block">Name<input name="name" required maxlength="120" class="mt-1 w-full border rounded px-3 py-2"></label>
                     <label class="block">Email<input name="email" type="email" required maxlength="200" class="mt-1 w-full border rounded px-3 py-2"></label>
                     <label class="block">Website or main channel<input name="website" required maxlength="300" placeholder="https://" class="mt-1 w-full border rounded px-3 py-2"></label>
