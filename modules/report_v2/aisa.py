@@ -8,6 +8,7 @@ import os
 import time
 
 import httpx
+from traceroot import observe
 
 BASE = "https://api.aisa.one/apis/v1"
 PRICES = {
@@ -80,6 +81,7 @@ class AisaClient:
         self.calls: list[dict] = []
         self._lock = asyncio.Lock()
 
+    @observe(name="aisa.get", type="tool")
     async def get(self, path: str, params: dict):
         price = PRICES.get(path, 0.05)
         cache_file = _cache_file(path, params)

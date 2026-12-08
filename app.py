@@ -11,6 +11,7 @@ from fastapi import FastAPI, BackgroundTasks, UploadFile, File, Form, Request, R
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, PlainTextResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel
+from traceroot import observe
 from typing import Optional
 from urllib.parse import urlparse
 
@@ -65,8 +66,23 @@ PRODUCTS = CLINK_PRODUCTS if _PAYMENT_PROVIDER == "clink" else POLAR_PRODUCTS
 # "Task group is not initialized" on the first request.
 from contextlib import asynccontextmanager as _asynccontextmanager
 
+def _init_tracing() -> None:
+    from pathlib import Path
+    from dotenv import load_dotenv
+    load_dotenv(Path(__file__).resolve().parent / ".env")
+    if not os.getenv("TRACEROOT_API_KEY"):
+        return
+    try:
+        import traceroot
+        traceroot.initialize()
+    except Exception as e:
+        log.warning("traceroot init failed, tracing disabled: %s", e)
+        traceroot.initialize(enabled=False)
+
+
 @_asynccontextmanager
 async def _analook_lifespan(app_):
+    _init_tracing()
     from modules import insforge_client as _ic
     _sweeper = asyncio.create_task(_report_v2_sweeper()) if _ic.enabled() else None
     try:
@@ -1535,6 +1551,7 @@ _suggest_hits: dict[str, list[float]] = {}
 
 
 @app.get("/api/v2/competitor-suggestions")
+@observe(name="competitor_suggestions", type="agent")
 async def competitor_suggestions(request: Request, url: str = ""):
     """Prefill 1-3 competitors for the workspace so users don't have to research them first."""
     from modules.report_v2 import service as report_v2

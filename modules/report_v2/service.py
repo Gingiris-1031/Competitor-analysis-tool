@@ -12,6 +12,8 @@ import time
 import uuid
 from urllib.parse import urlparse
 
+from traceroot import observe, update_current_trace
+
 from modules.credit_catalog import MAX_GROWTH_PLAN_COMPETITORS, report_v2_mode
 
 from .chapters import B_CHAPTERS
@@ -275,7 +277,9 @@ async def _heartbeat(job_id: str, job: dict) -> None:
         await asyncio.sleep(SNAPSHOT_EVERY_S)
 
 
+@observe(name="growth_plan", type="agent")
 async def _run(job_id: str, persist) -> None:
+    update_current_trace(user_id=str(jobs[job_id].get("user_id") or ""), session_id=job_id)
     hb = asyncio.create_task(_heartbeat(job_id, jobs[job_id]))
     try:
         await _run_job(job_id, persist, hb)
