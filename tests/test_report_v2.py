@@ -1,6 +1,7 @@
 import asyncio
 import os
 import time
+import re
 import unittest
 from unittest import mock
 
@@ -1161,3 +1162,71 @@ def test_preview_job_runs_quick_scan_and_ends_locked(monkeypatch):
     asyncio.run(service._run_job("gp-prev", lambda *a: None, None))
     assert service.jobs["gp-prev"]["ran_scan"]
     assert service._progress_view(service.jobs["gp-prev"])["expected_s"] == service.KINDS["scan"]["expected"]["en"]
+
+
+def test_english_chapters_use_english_tokens():
+    from modules.report_v2 import redlines as R2
+    ok = ("## A4. Traffic\nCreem has about 12,000 organic visits (Confidence: Medium | E1). "
+          "The search signal is the main driver (Confidence: Medium).\n**So we should:** invest in SEO.")
+    assert {i["type"] for i in R2.check({"A4": ok}, {}, {"E1"}, "en", "2026-12-07") if i["chapter"] == "A4"} == set()
+    bad = ("## A4. Traffic\nWaffo gets 50,000 monthly visits. 这一段没有翻译成英文，直接把中文留在了英文报告里面。\n"
+           "Creem is strong (Confidence: High | E1).")
+    found = {i["type"] for i in R2.check({"A4": bad}, {}, {"E1"}, "en", "2026-12-07")}
+    assert {"unsourced_number", "chinese_leak", "missing_decision"} <= found
+    term = "Build a dedicated 承接 page for it (Confidence: Medium | E1).\n**So we should:** ship it."
+    assert "chinese_leak" in {i["type"] for i in R2.check({"A4": term}, {}, {"E1"}, "en", "2026-12-07")}
+    plan = "| Reddit | budget $200 | target 20 signups |\n**So we should:** run the test."
+    assert {i["type"] for i in R2.check({"B3": plan}, {}, set(), "en", "2026-12-07") if i["chapter"] == "B3"} == set()
+
+
+def test_english_card_accepts_english_confidence_and_renders_english():
+    from modules.report_v2 import redlines as R2
+    from modules.report_v2.engine import render_card as rc
+    item = {"text": "x", "confidence": "medium", "evidence": ["E1"]}
+    card = {"verdict": "Win on search", "verdict_confidence": "high", "verdict_evidence": ["E1"], "pivots": item,
+            "best_channel": item, "borrow": [item] * 3, "avoid": [item] * 3,
+            "actions": [{"action": "a", "why": "b", "budget": "$1", "owner": "c", "metric": "d", "stop_rule": "e",
+                         "confidence": "low", "evidence": [], "chapter": "B3"}] * 3}
+    assert R2.check_card(card) == []
+    md = rc(card, "en")
+    assert "## Verdict card" in md and "(Confidence: high | E1)" in md and "| Action | Why |" in md
+    assert not re.search(r"[\u4e00-\u9fff]", md)
+
+
+def test_english_engine_scales_limits_and_writes_english_titles():
+    from modules.report_v2 import chapters as C2
+    from modules.report_v2.engine import Engine
+    eng = Engine({"name": "Waffo", "url": "https://waffo.ai"}, [{"name": "Creem", "url": "https://creem.io"}], lang="en")
+    zh = Engine({"name": "Waffo", "url": "https://waffo.ai"}, [{"name": "Creem", "url": "https://creem.io"}])
+    assert eng._limits()["A1"] == int(zh._limits()["A1"] * C2.EN_WORDS) and eng._cap("A") < zh._cap("A")
+    sys = C2.writer_system("A1", "产品与商业模式", 900, brand="Waffo", competitors="Creem", lang="en", audit_date="2026-12-07")
+    assert "## A1. Product and business model" in sys and "**So we should:**" in sys
+
+
+def test_english_appendix_translates_only_chinese_evidence_rows():
+    from modules.report_v2 import translate as T
+
+    class FakeLLM:
+        async def chat(self, sys, text, **k):
+            return text.replace("导航：Pricing", "Nav: Pricing").replace("官网实抓", "Website (fetched live)")
+
+    md = ("## A1. Product\nText (Confidence: High | E1)\n\n## Appendix: Evidence table\n\n| ID | Entity |\n\n"
+          "| E1 | Waffo | site | 官网实抓 | 2026-12-07 | 导航：Pricing | https://waffo.ai |\n\n| E2 | Creem | seo | Semrush | x | 634 | u |")
+    out = asyncio.run(T.english_appendix(FakeLLM(), md))
+    assert "Nav: Pricing" in out and "| E2 | Creem |" in out and not re.search(r"[\u4e00-\u9fff]", out)
+
+
+def test_namesake_site_on_other_domain_is_dropped():
+    from modules.report_v2.collect import _namesake_site
+    assert _namesake_site("https://waffo.com/en/solutions/ai", "waffo.ai")
+    assert not _namesake_site("https://blog.waffo.ai/post", "waffo.ai")
+    assert not _namesake_site("https://www.waffo.ai/pricing", "waffo.ai")
+    assert not _namesake_site("https://www.producthunt.com/products/waffo", "waffo.ai")
+
+
+def test_last_redline_in_a_table_without_total_drops_the_row():
+    table = _stripper({"B1": "| # | Block | Issue |\n|---|---|---|\n| 4 | Hero | Vague claim |\n| 5 | Trust | No visible customer logos on the site |"})
+    final = {"score": 78.0, "redlines": [{"type": "conclusion_contradicts_data", "chapter": "B1", "quote": "No visible customer logos on the site"}]}
+    with mock.patch.object(R, "check", return_value=[]):
+        table._clear_last_redlines(final)
+    assert not final["redlines"] and "logos" not in table.chapters["B1"] and "Hero" in table.chapters["B1"]

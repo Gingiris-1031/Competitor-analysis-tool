@@ -5,12 +5,31 @@ from .evidence import BLOCKED_PAGE_MARKERS
 
 REDLINE_TYPES = {"unknown_citation", "unsourced_number", "blocked_page_text", "english_leak", "future_date",
                  "card_incomplete", "entity_mixup", "conclusion_contradicts_data", "conflict_averaged",
-                 "report_over_length", "missing_decision"}
+                 "report_over_length", "missing_decision", "chinese_leak"}
 CITE = re.compile(r"\bE(\d{1,4})\b")
 METRIC = re.compile(r"(\$\s?\d|\d[\d,.]*\s?(%|万|亿|K\b|k\b|M\b|美元|元)|\d[\d,]*\s?(次访问|访问量|粉丝|关注者|搜索量|次浏览|个关键词|个自然关键词|位用户|名用户))")
 FACT_WORDS = re.compile(r"(粉丝|月访问|访问量|搜索量|关注者|互动率|排名第|融资|估值|ARR|营收)")
 MARKERS = re.compile(r"(≥|≤|KPI|验收|假设|预算|目标|估算|基准|预期|计划|上限|示例|不超过|以内|至少|门槛|停止|阈值|CAC|LTV|ROI|回本|客单价|毛利|留存|转化率|示意)")
+METRIC_EN = re.compile(r"\d[\d,.]*\s?(visits|visitors|followers|searches|views|keywords|users|customers)\b", re.I)
+FACT_WORDS_EN = re.compile(r"(followers|monthly visits|visits|search volume|engagement rate|ranks? #|ranked|funding|raised|"
+                           r"valuation|revenue)", re.I)
+MARKERS_EN = re.compile(r"\b(assum\w*|budget\w*|target\w*|estimat\w*|benchmark\w*|expect\w*|plan\w*|cap|example|"
+                        r"at most|within|at least|threshold\w*|stop\w*|goal\w*|forecast\w*|projected|hypothe\w*)\b", re.I)
+DECISIONS = ("所以我们该", "So we should")
+CONFIDENCE = re.compile(r"置信度|confidence", re.I)
 EXEMPT_LANG = {"B6", "B7"}
+
+
+def has_decision(text: str) -> bool:
+    return any(d in text for d in DECISIONS)
+
+
+def _metric(unit: str) -> bool:
+    return bool(METRIC.search(unit) or METRIC_EN.search(unit))
+
+
+def _fact(unit: str) -> bool:
+    return bool(FACT_WORDS.search(unit) or FACT_WORDS_EN.search(unit))
 
 
 def _units(text: str):
@@ -21,7 +40,7 @@ def _units(text: str):
         if line.startswith("|"):
             yield line
         else:
-            for part in re.split(r"(?<=[。！？；])", line):
+            for part in re.split(r"(?<=[。！？；])|(?<=[.!?;])\s+", line):
                 if part.strip():
                     yield part.strip()
 
@@ -57,16 +76,16 @@ def check(chapters: dict, card: dict, valid_ids: set, lang: str, audit_date: str
             if marker in lowered and marker not in ("captcha", "access denied"):
                 issues.append({"type": "blocked_page_text", "chapter": cid, "detail": f"正文出现验证/报错页文字：{marker}"})
         for unit in _units(text):
-            if CITE.search(unit) or MARKERS.search(unit) or _grounded(unit, evidence_numbers):
+            if CITE.search(unit) or MARKERS.search(unit) or MARKERS_EN.search(unit) or _grounded(unit, evidence_numbers):
                 continue
-            fact_number = FACT_WORDS.search(unit) and re.search(r"(?<![\d-])\d[\d,.]{2,}(?![\d年-])", unit)
-            if fact_number and not re.fullmatch(r".*\b20\d\d\b.*", unit or "") or fact_number and METRIC.search(unit):
+            fact_number = _fact(unit) and re.search(r"(?<![\d-])\d[\d,.]{2,}(?![\d年-])", unit)
+            if fact_number and not re.fullmatch(r".*\b20\d\d\b.*", unit or "") or fact_number and _metric(unit):
                 issues.append({"type": "unsourced_number", "chapter": cid, "detail": unit[:160]})
                 continue
             if cid.startswith("A") or cid == "card":
-                if METRIC.search(unit):
+                if _metric(unit):
                     issues.append({"type": "unsourced_number", "chapter": cid, "detail": unit[:160]})
-            elif FACT_WORDS.search(unit) and METRIC.search(unit):
+            elif _fact(unit) and _metric(unit):
                 issues.append({"type": "unsourced_number", "chapter": cid, "detail": unit[:160]})
         if lang == "zh" and cid not in EXEMPT_LANG:
             for line in text.splitlines():
@@ -77,18 +96,23 @@ def check(chapters: dict, card: dict, valid_ids: set, lang: str, audit_date: str
                 cjk = len(re.findall(r"[\u4e00-\u9fff]", clean))
                 if letters > 60 and cjk < 6:
                     issues.append({"type": "english_leak", "chapter": cid, "detail": line.strip()[:160]})
+        if lang == "en" and cid not in EXEMPT_LANG:
+            for line in text.splitlines():
+                if len(re.findall(r"[\u4e00-\u9fff]", re.sub(r"https?://\S+|`[^`]*`", " ", line))):
+                    issues.append({"type": "chinese_leak", "chapter": cid, "detail": line.strip()[:160]})
         if cid.startswith("A") or cid == "card":
             uncited = "\n".join(u for u in _units(text) if not CITE.search(u))
             for y, m in re.findall(r"(20\d\d)\s*[-年/.]\s*(\d{1,2})(?!\d)", uncited):
                 if (int(y), int(m)) > (ay, am):
                     issues.append({"type": "future_date", "chapter": cid, "detail": f"出现晚于采集月份的日期 {y}-{m}"})
-            for d in re.findall(r"(?:分析日期|报告日期|采集日期)[:：]?\s*(20\d\d[-年/.]\d{1,2}(?:[-月/.]\d{1,2})?)", text):
+            for d in re.findall(r"(?:分析日期|报告日期|采集日期|Collected on|Report date|Analysis date)[:：]?\s*(20\d\d[-年/.]\d{1,2}(?:[-月/.]\d{1,2})?)", text):
                 if re.sub(r"\D", "", d)[:6] != audit_date.replace("-", "")[:6]:
                     issues.append({"type": "future_date", "chapter": cid, "detail": f"日期与采集日期不符：{d}"})
-        if cid.startswith("A") and cid != "A0" and text.count("置信度") < 2:
+        if cid.startswith("A") and cid != "A0" and len(CONFIDENCE.findall(text)) < 2:
             issues.append({"type": "missing_confidence", "chapter": cid, "detail": "本章判断缺少置信度标注"})
-        if "所以我们该" not in text and cid not in ("A0", "card"):
-            issues.append({"type": "missing_decision", "chapter": cid, "detail": "缺少\"所以我们该\"决策行"})
+        if not has_decision(text) and cid not in ("A0", "card"):
+            issues.append({"type": "missing_decision", "chapter": cid,
+                           "detail": "缺少\"所以我们该\"决策行" if lang != "en" else "Missing the **So we should:** decision line"})
         limit = (limits or {}).get(cid)
         if limit and word_count(text) > limit * 1.5:
             issues.append({"type": "over_length", "chapter": cid,
@@ -97,9 +121,17 @@ def check(chapters: dict, card: dict, valid_ids: set, lang: str, audit_date: str
     return issues
 
 
+class _Conf:
+    """Confidence values a card may carry: Chinese 高/中/低 or English high/medium/low."""
+    ok = {"高", "中", "低", "high", "medium", "low"}
+
+    def __contains__(self, value) -> bool:
+        return str(value or "").strip().lower() in self.ok
+
+
 def check_card(card: dict) -> list:
     problems = []
-    conf = {"高", "中", "低"}
+    conf = _Conf()
     if not (card.get("verdict") or "").strip() or card.get("verdict_confidence") not in conf:
         problems.append("一句话判断或其置信度为空")
     for key in ("pivots", "best_channel"):

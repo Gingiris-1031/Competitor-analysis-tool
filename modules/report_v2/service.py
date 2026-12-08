@@ -18,16 +18,16 @@ from modules.credit_catalog import MAX_GROWTH_PLAN_COMPETITORS, report_v2_mode
 
 from .chapters import chapter_set
 from .engine import Engine
-from .translate import to_english
+from .translate import english_appendix
 
 log = logging.getLogger(__name__)
 
 TASK = "run_growth_plan"
 # kind -> billed task, job-id prefix, typical wall time (s) per language, competitor range
 KINDS = {
-    "plan": {"task": "run_growth_plan", "prefix": "gp", "expected": {"zh": 900, "en": 1080},
+    "plan": {"task": "run_growth_plan", "prefix": "gp", "expected": {"zh": 900, "en": 900},
              "competitors": (1, MAX_GROWTH_PLAN_COMPETITORS)},
-    "audit": {"task": "run_growth_audit", "prefix": "ga", "expected": {"zh": 600, "en": 720},
+    "audit": {"task": "run_growth_audit", "prefix": "ga", "expected": {"zh": 600, "en": 600},
               "competitors": (0, MAX_GROWTH_PLAN_COMPETITORS)},
     "scan": {"task": "quick_scan", "prefix": "qs", "expected": {"zh": 45, "en": 45},
              "competitors": (0, MAX_GROWTH_PLAN_COMPETITORS)},
@@ -488,17 +488,16 @@ async def _run_job(job_id: str, persist, hb) -> None:
         elif event == "scored":
             job["stage"] = "review"
             job["round"] = int(args[0]) + 1 if args else job.get("round", 0) + 1
-        if spec["lang"] == "zh" and eng is not None and not job.get("card") and _card_ready(eng.card):
+        if eng is not None and not job.get("card") and _card_ready(eng.card):
             job["card"] = dict(eng.card)
 
-    eng = Engine(spec["brand"], spec["competitors"], lang="zh", progress=progress, kind=kind,
+    eng = Engine(spec["brand"], spec["competitors"], lang=spec.get("lang", "zh"), progress=progress, kind=kind,
                  data_budget_usd={"audit": AUDIT_DATA_BUDGET_USD, "oss": OSS_DATA_BUDGET_USD}.get(kind, 4.0))
     try:
         res = await asyncio.wait_for(eng.run(), timeout=JOB_TIMEOUT_S)
         if spec["lang"] == "en":
-            job["stage"] = "translate"
             t_translate = time.time()
-            res.update(await asyncio.wait_for(to_english(eng.llm, res["markdown"], res["card"]), timeout=900))
+            res["markdown"] = await asyncio.wait_for(english_appendix(eng.llm, res["markdown"]), timeout=300)
             res.setdefault("timing", {})["translate_s"] = round(time.time() - t_translate)
     except Exception as exc:
         await _fail(job_id, job, persist, hb, exc)

@@ -168,6 +168,14 @@ def _about(text: str, name: str, dom: str) -> bool:
     return name.lower() in text and bool(PRODUCT_CONTEXT.search(text))
 
 
+def _namesake_site(url: str, dom: str) -> bool:
+    """waffo.com is not waffo.ai: a same-name site on another domain is likely a different company."""
+    host = domain_of(url or "")
+    if not host or host == dom or host.endswith("." + dom):
+        return False
+    return host.split(".")[-2 if host.count(".") else 0] == dom.split(".")[0]
+
+
 async def _mentions(reg: Registry, ent: dict, client: aisa.AisaClient):
     name, dom = ent["name"], domain_of(ent["url"])
     queries = {"reviews": f'"{dom}" review OR reddit OR complaints', "launch": f'"{name}" "{dom}" launch OR funding OR "product hunt"',
@@ -177,7 +185,7 @@ async def _mentions(reg: Registry, ent: dict, client: aisa.AisaClient):
     for (kind, _), (rows, err) in zip(queries.items(), results):
         for r in rows:
             text = f"{r.get('title')} {r.get('snippet')} {r.get('url')}".lower()
-            if not _about(text, name, dom):
+            if not _about(text, name, dom) or _namesake_site(r.get("url"), dom):
                 continue  # drop results about a namesake (e.g. Chevy Bolt for bolt.new)
             found += 1
             reg.add(name, "web_" + kind, f"{r.get('title')}｜{r.get('snippet')}", r.get("url") or "",
