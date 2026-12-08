@@ -216,17 +216,8 @@ def main():
         job_id = args.job_id
         info(f"使用已有 job_id: {job_id}")
     else:
-        info(f"POST /api/analyze → {domain}")
-        try:
-            resp = _post(f"{base}/api/analyze", {"url": f"https://{domain}"})
-        except Exception as e:
-            print(f"\n{RED}❌ 无法连接到 {base}: {e}{RESET}")
-            sys.exit(1)
-        job_id = resp.get("job_id")
-        if not job_id:
-            print(f"\n{RED}❌ 未收到 job_id: {resp}{RESET}")
-            sys.exit(1)
-        info(f"job_id = {job_id}")
+        print(f"\n{RED}❌ 旧版 /api/analyze 已下线，请用 --job-id 指定已有报告，或用 --quick 做健康检查{RESET}")
+        sys.exit(1)
 
     # ── Step 2: 轮询直到完成 ──────────────────────────────────────────────────
     print()

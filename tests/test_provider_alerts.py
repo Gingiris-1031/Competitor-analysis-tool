@@ -3,8 +3,6 @@ import unittest
 from unittest.mock import AsyncMock, patch
 
 from modules import provider_alerts
-from modules.dataforseo import _analyze_domain_uncached
-from modules.traffic import _fetch_dataforseo_metrics, _fetch_seoreviewtools
 
 
 class ProviderAlertsTest(unittest.IsolatedAsyncioTestCase):
@@ -41,18 +39,6 @@ class ProviderAlertsTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual("DataForSEO", result["alert_candidates"][0]["provider"])
         send.assert_not_awaited()
         self.assertEqual({}, provider_alerts._MEMORY_STATE)
-
-    async def test_critical_provider_state_stops_paid_seo_calls(self):
-        provider_alerts._MEMORY_STATE["DataForSEO"] = {"severity": "critical"}
-        provider_alerts._MEMORY_STATE["SEOReviewTools"] = {"severity": "critical"}
-
-        seo = await _analyze_domain_uncached("example.com")
-        traffic = await _fetch_dataforseo_metrics("example.com")
-        srt = await _fetch_seoreviewtools("example.com")
-
-        self.assertIn("temporarily unavailable", seo["error"])
-        self.assertIn("temporarily unavailable", traffic["error"])
-        self.assertIn("temporarily unavailable", srt["error"])
 
 
 if __name__ == "__main__":

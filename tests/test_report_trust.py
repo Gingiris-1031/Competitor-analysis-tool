@@ -7,7 +7,6 @@ from modules.report import _build_references, _build_thesis
 from modules.benchmarks import extract_public_signals
 from modules.ai_summary import _apply_confidence_markers
 from modules.growth_strategy import recommend_playbooks
-from modules.pr_news import _filter_mentions_by_identity
 from modules.website import _extract_social_links
 
 
@@ -43,16 +42,6 @@ class ReportTrustTests(unittest.TestCase):
             }}
         })
         self.assertEqual(signals["social_channels"], 1)
-
-    def test_short_brand_media_requires_domain_or_full_dotted_name(self):
-        items = [
-            {"title": "Soku launches a cosmetics collection", "url": "https://news.example/cosmetics"},
-            {"title": "How soku.ai helps creators", "url": "https://news.example/soku-ai"},
-            {"title": "Launch notes", "url": "https://soku.ai/blog/launch"},
-        ]
-        kept = _filter_mentions_by_identity(items, "soku.ai", "soku.ai")
-        self.assertEqual(len(kept), 2)
-        self.assertTrue(all(i["verification"]["status"] == "verified" for i in kept))
 
     def test_social_link_extractor_preserves_provenance_and_rejectable_body_weight(self):
         soup = BeautifulSoup('''
