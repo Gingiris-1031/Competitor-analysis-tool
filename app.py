@@ -76,7 +76,8 @@ def _init_tracing() -> None:
         import traceroot
         traceroot.initialize()
     except Exception as e:
-        log.warning("traceroot init failed: %s", e)
+        log.warning("traceroot init failed, tracing disabled: %s", e)
+        traceroot.initialize(enabled=False)
 
 
 @_asynccontextmanager
