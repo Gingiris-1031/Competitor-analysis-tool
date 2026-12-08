@@ -68,6 +68,15 @@
   .gp-report { line-height:1.75; }
   .gp-report table { border-collapse:collapse; font-size:14px; display:block; overflow-x:auto; }
   .gp-report th, .gp-report td { border:1px solid #ddd; padding:6px 8px; }
+  .gp-lock { margin:28px 0 12px; padding:24px; border:1px solid #111; border-radius:24px; background:#fff; }
+  .gp-lock h2 { font-family:"Josefin Slab","LXGW WenKai",serif; font-weight:400; font-size:26px; margin:0 0 8px; }
+  .gp-outline { display:grid; gap:14px; margin:14px 0 18px; }
+  .gp-outline h3 { font-size:15px; margin:0 0 6px; }
+  .gp-outline ul { margin:0; padding-left:18px; display:grid; gap:4px; font-size:14px; }
+  .gp-outline .gp-blur { display:block; filter:blur(4px); user-select:none; color:#555; font-size:13px; }
+  .gp-lock-cta { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-top:14px; }
+  .gp-btn.gp-alt { background:#C0D696; color:#111; border:1px solid #111; }
+  .gp-lock-msg { color:#a40000; min-height:1em; margin:10px 0 0; }
   .gp-hidden { display:none; }
 </style>
 </head>
@@ -92,6 +101,7 @@
   <div id="gp-status" class="gp-status gp-hidden"></div>
   <div id="gp-quick" class="gp-quick gp-hidden" aria-live="polite"></div>
   <div id="gp-progress" class="gp-progress gp-hidden" aria-live="polite"></div>
+  <div id="gp-lock" class="gp-lock gp-hidden" aria-live="polite"></div>
   <div id="gp-card" class="gp-card gp-hidden"></div>
   <article id="gp-report" class="gp-report gp-hidden"></article>
 </div>
@@ -176,9 +186,9 @@
     const box = $('gp-progress');
     $('gp-status').classList.add('gp-hidden');
     const k = kindOf(d);
-    const steps = d.kind === 'scan' ? [['collect','采集公开数据（SEO、搜索、社媒、官网）'],['research',k.research]]
+    const steps = (d.kind === 'scan' || d.preview) ? [['collect','采集公开数据（SEO、搜索、社媒、官网）'],['research',k.research]]
       : [['collect','采集公开数据（流量、SEO、定价、社媒）'],['research',k.research],['plan',k.plan],['review','质检与评分']];
-    if (d.lang === 'en') steps.push(['translate','翻译成英文']);
+    if (d.lang === 'en' && d.kind !== 'scan' && !d.preview) steps.push(['translate','翻译成英文']);
     const idx = Math.max(0, steps.findIndex(s => s[0] === d.stage));
     box.replaceChildren(); box.classList.remove('gp-hidden');
     const top = el('div', null, 'gp-progress-top'); top.appendChild(el('strong', k.gen)); const pct = el('span', (d.progress || 0) + '%'); top.appendChild(pct); box.appendChild(top);
@@ -194,6 +204,59 @@
     const draw = () => { const el_ = base + Math.floor((Date.now() - at) / 1000); time_.textContent = el_ < (d.expected_s || 900) - 30 ? '已用 ' + fmt(el_) + ' · 预计还需约 ' + Math.max(1, Math.round((d.expected_s - el_) / 60)) + ' 分钟' : '已用 ' + fmt(el_) + ' · 比平时久一些，正在多跑几轮质检'; };
     clearInterval(tick); draw(); tick = setInterval(draw, 1000);
   }
+  const T = {"outline": [["结论卡", ["一句话判断、对手转折、最有效渠道", "3 个下一步动作，各带预算、负责人、指标和停止条件"]], ["A 部分 · 竞品研究", ["A1 产品与商业模式", "A2 对标地图", "A3 官网演进与关键转折", "A4 流量与获客渠道", "A5 SEO 与 GEO", "A6 社媒拆解", "A7 增长飞轮与合作", "A8 用户抱怨、冲突与证据审计"]], ["B 部分 · 执行方案", ["B1 官网改动清单", "B2 一句话定位", "B3 冷启动方案（$1,000）", "B4 规模化方案（$10,000/月）", "B5 关键词与页面归属", "B6 可直接发布的博客和社媒帖", "B7 品牌语气指南", "B8 30 天排期与复盘"]]], "lock_h": "完整增长方案只差一步", "lock_p": "上面的初步判断来自刚采集的数据。完整方案会把它变成可信的研究和能直接执行的计划：", "price": "再付 {u} 积分即可解锁。这次预览的 {s} 积分会抵扣 {p} 积分的完整方案。约 10–15 分钟，生成失败或未达质检线（70 分、零红线）全额退款。", "unlock": "解锁完整方案", "pro": "开通 Pro · $29/月，350 积分", "plans": "查看全部套餐", "short": "解锁需要 {u} 积分。Pro 每月 350 积分，够跑这份方案。", "expired": "这份预览已失效，请回到工作台重新开始。", "converted": "已解锁，完整方案在你的报告列表里。", "waiting": "付款成功了吗？正在等积分到账…", "wait_h": "正在写的内容", "sample": "每个判断都标注来源、日期和置信度。", "failed": "暂时无法解锁（{c}），请重试。", "ws": "/zh/workspace.html", "gp": "/zh/growth-plan.html", "pricing": "/zh/pricing.html"};
+  const autoUnlock = new URLSearchParams(location.search).get('unlock') === '1';
+  function fill(s, d) { return s.replace('{u}', d.unlock_credits).replace('{s}', d.preview_credits).replace('{p}', d.plan_credits); }
+  function outline(blur) {
+    const wrap = el('div', null, 'gp-outline');
+    T.outline.forEach(([h, items]) => {
+      const sec = el('div'); sec.appendChild(el('h3', h)); const ul = el('ul');
+      items.forEach(i => { const li = el('li', i); if (blur) { const b = el('span', T.sample, 'gp-blur'); b.setAttribute('aria-hidden', 'true'); li.appendChild(b); } ul.appendChild(li); });
+      sec.appendChild(ul); wrap.appendChild(sec);
+    });
+    return wrap;
+  }
+  function renderOutline(d) {
+    const box = $('gp-lock');
+    if (d.preview || d.kind !== 'plan') { box.classList.add('gp-hidden'); return; }
+    if (box.dataset.mode === 'outline') return;
+    box.dataset.mode = 'outline'; box.replaceChildren(); box.classList.remove('gp-hidden');
+    box.appendChild(el('h2', T.wait_h)); box.appendChild(el('p', T.sample, 'gp-progress-foot')); box.appendChild(outline(false));
+  }
+  function spec(d) {
+    return { own_url: d.product.url, own_name: d.product.name, competitor_urls: (d.competitors || []).map(c => c.url).join(','), lang: d.lang, from_preview: d.job_id };
+  }
+  async function unlock(d, msg, tries) {
+    msg.textContent = '';
+    const r = await fetch('/api/v2/growth-plan', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() }, body: JSON.stringify(spec(d)) });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok && j.job_id) { window.analookTrack?.('preview_unlocked', { job_id: d.job_id }); location.href = T.gp + '?job=' + encodeURIComponent(j.job_id); return; }
+    if (r.status === 402 && tries > 0) { msg.textContent = T.waiting; setTimeout(() => unlock(d, msg, tries - 1), 5000); return; }
+    msg.textContent = r.status === 402 ? fill(T.short, d) : r.status === 409 ? T.expired : T.failed.replace('{c}', r.status);
+  }
+  async function buyPro(d, msg) {
+    window.analookTrack?.('checkout_started', { plan: 'pro', surface: 'growth_plan_preview' });
+    const back = location.origin + T.gp + '?job=' + encodeURIComponent(d.job_id);
+    const r = await fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() },
+      body: JSON.stringify({ plan: 'pro', success_url: back + '&unlock=1', cancel_url: back }) });
+    const j = await r.json().catch(() => ({}));
+    if (j.url) location.href = j.url; else msg.textContent = T.failed.replace('{c}', r.status);
+  }
+  function renderLocked(d) {
+    const box = $('gp-lock'); box.dataset.mode = 'locked'; box.replaceChildren(); box.classList.remove('gp-hidden');
+    if (d.converted) { box.appendChild(el('p', T.converted)); return; }
+    d.plan_credits = Number($('gp-credits').textContent) || 250;
+    d.preview_credits = d.plan_credits - d.unlock_credits;
+    window.analookTrack?.('paywall_viewed', { surface: 'growth_plan_preview' });
+    box.appendChild(el('h2', T.lock_h)); box.appendChild(el('p', T.lock_p)); box.appendChild(outline(true));
+    box.appendChild(el('p', fill(T.price, d), 'gp-note'));
+    const cta = el('div', null, 'gp-lock-cta'), msg = el('p', '', 'gp-lock-msg');
+    const u = el('button', T.unlock, 'gp-btn'); u.type = 'button'; u.onclick = () => unlock(d, msg, 0);
+    const p = el('button', T.pro, 'gp-btn gp-alt'); p.type = 'button'; p.onclick = () => buyPro(d, msg);
+    const a = el('a', T.plans); a.href = T.pricing;
+    cta.append(u, p, a); box.append(cta, msg);
+    if (autoUnlock && !box.dataset.tried) { box.dataset.tried = '1'; unlock(d, msg, 12); }
+  }
   function hideProgress() { clearInterval(tick); $('gp-progress').classList.add('gp-hidden'); }
   async function poll(jobId) {
     const r = await fetch('/api/v2/report/' + encodeURIComponent(jobId), { headers: { Authorization: 'Bearer ' + token() } });
@@ -207,7 +270,9 @@
     const d = await r.json();
     setKind(d);
     if (d.card && d.card.verdict) renderCard(d.card);
-    if (d.status === 'running') { renderQuick(d.quick); renderProgress(d); return; }
+    if (d.status === 'running') { renderQuick(d.quick); renderProgress(d); renderOutline(d); return; }
+    $('gp-lock').classList.add('gp-hidden');
+    if (d.status === 'locked') { hideProgress(); clearInterval(timer); $('gp-status').classList.add('gp-hidden'); renderQuick(d.quick); renderLocked(d); return; }
     hideProgress(); renderQuick(null);
     clearInterval(timer);
     if (d.status === 'failed') { setStatus(d.error === 'ServerRestart' ? '服务器更新中断了这次生成，积分已退回。请回到工作台重新开始。' : '生成失败，积分已退回。可以稍后重试。'); return; }

@@ -1372,16 +1372,20 @@ def _persist_report_v2(job_id: str, job: dict):
         view["quality"] = report_v2.quality_summary(job.get("result"))
     elif job["status"] == "failed":
         view["error_detail"] = job.get("error_detail")
-    record = {"job_id": job_id, "user_id": job["user_id"], "report_v2": view}
+    _write_report_v2(job_id, job["user_id"], view)
+
+
+def _write_report_v2(job_id: str, user_id, view: dict):
+    record = {"job_id": job_id, "user_id": user_id, "report_v2": view}
     try:
         os.makedirs(os.path.join(REPORTS_DIR, "v2"), exist_ok=True)
         with open(os.path.join(REPORTS_DIR, "v2", f"{job_id}.json"), "w", encoding="utf-8") as f:
             _json.dump(record, f, ensure_ascii=False, default=str)
     except Exception:
         pass
-    if job["status"] in ("completed", "below_bar"):
+    if view["status"] in ("completed", "below_bar", "locked"):
         asyncio.create_task(save_report_to_db(
-            job_id=job_id, user_id=job["user_id"], url=view["product"]["url"],
+            job_id=job_id, user_id=user_id, url=view["product"]["url"],
             product_name=view["product"]["name"], report={"report_v2": view},
             markdown=view.get("markdown") or "", is_public=False,
         ))
@@ -1513,12 +1517,38 @@ async def _start_report_v2(request: Request, kind: str):
     if err:
         return JSONResponse({"error": err, "code": "INVALID_ARGUMENT"}, status_code=400)
     task = report_v2.KINDS[kind]["task"]
+    scan_credits = task_credits(report_v2.KINDS["scan"]["task"])
     required = task_credits(task)
+    preview_id = str(body.get("from_preview") or "") if kind == "plan" else ""
+    preview = None
+    if preview_id:
+        # Unlocking a locked preview: its quick-scan credits count toward the full plan, once.
+        if preview_id not in report_v2.jobs:
+            replay = _fly_replay_if_foreign(request)
+            if replay:
+                return replay
+        preview = await asyncio.to_thread(_load_report_v2, preview_id)
+        if (not preview or str(preview["user_id"]) != str(user["id"]) or preview_id in _claimed_previews
+                or not report_v2.unlockable(preview["view"], spec)):
+            return JSONResponse({"error": "预览已失效，请重新开始", "code": "PREVIEW_EXPIRED"}, status_code=409)
+        _claimed_previews.add(preview_id)
+        required -= scan_credits
+        _mark_preview(preview_id, preview, True)
     cached = await report_v2.find_cached(spec, user.get("id"))
     charged = await credit_service.charge(user, required, reason=f"{task}_debit", surface="web")
+    if not charged["ok"] and preview:
+        _mark_preview(preview_id, preview, False)
+        _claimed_previews.discard(preview_id)
     if not charged["ok"]:
         if charged["error"] in ("SERVICE_DEGRADED", "CHARGE_FAILED"):
             return JSONResponse({"error": "积分服务暂时不可用，请稍后重试", "code": charged["error"]}, status_code=503)
+        if kind == "plan" and not preview:
+            # Not enough for the full plan: run the quick-scan part now and offer to unlock the rest.
+            pre = await credit_service.charge(user, scan_credits, reason="run_growth_plan_preview_debit", surface="web")
+            if pre["ok"]:
+                job_id = report_v2.start(user, spec, pre["charge"], _persist_report_v2, surface="web", preview=True)
+                return {"job_id": job_id, "status": "running", "credits": scan_credits, "kind": kind, "preview": True,
+                        "unlock_credits": required - scan_credits, "poll_url": f"/api/v2/report/{job_id}"}
         return JSONResponse({
             "error": f"积分不足（{_REPORT_V2_LABELS[kind]}需要 {required} 积分）", "code": "CREDITS_EXHAUSTED",
             "required_credits": required, "upgrade_url": "https://www.analook.com/pricing.html",
@@ -1529,6 +1559,23 @@ async def _start_report_v2(request: Request, kind: str):
         job_id = report_v2.start(user, spec, charged["charge"], _persist_report_v2, surface="web")
     return {"job_id": job_id, "status": "completed" if cached else "running", "credits": required, "kind": kind,
             "poll_url": f"/api/v2/report/{job_id}"}
+
+
+# Previews being unlocked in this process: two quick clicks must not both pass the snapshot check.
+_claimed_previews: set[str] = set()
+
+
+def _mark_preview(job_id: str, found: dict, converted: bool):
+    """Record that a locked preview was turned into a full plan, so its credits are counted only once."""
+    from modules.report_v2 import service as report_v2
+
+    job = report_v2.jobs.get(job_id)
+    if job:
+        job["converted"] = converted
+        _persist_report_v2(job_id, job)
+    else:
+        found["view"] = {**found["view"], "converted": converted}
+        _write_report_v2(job_id, found["user_id"], found["view"])
 
 
 @app.post("/api/v2/growth-plan")
