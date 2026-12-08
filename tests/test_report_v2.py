@@ -715,11 +715,21 @@ class QuickTakeTests(unittest.TestCase):
         items = [dict(self.ITEMS[0], source="Semrush（经 AIsa，US 库，第三方估算）")]
         q = validate({"points": [
             {"text": "Creem 358,010 [E1]", "so_what": "Lead with search content first", "evidence": ["E1"]}]}, items, "en")
-        self.assertEqual(q["points"][0]["so_what"], "Lead with search content first")
+        self.assertEqual(q["headline"], "Lead with search content first")
         self.assertEqual(q["points"][0]["evidence"][0]["source"], "Semrush (via AIsa, US database, third-party estimate)")
         q = validate({"points": [{"text": "Creem 358,010 [E1]", "so_what": "Grow 3x in 30 days", "evidence": ["E1"]}]}, items)
         self.assertEqual(q["points"][0]["so_what"], "")
         self.assertEqual(q["points"][0]["evidence"][0]["source"], "Semrush（经 AIsa，US 库，第三方估算）")
+
+    def test_fallback_headline_is_not_repeated_as_so_what(self):
+        from modules.report_v2.quick import validate
+        q = validate({"headline": "Grow 3x", "points": [
+            {"text": "Creem 358,010 [E1]", "so_what": "Lead with search content", "evidence": ["E1"]}]}, self.ITEMS, "en")
+        self.assertEqual(q["headline"], "Lead with search content")
+        self.assertEqual(q["points"][0]["so_what"], "")
+        q = validate({"headline": "Lead with search content.", "points": [
+            {"text": "Creem 358,010 [E1]", "so_what": "Lead with search content", "evidence": ["E1"]}]}, self.ITEMS, "en")
+        self.assertEqual(q["points"][0]["so_what"], "")
 
     def test_drops_unknown_ids_unsourced_numbers_and_ratios(self):
         from modules.report_v2.quick import validate
@@ -1079,3 +1089,75 @@ def test_last_redline_stays_when_markdown_hides_the_quote_or_it_sits_in_a_table(
     with mock.patch.object(R, "check", return_value=[]):
         table._clear_last_redlines(final)
     assert final["redlines"] and "PH 发布" in table.chapters["B3"]
+
+
+def test_growth_plan_without_enough_credits_starts_locked_preview_then_unlocks_once(monkeypatch, tmp_path):
+    from fastapi.testclient import TestClient
+    import app as app_module
+    from modules import credit_service
+    from modules.credit_catalog import task_credits
+
+    plan, scan = task_credits("run_growth_plan"), task_credits("quick_scan")
+    balance = {"credits": scan}
+    charges, started = [], []
+
+    async def fake_charge(user, amount, *, reason, surface="web"):
+        charges.append(amount)
+        if amount > balance["credits"]:
+            return {"ok": False, "error": "INSUFFICIENT_CREDITS"}
+        balance["credits"] -= amount
+        return {"ok": True, "charge": {"amount": amount}}
+
+    def fake_start(user, spec, charge, persist, *, surface="web", preview=False):
+        job_id = f"gp-{len(started)}"
+        started.append(preview)
+        service.jobs[job_id] = {"status": "locked" if preview else "running", "stage": "done", "spec": spec,
+                                "user_id": str(user["id"]), "preview": preview, "credit_charge": charge}
+        return job_id
+
+    monkeypatch.setenv("ANALOOK_REPORT_V2", "on")
+    monkeypatch.setattr(app_module, "REPORTS_DIR", str(tmp_path))
+    monkeypatch.setattr(app_module, "save_report_to_db", mock.AsyncMock(return_value=True))
+    monkeypatch.setattr(app_module, "_extract_user", mock.AsyncMock(return_value={"id": "u1"}))
+    monkeypatch.setattr(credit_service, "charge", fake_charge)
+    monkeypatch.setattr(service, "start", fake_start)
+    monkeypatch.setattr(service, "find_cached", mock.AsyncMock(return_value=None))
+    monkeypatch.setattr(app_module, "_claimed_previews", set())
+    client = TestClient(app_module.app)
+    body = {"own_url": "waffo.ai", "competitor_urls": "creem.io", "lang": "en"}
+
+    r = client.post("/api/v2/growth-plan", json=body).json()
+    assert r["preview"] is True and r["credits"] == scan and r["unlock_credits"] == plan - scan
+    assert started == [True] and balance["credits"] == 0
+    view = client.get(f"/api/v2/report/{r['job_id']}").json()
+    assert view["status"] == "locked" and view["unlock_credits"] == plan - scan
+
+    unlock = {**body, "from_preview": r["job_id"]}
+    assert client.post("/api/v2/growth-plan", json=unlock).status_code == 402
+    assert not service.jobs[r["job_id"]].get("converted")
+    balance["credits"] = plan - scan
+    full = client.post("/api/v2/growth-plan", json=unlock)
+    assert full.status_code == 200 and full.json()["credits"] == plan - scan
+    assert started[-1] is False and service.jobs[r["job_id"]]["converted"] is True
+    balance["credits"] = plan
+    assert client.post("/api/v2/growth-plan", json=unlock).status_code == 409
+    # A second click that read the preview before the first one marked it converted.
+    stale = {"user_id": "u1", "view": {**service.public_view(r["job_id"], service.jobs[r["job_id"]]), "converted": False}}
+    monkeypatch.setattr(app_module, "_load_report_v2", lambda job_id: stale)
+    assert client.post("/api/v2/growth-plan", json=unlock).status_code == 409
+    assert balance["credits"] == plan
+    other = {**unlock, "competitor_urls": "stripe.com"}
+    assert client.post("/api/v2/growth-plan", json=other).status_code == 409
+
+
+def test_preview_job_runs_quick_scan_and_ends_locked(monkeypatch):
+    async def fake_run_scan(job_id, persist, hb):
+        service.jobs[job_id]["ran_scan"] = True
+
+    monkeypatch.setattr(service, "_run_scan", fake_run_scan)
+    spec = {"kind": "plan", "brand": {"name": "W", "url": "https://waffo.ai"}, "competitors": [], "lang": "en"}
+    service.jobs["gp-prev"] = {"status": "running", "stage": "collect", "spec": spec, "preview": True,
+                               "started_at": time.time(), "drafted": []}
+    asyncio.run(service._run_job("gp-prev", lambda *a: None, None))
+    assert service.jobs["gp-prev"]["ran_scan"]
+    assert service._progress_view(service.jobs["gp-prev"])["expected_s"] == service.KINDS["scan"]["expected"]["en"]

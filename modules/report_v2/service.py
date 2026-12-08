@@ -239,7 +239,7 @@ def validate(body: dict, kind: str = "plan") -> tuple[dict | None, str | None]:
 def _progress_view(job: dict) -> dict:
     if job["status"] != "running":
         return {"progress": 100}
-    kind = kind_of(job)
+    kind = "scan" if job.get("preview") else kind_of(job)
     a_chapters, b_chapters = chapter_set(kind)
     stage, done, rnd = job.get("stage"), set(job.get("drafted") or []), job.get("round") or 0
     a_total, b_total = len(a_chapters) + 2, len(b_chapters)
@@ -280,6 +280,10 @@ def public_view(job_id: str, job: dict) -> dict:
         "resumed": job.get("resumes", 0),
         "refunded": bool(job.get("refunded")),
     }
+    if job.get("preview"):
+        from modules.credit_catalog import task_credits
+        view.update(preview=True, converted=job.get("converted"),
+                    unlock_credits=task_credits(KINDS["plan"]["task"]) - task_credits(KINDS["scan"]["task"]))
     if job["status"] in ("completed", "below_bar"):
         view.update(
             score=res.get("score"),
@@ -361,7 +365,7 @@ def resume_state(job: dict) -> dict:
     """What a sibling machine needs to restart this job after a deploy or crash."""
     return {"spec": job["spec"], "user_id": job["user_id"], "surface": job.get("surface"),
             "credit_charge": job.get("credit_charge"), "resumes": job.get("resumes", 0),
-            "quick": job.get("quick")}
+            "quick": job.get("quick"), "preview": bool(job.get("preview"))}
 
 
 def _job_from(state: dict, owner: str) -> dict:
@@ -370,6 +374,7 @@ def _job_from(state: dict, owner: str) -> dict:
         "surface": state.get("surface") or "web", "credit_charge": state.get("credit_charge"), "refunded": False,
         "started_at": time.time(), "drafted": [], "round": 0, "owner": owner,
         "resumes": int(state.get("resumes") or 0) + 1, "quick": state.get("quick"),
+        "preview": bool(state.get("preview")),
     }
 
 
@@ -452,7 +457,7 @@ async def _run_scan(job_id: str, persist, hb) -> None:
     job["result"] = {"status": "sellable", "score": None, "card": None, "evidence": reg.items, "gaps": reg.gaps,
                      "markdown": scan_markdown(spec["brand"]["name"], quick, reg.items, col["audit_date"], spec["lang"]),
                      "data_cost_usd": col["data_cost_usd"], "timing": {"total_s": round(time.time() - t0)}}
-    job.update(status="completed", stage="done")
+    job.update(status="locked" if job.get("preview") else "completed", stage="done")
     await _stop(hb)
     persist(job_id, job)
 
@@ -461,7 +466,7 @@ async def _run_job(job_id: str, persist, hb) -> None:
     job = jobs[job_id]
     spec = job["spec"]
     kind = kind_of(job)
-    if kind == "scan":
+    if kind == "scan" or job.get("preview"):
         return await _run_scan(job_id, persist, hb)
     if kind == "audit":
         await _add_benchmarks(spec)
@@ -528,11 +533,13 @@ async def _email_ready(job_id: str, job: dict) -> None:
         log.warning("report_v2 ready email failed for %s: %s", job_id, exc)
 
 
-def start(user: dict, spec: dict, charge: dict | None, persist, *, surface: str = "web") -> str:
+def start(user: dict, spec: dict, charge: dict | None, persist, *, surface: str = "web", preview: bool = False) -> str:
+    """``preview``: a growth plan started without enough credits. Runs the quick-scan part only, at the
+    quick-scan price, and ends ``locked`` so the page can offer to unlock the full plan."""
     job_id = f"{KINDS[spec.get('kind') or 'plan']['prefix']}-{uuid.uuid4().hex[:10]}"
     jobs[job_id] = {
         "status": "running", "stage": "collect", "spec": spec, "user_id": str(user["id"]), "user_email": user.get("email"),
-        "surface": surface, "credit_charge": charge, "refunded": False,
+        "surface": surface, "credit_charge": charge, "refunded": False, "preview": preview,
         "started_at": time.time(), "drafted": [], "round": 0, "owner": new_owner(), "resumes": 0,
     }
     jobs[job_id]["task"] = asyncio.create_task(_run(job_id, persist))
@@ -541,6 +548,17 @@ def start(user: dict, spec: dict, charge: dict | None, persist, *, surface: str 
 
 def _norm_url(url: str | None) -> str:
     return (url or "").strip().rstrip("/").lower()
+
+
+def unlockable(view: dict | None, spec: dict) -> bool:
+    """A locked, not yet converted preview of exactly this growth plan."""
+    if not view or view.get("status") != "locked" or not view.get("preview") or view.get("converted"):
+        return False
+    product = view.get("product") or {}
+    return (view.get("lang") == spec["lang"] and (view.get("kind") or "plan") == (spec.get("kind") or "plan")
+            and _norm_url(product.get("url")) == _norm_url(spec["brand"].get("url"))
+            and sorted(_norm_url(c.get("url")) for c in view.get("competitors") or [])
+            == sorted(_norm_url(c.get("url")) for c in spec["competitors"]))
 
 
 def same_report(view: dict, spec: dict) -> bool:
