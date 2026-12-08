@@ -124,8 +124,8 @@
         "description": "AI 驱动的竞品情报工具。2 分钟内分析任意产品的增长策略、SEO、社媒矩阵与市场定位。",
         "offers": [
             {"@type": "Offer", "price": "0", "priceCurrency": "USD", "description": "Free — 赠送 2 次完整报告"},
-            {"@type": "Offer", "price": "19", "priceCurrency": "USD", "description": "Pro — 30 reports/month"},
-            {"@type": "Offer", "price": "5", "priceCurrency": "USD", "description": "Single report"}
+            {"@type": "Offer", "price": "29", "priceCurrency": "USD", "description": "Pro — 350 credits/month"},
+            {"@type": "Offer", "price": "10", "priceCurrency": "USD", "description": "Credit top-up (100 credits)"}
         ],
         "creator": {
             "@type": "Organization",
@@ -159,7 +159,7 @@
             {
                 "@type": "Question",
                 "name": "Analook 收费吗？",
-                "acceptedAnswer": {"@type": "Answer", "text": "Analook 提供免费版，注册后赠送 2 份完整报告。Pro 订阅 $19/月，含 30 份报告。也可按次购买，$5/份。无需绑卡即可开始使用。"}
+                "acceptedAnswer": {"@type": "Answer", "text": "Analook 提供免费版，注册后赠送 30 积分。Pro 订阅 $29/月，含 350 积分。也可按需充值，$10 起。无需绑卡即可开始使用。"}
             },
             {
                 "@type": "Question",
@@ -169,7 +169,7 @@
             {
                 "@type": "Question",
                 "name": "Analook 可以替代 SimilarWeb 吗？",
-                "acceptedAnswer": {"@type": "Answer", "text": "可以。Analook 是 SimilarWeb 的低成本替代方案。SimilarWeb 主要关注流量数据，Analook 在此基础上还包含增长策略、社媒分析、Product Hunt 发布历史、AI 战略洞察等更全面的维度，价格仅为 SimilarWeb 的零头（$5/份 vs $125+/月）。"}
+                "acceptedAnswer": {"@type": "Answer", "text": "可以。Analook 是 SimilarWeb 的低成本替代方案。SimilarWeb 主要关注流量数据，Analook 在此基础上还包含增长策略、社媒分析、Product Hunt 发布历史、AI 战略洞察等更全面的维度，价格仅为 SimilarWeb 的零头（快速扫描每次 15 积分 vs $125+/月）。"}
             },
             {
                 "@type": "Question",
@@ -467,7 +467,7 @@
                     <div class="flex flex-col sm:flex-row gap-3 justify-center" id="post-report-cta-buttons">
                         <!-- 由 JS 根据剩余积分填充按钮 -->
                     </div>
-                    <p class="text-xs text-[color:var(--ink-faint)] mt-4">单次报告无需订阅。</p>
+                    <p class="text-xs text-[color:var(--ink-faint)] mt-4">充值无需订阅。</p>
                 </div>
             </div>
         </div>
@@ -483,23 +483,23 @@
 
             <div class="text-center mb-6">
                 <div class="text-4xl mb-3">⚡</div>
-                <h2 class="text-xl font-bold text-white mb-2">免费报告额度已用完</h2>
-                <p class="text-sm text-gray-400">免费版注册后赠送 2 次完整报告。选择一个方案继续：</p>
+                <h2 class="text-xl font-bold text-white mb-2">积分不足</h2>
+                <p class="text-sm text-gray-400">一份完整增长方案需要 250 积分。选择一个方案继续：</p>
             </div>
 
-            <!-- 单次报告 (主) -->
+            <!-- 充值 (主) -->
             <button id="upgrade-single-btn"
                     class="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold py-3 rounded-xl mb-3 transition-colors text-sm">
-                单次报告 — $5
+                充值 330 积分 — $30
             </button>
 
             <!-- Pro (次) -->
             <button id="upgrade-pro-btn"
                     class="w-full bg-gray-800 hover:bg-gray-700 border border-gray-600 text-white font-medium py-3 rounded-xl mb-4 transition-colors text-sm">
-                Pro 订阅 — $19/月 · 30 次报告 + 7 天免费试用
+                Pro 订阅 — $29/月 · 350 积分
             </button>
 
-            <p class="text-center text-xs text-gray-600">单次报告不绑定订阅；Pro 可随时取消。</p>
+            <p class="text-center text-xs text-gray-600">充值不绑定订阅；Pro 可随时取消。</p>
         </div>
     </div>
 
