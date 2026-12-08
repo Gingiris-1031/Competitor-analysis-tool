@@ -466,7 +466,7 @@ async def run_growth_audit(
     Every claim carries evidence IDs and a confidence level. Benchmarks are
     picked automatically when none are given. Takes ~10 minutes. Charges the
     run_growth_audit price (see estimate_cost); refunded in full if the job
-    fails or the report misses the quality bar (75/100, no hard redlines).
+    fails or the report misses the quality bar (70/100, no hard redlines).
     Poll get_growth_audit(job_id) until status is 'completed' or 'below_bar'.
 
     Args:
@@ -494,7 +494,7 @@ async def run_growth_plan(
 
     Every figure carries a source, date and confidence. Charges run_growth_plan
     credits (see estimate_cost); refunded in full if the job fails or the report
-    misses the quality bar (75/100 and no hard redlines). Takes ~10-20 minutes.
+    misses the quality bar (70/100 and no hard redlines). Takes ~10-20 minutes.
     Poll get_growth_plan(job_id); the conclusion card appears before the full report.
 
     Args:

@@ -11,7 +11,7 @@ from . import scorer as S
 from .collect import collect
 from .llm import LLM
 
-SELL_SCORE = 75
+SELL_SCORE = 70
 LENGTH_FACTOR = 0.7
 A_MAX_CHARS, B_MAX_CHARS = 12000, 15000
 FIT_SYSTEM = (

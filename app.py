@@ -1527,7 +1527,7 @@ _REPORT_V2_LABELS = {"plan": "完整增长方案", "audit": "增长诊断", "sca
 
 async def _start_report_v2(request: Request, kind: str):
     """Start a v2 job of ``kind``. Charges its task's credits; refunds them if the job fails
-    or (plan/audit) the report misses the 75-point, zero-redline bar."""
+    or (plan/audit) the report misses the 70-point, zero-redline bar."""
     from modules import credit_service
     from modules.credit_catalog import task_credits
     from modules.report_v2 import service as report_v2

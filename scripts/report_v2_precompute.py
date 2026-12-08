@@ -2,7 +2,7 @@
 
 Run (anywhere with AISA_API_KEY):   python3 scripts/report_v2_precompute.py run scripts/precompute_pairs.json --out pre --limit 5
 Import (on a production machine):  python3 scripts/report_v2_precompute.py import pre --user-id <internal user id>
-Only reports that pass the 75-point, zero-redline bar are written out; served copies expire after CACHE_DAYS.
+Only reports that pass the 70-point, zero-redline bar are written out; served copies expire after CACHE_DAYS.
 """
 import argparse
 import asyncio
