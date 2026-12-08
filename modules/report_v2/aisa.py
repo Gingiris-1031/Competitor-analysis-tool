@@ -110,9 +110,13 @@ class AisaClient:
                 async with httpx.AsyncClient(timeout=self.timeout) as client:
                     send = client.get if method == "GET" else client.post
                     resp = await send(BASE + path, params=params, headers=headers)
-            except httpx.HTTPError:
+            except (httpx.ConnectError, httpx.ConnectTimeout):
                 resp = None
                 continue
+            except httpx.HTTPError:
+                # The lookup may have run and been charged; sending it again could double-bill.
+                resp = None
+                break
             if resp.status_code < 500:
                 break
         if resp is None:
