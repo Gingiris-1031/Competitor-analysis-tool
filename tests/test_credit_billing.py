@@ -205,6 +205,7 @@ class SurfaceTests(unittest.IsolatedAsyncioTestCase):
         from modules import mcp_app
         user = {"id": "u1", "auth_type": "mcp_api_key", "mcp_key_id": "k1"}
         with patch("modules.mcp_app._resolve_user", AsyncMock(return_value=user)), \
+                patch.dict(os.environ, {"ANALOOK_REPORT_V2": "on"}), \
                 patch("modules.credit_service.charge",
                       AsyncMock(return_value={"ok": False, "error": "INSUFFICIENT_CREDITS"})):
             result = await mcp_app.analyze_competitor("https://example.com")

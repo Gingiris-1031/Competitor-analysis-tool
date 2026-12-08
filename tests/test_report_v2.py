@@ -722,3 +722,154 @@ class QuickTakeTests(unittest.TestCase):
         q = validate({"headline": "Paddle 大 5 倍", "points": [{"text": "Creem 直接流量 59.3% [E1]", "evidence": ["E1"]}]},
                      self.ITEMS)
         self.assertEqual(q["headline"], "")
+
+
+def test_kinds_validate_competitor_ranges_and_prefix_job_ids():
+    from modules.report_v2 import service
+
+    assert service.validate({"own_url": "a.com"}, "plan")[1]
+    for kind in ("audit", "scan"):
+        spec, err = service.validate({"own_url": "a.com"}, kind)
+        assert err is None and spec["kind"] == kind and spec["competitors"] == []
+    assert service.validate({"own_url": "a.com", "competitor_urls": ["b.com", "c.com", "d.com", "e.com"]}, "audit")[1]
+    assert {k: v["task"] for k, v in service.KINDS.items()} == {
+        "plan": "run_growth_plan", "audit": "run_growth_audit", "scan": "quick_scan"}
+
+
+def test_audit_uses_its_chapters_and_a_100_point_rubric():
+    from modules.report_v2 import scorer as S
+    from modules.report_v2.chapters import chapter_set
+    from modules.report_v2.engine import Engine
+
+    a, b = chapter_set("audit")
+    assert [c[0] for c in a] == ["A1", "A3", "A4", "A5", "A6", "A8"] and [c[0] for c in b] == ["B1", "B3", "B5", "B8"]
+    assert sum(r[2] for r in S.AUDIT_RUBRIC) == 100 == sum(r[2] for r in S.RUBRIC)
+    covered = {"card", "A0"} | {c[0] for c in a + b}
+    assert all(set(r[3]) & covered for r in S.AUDIT_RUBRIC)
+    eng = Engine({"name": "Waffo", "url": "https://waffo.ai"}, [], kind="audit")
+    eng.audit_date, eng.card = "2026-12-08", {}
+    eng.chapters = {"A1": "## A1", "B4": "## B4", "B1": "## B1"}
+    eng.reg = type("R", (), {"items": []})()
+    md = eng.markdown()
+    assert "增长诊断与 30 天方案" in md and "对标：本次未选" in md and "## B4" not in md and "## B1" in md
+
+
+def test_audit_picks_benchmarks_and_refunds_with_its_own_task(monkeypatch):
+    from modules import credit_service
+    from modules.report_v2 import service
+
+    refunds, seen = [], {}
+
+    async def fake_refund(record, *, reason, amount=None):
+        refunds.append(reason)
+        return 110
+
+    async def fake_suggest(url, limit=3):
+        return ["rival.com", "waffo.ai"][:limit]
+
+    class FakeEngine:
+        def __init__(self, brand, competitors, *, kind, progress=None, **k):
+            seen.update(competitors=[c["url"] for c in competitors], kind=kind)
+            self.card, self.progress = {}, progress
+
+        async def run(self):
+            return {"status": "not_sellable", "score": 70, "markdown": "m", "card": {}}
+
+    monkeypatch.setattr(credit_service, "refund", fake_refund)
+    monkeypatch.setattr(service, "suggest_competitors", fake_suggest)
+    monkeypatch.setattr(service, "Engine", FakeEngine)
+    spec, _ = service.validate({"own_url": "waffo.ai"}, "audit")
+    saved = {}
+
+    async def go():
+        job_id = service.start({"id": "u"}, spec, {"id": "c"}, lambda j, job: saved.update({j: job["status"]}))
+        await service.jobs[job_id]["task"]
+        return job_id
+
+    job_id = asyncio.run(go())
+    assert job_id.startswith("ga-") and saved[job_id] == "below_bar"
+    assert seen == {"competitors": ["https://rival.com"], "kind": "audit"}
+    assert refunds == ["run_growth_audit_below_bar_refund"]
+    assert service.public_view(job_id, service.jobs[job_id])["task"] == "run_growth_audit"
+
+
+def test_scan_returns_sourced_findings_or_refunds(monkeypatch):
+    from modules import credit_service
+    from modules.report_v2 import collect as collect_mod, quick, service
+    from modules.report_v2.evidence import Registry
+
+    refunds = []
+
+    async def fake_refund(record, *, reason, amount=None):
+        refunds.append(reason)
+        return 15
+
+    async def fake_collect(brand, competitors, **k):
+        assert k["use_similarweb"] is False and k["data_budget_usd"] == service.SCAN_DATA_BUDGET_USD
+        reg = Registry("2026-12-08")
+        reg.add(brand["name"], "seo", "自然关键词 1,200 个", source="Semrush", url="https://x.test")
+        reg.items[0]["id"] = "E1"
+        return {"registry": reg, "audit_date": "2026-12-08", "data_cost_usd": 0.1}
+
+    outcome = {}
+
+    async def fake_take(llm, reg, brand, comps, lang):
+        return outcome.get("quick")
+
+    monkeypatch.setattr(credit_service, "refund", fake_refund)
+    monkeypatch.setattr(collect_mod, "collect", fake_collect)
+    monkeypatch.setattr(quick, "take", fake_take)
+    monkeypatch.setattr(service, "snapshot_hook", None)
+    spec, _ = service.validate({"own_url": "waffo.ai", "lang": "en"}, "scan")
+
+    async def go():
+        job_id = service.start({"id": "u"}, spec, {"id": "c"}, lambda *a: None)
+        await service.jobs[job_id]["task"]
+        return job_id
+
+    outcome["quick"] = {"headline": "", "points": [{"text": "1,200 keywords (E1)", "confidence": "low", "evidence": [
+        {"id": "E1", "entity": "Waffo", "source": "Semrush", "date": "2026-12-08", "url": "https://x.test"}]}]}
+    ok = asyncio.run(go())
+    view = service.public_view(ok, service.jobs[ok])
+    assert ok.startswith("qs-") and view["status"] == "completed" and view["task"] == "quick_scan"
+    assert "1,200 keywords (E1)（confidence：low｜E1）" in view["markdown"] and "| E1 | Waffo |" in view["markdown"]
+    outcome["quick"] = None
+    bad = asyncio.run(go())
+    assert service.jobs[bad]["status"] == "failed" and refunds == ["quick_scan_failed_refund"]
+
+
+def test_finished_audit_emails_the_v2_report_link(monkeypatch):
+    from modules import growth_audit_email
+    from modules.report_v2 import service
+
+    sent = []
+
+    async def fake_send(**kw):
+        sent.append(kw)
+        return True
+
+    async def fake_suggest(url, limit=3):
+        return ["rival.com"]
+
+    class FakeEngine:
+        def __init__(self, *a, progress=None, **k):
+            self.card, self.progress = {}, progress
+
+        async def run(self):
+            return {"status": "sellable", "score": 82, "markdown": "m", "card": {}}
+
+    monkeypatch.setattr(growth_audit_email, "send_growth_audit_ready_email", fake_send)
+    monkeypatch.setattr(service, "suggest_competitors", fake_suggest)
+    monkeypatch.setattr(service, "Engine", FakeEngine)
+    spec, _ = service.validate({"own_url": "waffo.ai", "lang": "zh"}, "audit")
+
+    async def go():
+        job_id = service.start({"id": "u", "email": "a@b.co"}, spec, None, lambda *a: None)
+        await service.jobs[job_id]["task"]
+        return job_id
+
+    job_id = asyncio.run(go())
+    assert service.jobs[job_id]["status"] == "completed" and service.jobs[job_id]["email_notified"] is True
+    assert sent == [{"to_email": "a@b.co", "product_name": spec["brand"]["name"], "job_id": job_id, "lang": "zh",
+                     "report_url": f"https://www.analook.com/zh/growth-plan.html?job={job_id}"}]
+    assert "user_email" not in service.public_view(job_id, service.jobs[job_id])

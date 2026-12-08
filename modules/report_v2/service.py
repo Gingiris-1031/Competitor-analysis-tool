@@ -16,13 +16,26 @@ from traceroot import observe, update_current_trace
 
 from modules.credit_catalog import MAX_GROWTH_PLAN_COMPETITORS, report_v2_mode
 
-from .chapters import B_CHAPTERS
+from .chapters import chapter_set
 from .engine import Engine
 from .translate import to_english
 
 log = logging.getLogger(__name__)
 
 TASK = "run_growth_plan"
+# kind -> billed task, job-id prefix, typical wall time (s) per language, competitor range
+KINDS = {
+    "plan": {"task": "run_growth_plan", "prefix": "gp", "expected": {"zh": 900, "en": 1080},
+             "competitors": (1, MAX_GROWTH_PLAN_COMPETITORS)},
+    "audit": {"task": "run_growth_audit", "prefix": "ga", "expected": {"zh": 600, "en": 720},
+              "competitors": (0, MAX_GROWTH_PLAN_COMPETITORS)},
+    "scan": {"task": "quick_scan", "prefix": "qs", "expected": {"zh": 45, "en": 45},
+             "competitors": (0, MAX_GROWTH_PLAN_COMPETITORS)},
+}
+AUDIT_BENCHMARKS = 2
+AUDIT_DATA_BUDGET_USD = 2.0
+SCAN_DATA_BUDGET_USD = 0.4
+SCAN_TIMEOUT_S = 150
 JOB_TIMEOUT_S = int(os.getenv("ANALOOK_REPORT_V2_TIMEOUT_S", "2400"))
 STAGES = ("collect", "research", "plan", "review", "done")
 
@@ -159,7 +172,15 @@ async def suggest_competitors(url: str, limit: int = 3) -> list[str]:
     return out
 
 
-def validate(body: dict) -> tuple[dict | None, str | None]:
+def kind_of(job: dict) -> str:
+    return (job.get("spec") or {}).get("kind") or "plan"
+
+
+def task_of(job: dict) -> str:
+    return KINDS[kind_of(job)]["task"]
+
+
+def validate(body: dict, kind: str = "plan") -> tuple[dict | None, str | None]:
     """Normalise {own_url, own_name, competitor_urls, lang} into an engine spec."""
     brand = _entity(body.get("own_url") or body.get("url") or "", body.get("own_name") or body.get("product_name"))
     if not brand:
@@ -173,26 +194,25 @@ def validate(body: dict) -> tuple[dict | None, str | None]:
         if ent and ent["url"] not in seen:
             seen.add(ent["url"])
             comps.append(ent)
-    if not 1 <= len(comps) <= MAX_GROWTH_PLAN_COMPETITORS:
-        return None, f"competitor_urls needs 1-{MAX_GROWTH_PLAN_COMPETITORS} websites other than own_url"
+    lo, hi = KINDS[kind]["competitors"]
+    if not lo <= len(comps) <= hi:
+        return None, f"competitor_urls needs {lo}-{hi} websites other than own_url"
     lang = (body.get("lang") or "zh").strip().lower()
     if lang not in ("zh", "en"):
         return None, "lang must be zh or en"
-    return {"brand": brand, "competitors": comps, "lang": lang}, None
-
-
-# Typical wall time per stage on production-sized jobs (seconds); drives the progress bar and ETA.
-_EXPECTED_S = {"zh": 900, "en": 1080}
+    return {"brand": brand, "competitors": comps, "lang": lang, "kind": kind}, None
 
 
 def _progress_view(job: dict) -> dict:
     if job["status"] != "running":
         return {"progress": 100}
-    from .chapters import A_CHAPTERS, B_CHAPTERS
-
+    kind = kind_of(job)
+    a_chapters, b_chapters = chapter_set(kind)
     stage, done, rnd = job.get("stage"), set(job.get("drafted") or []), job.get("round") or 0
-    a_total, b_total = len(A_CHAPTERS) + 2, len(B_CHAPTERS)
-    if stage == "collect":
+    a_total, b_total = len(a_chapters) + 2, len(b_chapters)
+    if kind == "scan":
+        pct = 20 if stage == "collect" else 80
+    elif stage == "collect":
         pct = 3
     elif stage == "research":
         pct = 5 + 33 * sum(1 for c in done if c.startswith("A") or c == "card") / a_total
@@ -206,14 +226,15 @@ def _progress_view(job: dict) -> dict:
         pct = 98
     elapsed = max(0, int(time.time() - job.get("started_at", time.time())))
     return {"progress": int(pct), "round": rnd, "elapsed_s": elapsed,
-            "expected_s": _EXPECTED_S.get(job["spec"]["lang"], 900)}
+            "expected_s": KINDS[kind]["expected"].get(job["spec"]["lang"], 900)}
 
 
 def public_view(job_id: str, job: dict) -> dict:
     res = job.get("result") or {}
     view = {
         "job_id": job_id,
-        "task": TASK,
+        "task": task_of(job),
+        "kind": kind_of(job),
         "status": job["status"],
         "stage": job.get("stage"),
         **_progress_view(job),
@@ -326,7 +347,7 @@ async def abandon(job_id: str, state: dict, owner: str) -> None:
     """Give up on a job that was lost too many times: refund it and record the failure."""
     job = _job_from(state, owner)
     job.update(status="failed", stage="done", error="ServerRestart")
-    await _refund(job, "run_growth_plan_restart_refund")
+    await _refund(job, f"{task_of(job)}_restart_refund")
     await _snapshot(job_id, job)
 
 
@@ -348,9 +369,67 @@ async def _quick(job: dict, eng) -> None:
         log.warning("report_v2 quick take failed", exc_info=True)
 
 
+async def _fail(job_id: str, job: dict, persist, hb, exc: BaseException) -> None:
+    log.exception("report_v2 job %s failed", job_id, exc_info=exc)
+    job.update(status="failed", stage="done", error=type(exc).__name__, error_detail=str(exc)[:300])
+    await _refund(job, f"{task_of(job)}_failed_refund")
+    await _stop(hb)
+    await _snapshot(job_id, job)
+    persist(job_id, job)
+
+
+async def _add_benchmarks(spec: dict) -> None:
+    """Growth Audit without named benchmarks: pick the closest competitors; none found is fine."""
+    if spec["competitors"]:
+        return
+    try:
+        found = await asyncio.wait_for(suggest_competitors(spec["brand"]["url"], AUDIT_BENCHMARKS), timeout=25)
+    except Exception:
+        log.warning("report_v2 audit benchmark suggestion failed", exc_info=True)
+        found = []
+    spec["competitors"] = [e for e in (_entity(d) for d in found) if e and e["url"] != spec["brand"]["url"]]
+
+
+async def _run_scan(job_id: str, persist, hb) -> None:
+    """Quick scan: collect evidence, then one fast call for 3 sourced preliminary findings (~45 s)."""
+    from .collect import collect
+    from .llm import LLM
+    from .quick import scan_markdown, take
+
+    job, spec, t0 = jobs[job_id], jobs[job_id]["spec"], time.time()
+    try:
+        async def go():
+            col = await collect(spec["brand"], spec["competitors"], use_similarweb=False,
+                                data_budget_usd=SCAN_DATA_BUDGET_USD)
+            job["stage"] = "research"
+            quick = await take(LLM(), col["registry"], spec["brand"]["name"],
+                               [c["name"] for c in spec["competitors"]], spec["lang"])
+            if not quick:
+                raise RuntimeError("no evidence-backed findings")
+            return col, quick
+        col, quick = await asyncio.wait_for(go(), timeout=SCAN_TIMEOUT_S)
+    except Exception as exc:
+        await _fail(job_id, job, persist, hb, exc)
+        return
+    reg = col["registry"]
+    job["quick"] = quick
+    job["result"] = {"status": "sellable", "score": None, "card": None, "evidence": reg.items, "gaps": reg.gaps,
+                     "markdown": scan_markdown(spec["brand"]["name"], quick, reg.items, col["audit_date"], spec["lang"]),
+                     "data_cost_usd": col["data_cost_usd"], "timing": {"total_s": round(time.time() - t0)}}
+    job.update(status="completed", stage="done")
+    await _stop(hb)
+    persist(job_id, job)
+
+
 async def _run_job(job_id: str, persist, hb) -> None:
     job = jobs[job_id]
     spec = job["spec"]
+    kind = kind_of(job)
+    if kind == "scan":
+        return await _run_scan(job_id, persist, hb)
+    if kind == "audit":
+        await _add_benchmarks(spec)
+    b_ids = {c[0] for c in chapter_set(kind)[1]}
     eng: Engine | None = None
 
     def progress(event, *args):
@@ -363,7 +442,7 @@ async def _run_job(job_id: str, persist, hb) -> None:
                 job["drafted"].append(cid)
             if cid.startswith("B"):
                 job["stage"] = "plan"
-            if {c[0] for c in B_CHAPTERS} <= set(job["drafted"]):
+            if b_ids <= set(job["drafted"]):
                 job["stage"] = "review"
         elif event == "scored":
             job["stage"] = "review"
@@ -371,7 +450,8 @@ async def _run_job(job_id: str, persist, hb) -> None:
         if spec["lang"] == "zh" and eng is not None and not job.get("card") and _card_ready(eng.card):
             job["card"] = dict(eng.card)
 
-    eng = Engine(spec["brand"], spec["competitors"], lang="zh", progress=progress)
+    eng = Engine(spec["brand"], spec["competitors"], lang="zh", progress=progress, kind=kind,
+                 data_budget_usd=AUDIT_DATA_BUDGET_USD if kind == "audit" else 4.0)
     try:
         res = await asyncio.wait_for(eng.run(), timeout=JOB_TIMEOUT_S)
         if spec["lang"] == "en":
@@ -380,12 +460,7 @@ async def _run_job(job_id: str, persist, hb) -> None:
             res.update(await asyncio.wait_for(to_english(eng.llm, res["markdown"], res["card"]), timeout=900))
             res.setdefault("timing", {})["translate_s"] = round(time.time() - t_translate)
     except Exception as exc:
-        log.exception("report_v2 job %s failed", job_id)
-        job.update(status="failed", stage="done", error=type(exc).__name__, error_detail=str(exc)[:300])
-        await _refund(job, "run_growth_plan_failed_refund")
-        await _stop(hb)
-        await _snapshot(job_id, job)
-        persist(job_id, job)
+        await _fail(job_id, job, persist, hb, exc)
         return
     job["result"] = res
     log.info("report_v2 job %s finished status=%s score=%s quality=%s timing=%s", job_id, res["status"],
@@ -396,15 +471,31 @@ async def _run_job(job_id: str, persist, hb) -> None:
         job["status"] = "completed"
     else:
         job["status"] = "below_bar"
-        await _refund(job, "run_growth_plan_below_bar_refund")
+        await _refund(job, f"{task_of(job)}_below_bar_refund")
     await _stop(hb)
     persist(job_id, job)
+    if job["status"] == "completed":
+        await _email_ready(job_id, job)
+
+
+async def _email_ready(job_id: str, job: dict) -> None:
+    if kind_of(job) != "audit" or not job.get("user_email") or job.get("email_notified"):
+        return
+    from modules.growth_audit_email import send_growth_audit_ready_email
+    lang = job["spec"]["lang"]
+    viewer = "/zh/growth-plan.html" if lang == "zh" else "/growth-plan.html"
+    try:
+        job["email_notified"] = await send_growth_audit_ready_email(
+            to_email=job["user_email"], product_name=job["spec"]["brand"].get("name") or job["spec"]["brand"].get("url", ""),
+            job_id=job_id, lang=lang, report_url=f"https://www.analook.com{viewer}?job={job_id}")
+    except Exception as exc:
+        log.warning("report_v2 ready email failed for %s: %s", job_id, exc)
 
 
 def start(user: dict, spec: dict, charge: dict | None, persist, *, surface: str = "web") -> str:
-    job_id = f"gp-{uuid.uuid4().hex[:10]}"
+    job_id = f"{KINDS[spec.get('kind') or 'plan']['prefix']}-{uuid.uuid4().hex[:10]}"
     jobs[job_id] = {
-        "status": "running", "stage": "collect", "spec": spec, "user_id": str(user["id"]),
+        "status": "running", "stage": "collect", "spec": spec, "user_id": str(user["id"]), "user_email": user.get("email"),
         "surface": surface, "credit_charge": charge, "refunded": False,
         "started_at": time.time(), "drafted": [], "round": 0, "owner": new_owner(), "resumes": 0,
     }
@@ -423,7 +514,7 @@ async def refund_unfinished() -> int:
             count += 1
             continue
         job.update(status="failed", stage="done", error="ServerRestart")
-        await _refund(job, "run_growth_plan_restart_refund")
+        await _refund(job, f"{task_of(job)}_restart_refund")
         await _snapshot(job_id, job)
         count += 1
     return count

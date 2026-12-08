@@ -109,9 +109,16 @@ def best_round(rounds: list) -> int:
     return max(clean, key=lambda n: (rounds[n]["score"], n)) if clean else len(rounds) - 1
 
 class Engine:
+    kind = "plan"
+    a_chapters, b_chapters = C.chapter_set()
+    rubric = S.RUBRIC
+
     def __init__(self, brand: dict, competitors: list, *, lang="zh", market_db="us", target=80, max_rounds=3,
-                 data_budget_usd=4.0, concurrency=12, progress=None, on_draft=None):
+                 data_budget_usd=4.0, concurrency=12, progress=None, on_draft=None, kind="plan"):
         self.on_draft = on_draft
+        self.kind = kind
+        self.a_chapters, self.b_chapters = C.chapter_set(kind)
+        self.rubric = S.rubric_for(kind)
         self.brand, self.competitors = brand, competitors
         self.lang, self.market_db, self.target, self.max_rounds = lang, market_db, target, max_rounds
         self.data_budget = data_budget_usd
@@ -174,7 +181,7 @@ class Engine:
     async def _rank(self, text: str, cid: str = "") -> list:
         """Ask which sentences or rows matter least; trim_to_fit enforces the budget either way."""
         listing = "\n".join(f"{n}｜{u[1].strip()}" for n, u in enumerate(_units(text)) if u[2])
-        keep = "；".join(crit for _, _, _, chs, crit in S.RUBRIC if cid in chs)
+        keep = "；".join(crit for _, _, _, chs, crit in self.rubric if cid in chs)
         if keep:
             listing = f"评分要求本章具备这些要素，每类至少留一例，不要整类删光：{keep}\n\n{listing}"
         try:
@@ -276,11 +283,15 @@ class Engine:
 
     def markdown(self) -> str:
         names = "、".join(c["name"] for c in self.competitors)
-        head = (f"# {self.brand['name']} × {names}：竞品研究与执行方案\n\n"
-                f"采集日期：{self.audit_date}｜我方：{self.brand['name']}｜竞品：{names}｜"
+        if self.kind == "audit":
+            title, role, part_a = f"# {self.brand['name']}：增长诊断与 30 天方案", f"对标：{names or '本次未选'}", "# A 增长诊断"
+        else:
+            title, role, part_a = f"# {self.brand['name']} × {names}：竞品研究与执行方案", f"竞品：{names}", "# A 竞品研究"
+        head = (f"{title}\n\n"
+                f"采集日期：{self.audit_date}｜我方：{self.brand['name']}｜{role}｜"
                 "置信度：高=两个独立来源或一手实抓；中=单一第三方来源或有依据的推断；低=基于行业基准的判断（附补证方式）")
-        order = ["A0"] + [c[0] for c in C.A_CHAPTERS] + [c[0] for c in C.B_CHAPTERS]
-        body = [head, render_card(self.card), "# A 竞品研究"]
+        order = ["A0"] + [c[0] for c in self.a_chapters] + [c[0] for c in self.b_chapters]
+        body = [head, render_card(self.card), part_a]
         body += [self.chapters[c] for c in order if c.startswith("A") and c in self.chapters]
         body += ["# B 执行方案"] + [self.chapters[c] for c in order if c.startswith("B") and c in self.chapters]
         body += ["## 附录：证据表", "| ID | 主体 | 类型 | 来源 | 日期 | 内容 | 链接 |", "|---|---|---|---|---|---|---|"]
@@ -289,20 +300,21 @@ class Engine:
         return "\n\n".join(body)
 
     def _limits(self):
-        return {**{c[0]: c[3] for c in C.A_CHAPTERS + C.B_CHAPTERS}, "A0": 900}
+        return {**{c[0]: c[3] for c in self.a_chapters + self.b_chapters}, "A0": 900}
 
     def _checkable(self):
         return {**self.chapters, "card": render_card(self.card)}
 
     async def run(self) -> dict:
         t0 = time.time()
-        col = await collect(self.brand, self.competitors, market_db=self.market_db, data_budget_usd=self.data_budget)
+        col = await collect(self.brand, self.competitors, market_db=self.market_db, data_budget_usd=self.data_budget,
+                            use_similarweb="brand" if self.kind == "audit" else True)
         self.reg, self.audit_date = col["registry"], col["audit_date"]
         self.progress("collected", len(self.reg.items))
         t_collect = time.time() - t0
-        await asyncio.gather(*[self._write(c[0]) for c in C.A_CHAPTERS])
+        await asyncio.gather(*[self._write(c[0]) for c in self.a_chapters])
         await asyncio.gather(self._write("A0"), self._card())
-        await asyncio.gather(*[self._write(c[0]) for c in C.B_CHAPTERS])
+        await asyncio.gather(*[self._write(c[0]) for c in self.b_chapters])
         t_first = time.time() - t0
         if self.on_draft:
             self.on_draft(self.markdown())
@@ -315,7 +327,7 @@ class Engine:
             judged = None
             for _ in range(3):
                 try:
-                    judged = await S.score(self.llm, self.markdown(), self.reg.render())
+                    judged = await S.score(self.llm, self.markdown(), self.reg.render(), rubric=self.rubric)
                     break
                 except (RuntimeError, ValueError) as exc:
                     self.progress("judge_failed", str(exc)[:200])
@@ -341,7 +353,7 @@ class Engine:
                     if item["score"] < item["max"] * 0.8 and item["fix"]:
                         for ch in item["chapters"][:2]:
                             fixes.setdefault(ch, []).append(f"[{item['id']} {item['name']} {item['score']}/{item['max']}] {item['fix']}")
-                tasks = [self._write(cid, f) for cid, f in fixes.items() if cid in C.ALL_CHAPTERS or cid == "A0"]
+                tasks = [self._write(cid, f) for cid, f in fixes.items() if cid in self._limits()]
             else:
                 tasks = [self._patch(cid, f) for cid, f in fixes.items() if cid in self.chapters]
             if card_fixes:

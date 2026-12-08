@@ -74,9 +74,29 @@ def validate(raw: dict, items: list[dict]) -> dict | None:
 
 
 async def take(llm, registry, brand: str, competitors: list[str], lang: str) -> dict | None:
-    system = _SYSTEM["en" if lang == "en" else "zh"].format(brand=brand, competitors=", ".join(competitors))
+    en = lang == "en"
+    rivals = ", ".join(competitors) or ("its closest alternatives" if en else "同类产品")
+    system = _SYSTEM["en" if en else "zh"].format(brand=brand, competitors=rivals)
     text = await asyncio.wait_for(
         llm.chat(system, "证据表 / Evidence table:\n" + registry.render(), role="quick", max_tokens=900, retries=1),
         timeout=QUICK_TIMEOUT_S,
     )
     return validate(_parse(text), registry.items)
+
+
+def scan_markdown(brand: str, quick: dict, items: list[dict], audit_date: str, lang: str) -> str:
+    """Quick-scan report: the sourced preliminary findings plus the evidence table they cite."""
+    en = lang == "en"
+    conf, label = ("confidence", {"low": "low", "medium": "medium"}) if en else ("置信度", {"low": "低", "medium": "中"})
+    prose = [f"# {brand}: quick scan" if en else f"# {brand}：快速扫描",
+             f"Collected {audit_date}. Preliminary findings, not a reviewed report." if en
+             else f"采集日期：{audit_date}。以下是初步判断，未经完整质检。"]
+    if quick.get("headline"):
+        prose.append(f"**{quick['headline']}**")
+    prose += [f"{n}. {p['text']}（{conf}：{label[p['confidence']]}｜{','.join(e['id'] for e in p['evidence'])}）"
+              for n, p in enumerate(quick.get("points") or [], 1)]
+    prose.append("## Evidence" if en else "## 证据表")
+    table = ["| ID | Entity | Source | Date | Claim | Link |", "|---|---|---|---|---|---|"]
+    table += [f"| {i['id']} | {i['entity']} | {i['source']} | {i['date']} | {i['claim'][:140].replace('|', '/')} | {i['url']} |"
+              for i in items]
+    return "\n\n".join(prose) + "\n\n" + "\n".join(table)
