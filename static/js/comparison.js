@@ -312,11 +312,13 @@ function scanCard(r) {
     const conf = { low: _ZH ? '低' : 'low', medium: _ZH ? '中' : 'medium', high: _ZH ? '高' : 'high' };
     const viewer = (_ZH ? '/zh/growth-plan.html' : '/growth-plan.html') + '?job=' + encodeURIComponent(r.jobId);
     const card = r.scan.card || {};
-    const fromCard = (card.borrow || []).concat(card.actions || []).slice(0, 3).map(i => ({
-        text: i.text || i.action || '', confidence: i.confidence, evidence: (i.evidence || []).map(id => ({ id })),
+    const list = v => (Array.isArray(v) ? v : []);
+    const fromCard = () => list(card.borrow).concat(list(card.actions)).slice(0, 3).map(i => ({
+        text: i.text || i.action || '', confidence: i.confidence,
+        evidence: [].concat(i.evidence || []).map(e => (typeof e === 'object' ? e : { id: String(e) })),
     }));
     const headline = q.headline || card.verdict;
-    const points = (q.points && q.points.length ? q.points : fromCard).map(p => {
+    const points = (list(q.points).length ? q.points : fromCard()).map(p => {
         const src = (p.evidence || []).map(e => `${esc(e.id)} ${esc(e.source || '')} · ${esc(e.date || '')}`).join('; ');
         return `<li class="mb-2"><div class="text-sm text-[color:var(--ink)] leading-snug">${esc(p.text)}</div>
             <div class="text-[10px] text-gray-500">${_ZH ? '置信度' : 'Confidence'}: ${esc(conf[p.confidence] || p.confidence)} · ${src}</div></li>`;
