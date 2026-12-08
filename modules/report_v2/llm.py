@@ -5,6 +5,7 @@ import os
 import re
 
 import httpx
+from traceroot import observe, update_current_span
 
 
 def _config(role: str):
@@ -28,10 +29,12 @@ class LLM:
     def __init__(self):
         self.usage = {"prompt_tokens": 0, "completion_tokens": 0, "calls": 0}
 
+    @observe(name="llm.chat", type="llm")
     async def chat(self, system: str, user: str, *, role: str = "writer", max_tokens: int = 4000,
                    temperature: float = 0.3, retries: int = 2, cached: str = "") -> str:
         """`cached` is a long shared prefix (the evidence table); Claude on AIsa bills repeat reads at a tenth."""
         base, key, model = _config(role)
+        update_current_span(model=model, metadata={"role": role})
         if cached and base.startswith("https://api.aisa.one") and model.split("/")[-1].startswith("claude"):
             return await self._messages(base, key, model, system, user, cached, max_tokens, temperature, retries)
         if cached:
@@ -56,6 +59,8 @@ class LLM:
                     self.usage["prompt_tokens"] += u.get("prompt_tokens") or 0
                     self.usage["completion_tokens"] += u.get("completion_tokens") or 0
                     self.usage["calls"] += 1
+                    update_current_span(usage={"input_tokens": u.get("prompt_tokens") or 0,
+                                               "output_tokens": u.get("completion_tokens") or 0})
                     return (data["choices"][0]["message"].get("content") or "").strip()
                 last = f"http_{resp.status_code}:{resp.text[:200]}"
                 if resp.status_code in (400, 401, 403, 404):
@@ -86,6 +91,8 @@ class LLM:
                     self.usage["cached_tokens"] = self.usage.get("cached_tokens", 0) + (u.get("cache_read_input_tokens") or 0)
                     self.usage["completion_tokens"] += u.get("output_tokens") or 0
                     self.usage["calls"] += 1
+                    update_current_span(usage={"input_tokens": u.get("input_tokens") or 0,
+                                               "output_tokens": u.get("output_tokens") or 0})
                     return "".join(b.get("text", "") for b in data.get("content") or [] if b.get("type") == "text").strip()
                 last = f"http_{resp.status_code}:{resp.text[:200]}"
                 if resp.status_code in (400, 401, 403, 404):
