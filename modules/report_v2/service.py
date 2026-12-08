@@ -484,6 +484,7 @@ async def _run_job(job_id: str, persist, hb) -> None:
     job["stage"] = "done"
     if res["status"] == "sellable":
         job["status"] = "completed"
+        await _email_ready(job_id, job)
     else:
         job["status"] = "below_bar"
         await _refund(job, f"{task_of(job)}_below_bar_refund")
@@ -491,10 +492,24 @@ async def _run_job(job_id: str, persist, hb) -> None:
     persist(job_id, job)
 
 
+async def _email_ready(job_id: str, job: dict) -> None:
+    if kind_of(job) != "audit" or not job.get("user_email") or job.get("email_notified"):
+        return
+    from modules.growth_audit_email import send_growth_audit_ready_email
+    lang = job["spec"]["lang"]
+    viewer = "/zh/growth-plan.html" if lang == "zh" else "/growth-plan.html"
+    try:
+        job["email_notified"] = await send_growth_audit_ready_email(
+            to_email=job["user_email"], product_name=job["spec"]["brand"].get("name") or job["spec"]["brand"].get("url", ""),
+            job_id=job_id, lang=lang, report_url=f"https://www.analook.com{viewer}?job={job_id}")
+    except Exception as exc:
+        log.warning("report_v2 ready email failed for %s: %s", job_id, exc)
+
+
 def start(user: dict, spec: dict, charge: dict | None, persist, *, surface: str = "web") -> str:
     job_id = f"{KINDS[spec.get('kind') or 'plan']['prefix']}-{uuid.uuid4().hex[:10]}"
     jobs[job_id] = {
-        "status": "running", "stage": "collect", "spec": spec, "user_id": str(user["id"]),
+        "status": "running", "stage": "collect", "spec": spec, "user_id": str(user["id"]), "user_email": user.get("email"),
         "surface": surface, "credit_charge": charge, "refunded": False,
         "started_at": time.time(), "drafted": [], "round": 0, "owner": new_owner(), "resumes": 0,
     }

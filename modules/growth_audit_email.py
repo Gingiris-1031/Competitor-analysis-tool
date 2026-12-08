@@ -38,13 +38,13 @@ def _copy(product_name: str, report_url: str, lang: str) -> tuple[str, str]:
 
 
 async def send_growth_audit_ready_email(
-    *, to_email: str, product_name: str, job_id: str, lang: str = "zh"
+    *, to_email: str, product_name: str, job_id: str, lang: str = "zh", report_url: str = ""
 ) -> bool:
     """Best-effort only: report delivery must never depend on email delivery."""
     key = (os.environ.get("RESEND_API_KEY") or "").strip()
     if not key or not to_email:
         return False
-    report_url = f"https://www.analook.com/share/audit/{job_id}"
+    report_url = report_url or f"https://www.analook.com/share/audit/{job_id}"
     subject, email_html = _copy(product_name, report_url, lang)
     try:
         async with httpx.AsyncClient(timeout=15) as client:
