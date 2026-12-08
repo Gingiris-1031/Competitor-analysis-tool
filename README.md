@@ -139,6 +139,13 @@ Try with: `lovable.dev` · `linear.app` · `notion.so` · `cursor.com`
 
 | Module | File | Description |
 |--------|------|-------------|
+| Data collection | `modules/report_v2/collect.py` | Traffic, SEO, pricing, social and search evidence via AISA, each item with source, date and confidence |
+| Open-source attribution | `modules/report_v2/oss.py` | GitHub star timestamps, breakout days, ±48h launch-post matching, stargazer mix, README audit |
+| Report engine | `modules/report_v2/engine.py` | Chapters → conclusion card → redlines and 100-point score → targeted rewrites (ships at ≥75, zero hard redlines) |
+| Jobs and billing | `modules/report_v2/service.py` | Growth plan, Growth Audit, quick scan and OSS jobs; unified credits with automatic refunds |
+| MCP server | `modules/mcp_app.py` | Same reports and credits for AI clients |
+
+--------|------|-------------|
 | Website History | `modules/website_history.py` | Wayback Machine CDX API, first-seen date, snapshot timeline |
 | Traffic & SEO | `modules/traffic_analysis.py` | DataForSEO — monthly visits, channels, top pages, keywords |
 | Social Media | `modules/social.py` | Apify Twitter scraper — followers, engagement, recent content |
