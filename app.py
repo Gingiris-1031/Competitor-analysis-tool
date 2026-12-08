@@ -3278,6 +3278,27 @@ _REFERRAL_SOURCES_ALLOWED = {
 }
 
 
+@app.post("/api/partners/apply")
+async def partner_apply(request: Request):
+    """Public partner-program application; reviewed by hand."""
+    from modules import partner_program
+    ip = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "") or "").split(",")[0].strip()
+    try:
+        body = await request.json()
+    except Exception:
+        return JSONResponse({"error": "INVALID_BODY"}, status_code=400)
+    if isinstance(body, dict) and body.get("company_url"):
+        return {"ok": True}
+    app_row, err = partner_program.validate(body)
+    if err:
+        return JSONResponse({"error": err}, status_code=400)
+    if partner_program.rate_limited(ip):
+        return JSONResponse({"error": "RATE_LIMITED"}, status_code=429)
+    if not await partner_program.submit(app_row):
+        return JSONResponse({"error": "UNAVAILABLE"}, status_code=503)
+    return {"ok": True}
+
+
 @app.post("/api/profile/referral")
 async def submit_referral_source(request: Request):
     """Record where the user heard about Analook.

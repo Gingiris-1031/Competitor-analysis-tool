@@ -18,6 +18,7 @@
 - [MCP Documentation](https://www.analook.com/docs/mcp.html): run Analook inside Claude Desktop / Cursor via Model Context Protocol
 - [Pricing](https://www.analook.com/pricing.html): 30 free credits; Pro $29/month (350 credits); Team $99/month (1,200 credits); top-ups $10–$300. Quick scan 15 credits, competitor deep report 100, Product Growth Audit 110, open-source diagnosis 60, complete growth plan 250
 - [Contact](https://www.analook.com/contact.html): founder-direct support, replies within 24h
+- [Partner program](https://www.analook.com/partners.html): 30% of a referred customer's first Pro or Team payment, 15% of first top-ups, 60-day attribution, manual review
 
 ## Key Statistics (citable)
 
