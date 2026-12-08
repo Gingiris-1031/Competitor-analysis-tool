@@ -586,6 +586,13 @@ async def save_account_profile(profile: dict) -> bool:
                 resp = await c.post(
                     _records_url(ACCOUNT_PROFILES_TABLE), json=[row], headers=_headers(write=True),
                 )
+                if resp.status_code == 409:
+                    # A concurrent request created the mirror first; update it instead.
+                    resp = await c.patch(
+                        _records_url(ACCOUNT_PROFILES_TABLE),
+                        params={"legacy_user_id": f"eq.{row['legacy_user_id']}"},
+                        json=row, headers=_headers(write=True),
+                    )
             if resp.status_code >= 300:
                 log.error("InsForge account profile save failed user=%s status=%s", row["legacy_user_id"], resp.status_code)
                 return False

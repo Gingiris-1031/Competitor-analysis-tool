@@ -467,3 +467,26 @@ class ClinkWebhookTests(unittest.IsolatedAsyncioTestCase):
                 "sessionId": "s10", "referenceCustomerId": "anon-topup_10-1", "customerEmail": "a@b.c",
                 "metadata": {"product_key": "topup_10"}}}})
         self.assertEqual(100, self.balance["u1"])
+
+
+class AccountMirrorRaceTest(unittest.IsolatedAsyncioTestCase):
+    async def test_concurrent_create_falls_back_to_update(self):
+        from modules import insforge_client
+        calls = []
+
+        class Resp:
+            def __init__(self, code, data=None): self.status_code, self._d = code, data
+            def json(self): return self._d
+
+        class Client:
+            async def __aenter__(self): return self
+            async def __aexit__(self, *a): return False
+            async def get(self, *a, **k): calls.append("get"); return Resp(200, [])
+            async def post(self, *a, **k): calls.append("post"); return Resp(409)
+            async def patch(self, *a, **k): calls.append("patch"); return Resp(204)
+
+        with patch.object(insforge_client, "enabled", return_value=True), \
+             patch.object(insforge_client.httpx, "AsyncClient", lambda **k: Client()):
+            ok = await insforge_client.save_account_profile({"id": "u1", "email": "a@b.c"})
+        self.assertTrue(ok)
+        self.assertEqual(["get", "post", "patch"], calls)
