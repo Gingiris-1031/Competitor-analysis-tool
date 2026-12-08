@@ -180,7 +180,7 @@ async def _ch(client: httpx.AsyncClient, sql: str, **params) -> list[list[str]]:
 
 async def _gha_daily(client, full: str) -> dict[str, int]:
     rows = await _ch(client, "SELECT toDate(created_at) d, count() FROM github_events WHERE repo_name = {repo:String} "
-                     "AND event_type = 'WatchEvent' AND created_at <= {until:Date} GROUP BY d ORDER BY d",
+                     "AND event_type = 'WatchEvent' AND toDate(created_at) <= {until:Date} GROUP BY d ORDER BY d",
                      repo=full, until=GHA_UNTIL)
     return {r[0]: int(r[1]) for r in rows if len(r) == 2 and r[1].isdigit()}
 
