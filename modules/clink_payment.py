@@ -315,6 +315,8 @@ def _status_is(obj: dict, etype: str, event_names: tuple, statuses: tuple) -> bo
 async def _resolve_user(obj: dict) -> tuple[str, str]:
     email = _extract_email(obj)
     user_id = _extract_user_id(obj)
+    if user_id.startswith("anon-"):
+        user_id = ""  # guest checkout reference, not an account id
     if not user_id and email:
         user_id = await _find_user_by_email(email) or ""
     return user_id, email

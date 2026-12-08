@@ -460,3 +460,10 @@ class ClinkWebhookTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(["clink:checkout:s9"], released)
         await self.cp.handle_webhook_event(self.ev("session.complete", sessionId="s9"))
         self.assertEqual(100, self.balance["u1"])
+
+    async def test_guest_checkout_resolves_by_email(self):
+        with patch.object(self.cp, "_find_user_by_email", AsyncMock(return_value="u1")):
+            await self.cp.handle_webhook_event({"type": "order.succeeded", "data": {"object": {
+                "sessionId": "s10", "referenceCustomerId": "anon-topup_10-1", "customerEmail": "a@b.c",
+                "metadata": {"product_key": "topup_10"}}}})
+        self.assertEqual(100, self.balance["u1"])
