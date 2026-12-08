@@ -3,7 +3,7 @@ import os
 import unittest
 from unittest import mock
 
-from modules.report_v2 import aisa, redlines as R
+from modules.report_v2 import aisa, redlines as R, service
 from modules.report_v2.engine import render_card
 from modules.report_v2.evidence import Registry, blocked_reason
 
@@ -199,6 +199,15 @@ def test_growth_plan_refunds_below_bar_and_failure(monkeypatch):
     assert refunds == ["run_growth_plan_below_bar_refund", "run_growth_plan_failed_refund"]
     view = service.public_view(below, service.jobs[below])
     assert view["refunded"] and view["sellable"] is False and "credit_charge" not in view
+
+
+def test_quality_summary_keeps_round_redlines():
+    res = {"rounds": [{"round": 0, "score": 81, "judge_flagged": 2, "items": [], "issues": [],
+                       "redlines": [{"type": "fabricated_number", "chapter": "A3", "detail": "x" * 500}]}]}
+    assert service.quality_summary(res) == [{"round": 0, "score": 81, "judge_flagged": 2,
+                                            "redlines": [{"type": "fabricated_number", "chapter": "A3"}]}]
+    assert service.quality_summary(res, details=True)[0]["redlines"][0]["detail"] == "x" * 200
+    assert service.quality_summary(None) == []
 
 
 def test_report_length_cap_is_a_redline_on_the_longest_chapter():
@@ -410,7 +419,37 @@ def test_score_skips_second_pass_far_from_gate():
             return {"items": [{"id": "R2", "score": 5}], "redlines": []}
 
     out = asyncio.run(scorer.score(FakeLLM(), "md", "ev"))
-    assert FakeLLM.calls == 1 and out["passes"] == 1
+    assert out["passes"] == 1 and out["total"] == 5
+
+
+def test_score_runs_border_passes_concurrently_and_cancels_on_failure():
+    from modules.report_v2 import scorer
+
+    class FakeLLM:
+        active = peak = 0
+
+        async def chat_json(self, *a, **k):
+            FakeLLM.active += 1
+            FakeLLM.peak = max(FakeLLM.peak, FakeLLM.active)
+            await asyncio.sleep(0.01)
+            FakeLLM.active -= 1
+            if getattr(FakeLLM, "fail", False):
+                raise RuntimeError("judge down")
+            full = [{"id": rid, "score": 10} for rid in ("R3", "R5", "R6", "R9", "R10")] + [{"id": "R1", "score": 15}]
+            return {"items": [{"id": "R2", "score": 6}] + full, "redlines": []}
+
+    out = asyncio.run(scorer.score(FakeLLM(), "md", "ev"))
+    assert out["passes"] == 2 and FakeLLM.peak == 2
+    FakeLLM.fail = True
+
+    async def go():
+        try:
+            await scorer.score(FakeLLM(), "md", "ev")
+        except RuntimeError:
+            await asyncio.sleep(0.02)
+            return [t for t in asyncio.all_tasks() if t is not asyncio.current_task()]
+
+    assert asyncio.run(go()) == []
 
 
 def test_strip_units_removes_judge_flagged_sentence_still_present_after_patch():

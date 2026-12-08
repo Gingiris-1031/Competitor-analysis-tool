@@ -114,7 +114,7 @@ class Engine:
     rubric = S.RUBRIC
 
     def __init__(self, brand: dict, competitors: list, *, lang="zh", market_db="us", target=80, max_rounds=3,
-                 data_budget_usd=4.0, concurrency=6, progress=None, on_draft=None, kind="plan"):
+                 data_budget_usd=4.0, concurrency=12, progress=None, on_draft=None, kind="plan"):
         self.on_draft = on_draft
         self.kind = kind
         self.a_chapters, self.b_chapters = C.chapter_set(kind)
