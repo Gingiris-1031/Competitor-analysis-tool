@@ -204,9 +204,9 @@ def test_growth_plan_refunds_below_bar_and_failure(monkeypatch):
 def test_quality_summary_keeps_round_redlines():
     res = {"rounds": [{"round": 0, "score": 81, "judge_flagged": 2, "items": [], "issues": [],
                        "redlines": [{"type": "fabricated_number", "chapter": "A3", "detail": "x" * 500}]}]}
-    out = service.quality_summary(res)
-    assert out == [{"round": 0, "score": 81, "judge_flagged": 2,
-                    "redlines": [{"type": "fabricated_number", "chapter": "A3", "detail": "x" * 200}]}]
+    assert service.quality_summary(res) == [{"round": 0, "score": 81, "judge_flagged": 2,
+                                            "redlines": [{"type": "fabricated_number", "chapter": "A3"}]}]
+    assert service.quality_summary(res, details=True)[0]["redlines"][0]["detail"] == "x" * 200
     assert service.quality_summary(None) == []
 
 

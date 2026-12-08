@@ -239,11 +239,16 @@ def public_view(job_id: str, job: dict) -> dict:
     return view
 
 
-def quality_summary(res: dict | None) -> list:
-    """Per-round score and redlines, kept with the stored report so below-bar runs can be diagnosed."""
+def quality_summary(res: dict | None, *, details: bool = False) -> list:
+    """Per-round score and redline types, kept with the stored report so below-bar runs can be diagnosed.
+    Draft excerpts (``details``) go only to server logs, never to stored reports."""
+    def red(i):
+        out = {"type": i.get("type"), "chapter": i.get("chapter")}
+        if details:
+            out["detail"] = str(i.get("detail") or i.get("quote") or "")[:200]
+        return out
     return [{"round": r.get("round"), "score": r.get("score"), "judge_flagged": r.get("judge_flagged"),
-             "redlines": [{"type": i.get("type"), "chapter": i.get("chapter"),
-                           "detail": str(i.get("detail") or i.get("quote") or "")[:200]} for i in r.get("redlines") or []]}
+             "redlines": [red(i) for i in r.get("redlines") or []]}
             for r in (res or {}).get("rounds") or []]
 
 
@@ -384,7 +389,7 @@ async def _run_job(job_id: str, persist, hb) -> None:
         return
     job["result"] = res
     log.info("report_v2 job %s finished status=%s score=%s quality=%s timing=%s", job_id, res["status"],
-             res.get("score"), quality_summary(res), res.get("timing"))
+             res.get("score"), quality_summary(res, details=True), res.get("timing"))
     job["card"] = res.get("card") or job.get("card")
     job["stage"] = "done"
     if res["status"] == "sellable":
