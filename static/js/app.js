@@ -256,6 +256,7 @@ async function startGrowthPlan(ownUrl) {
         return;
     }
     const btn = document.getElementById('start-btn');
+    if (btn.disabled) return;
     btn.disabled = true;
     try {
         const resp = await fetch('/api/v2/growth-plan', {
@@ -281,6 +282,7 @@ async function startGrowthPlan(ownUrl) {
 
 async function startOssAttribution(repo) {
     const btn = document.getElementById('start-btn');
+    if (btn.disabled) return;
     btn.disabled = true;
     try {
         const resp = await fetch('/api/v2/oss-attribution', {
