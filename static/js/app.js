@@ -722,7 +722,7 @@ function newAnalysis() {
 
 // ── Load shared report ──────────────────────────────────────────────────────
 function openHistoryReport(jobId) {
-    if (/^(gp|ga|qs)-/.test(jobId)) {
+    if (/^(gp|ga|qs)-[0-9a-f]{10}$/.test(jobId)) {
         location.href = (_LANG_ZH ? '/zh' : '') + '/growth-plan.html?job=' + encodeURIComponent(jobId);
         return;
     }
