@@ -422,12 +422,12 @@ async def collect_oss(target: dict, mine: dict, *, data_budget_usd: float = 1.0)
         hit = next((p for p in peak_list if in_window(day, p)), None)
         if hit:
             tag = (f"｜在拐点 {hit['day']} 的 48 小时窗口内（{near[1]:+d} 天）" if hit["basis"] == "exact"
-                   else f"｜在拐点区间 {hit['lo']} 至 {hit['hi']} 内")
+                   else f"｜在拐点区间 {hit['lo']} 至 {hit['hi']} 内（存档点区间，只算弱相关）")
         elif near:
             tag = f"｜距拐点 {near[0]} {near[1]:+d} 天，在窗口外"
         else:
             tag = "｜不在任何拐点前后 7 天内" if day and peak_list else ""
-        inside = bool(hit)
+        inside = bool(hit) and hit["basis"] == "exact"
         reg.add(name, "content", f"[{ch}] {title}｜发布 {day or '日期未知'}{extra}{tag}", link, date=day, source=source,
                 confidence=confidence if inside or not peak_list else "low")
 
