@@ -791,8 +791,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (mineLabel) mineLabel.textContent = _t('mine', '我的');
         const planNote = document.getElementById('plan-note');
         if (planNote) planNote.textContent = _t(
-            '60 credits · about 9 minutes · full refund if the job fails or misses our quality bar (75 points, zero red lines).',
-            '60 积分 · 约 9 分钟 · 任务失败或未达质检线（75 分、零红线）全额退款');
+            '60 credits · about 9 minutes · full refund if the job fails or misses our quality bar (70 points, zero red lines).',
+            '60 积分 · 约 9 分钟 · 任务失败或未达质检线（70 分、零红线）全额退款');
         if (urlInput) urlInput.placeholder = 'github.com/owner/repository';
         if (startBtn) startBtn.textContent = _t('Analyze OSS growth →', '开始开源增长归因 →');
         window.analookTrack?.('oss_main_product_arrived', {
