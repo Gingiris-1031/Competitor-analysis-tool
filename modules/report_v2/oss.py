@@ -1,7 +1,9 @@
-"""Evidence for open-source growth attribution: daily star curve, breakout days, stargazer mix and dated launch content."""
+"""Evidence for open-source growth attribution: star curve, breakouts, stargazer mix and dated launch content.
+
+GitHub closed stargazer lists to non-admins in July 2026, so star history comes from GH Archive events (daily,
+until GHA_UNTIL) plus Wayback Machine snapshots of the repo page (about monthly) for the period after."""
 import asyncio
 import os
-import random
 import re
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
@@ -16,15 +18,18 @@ from .evidence import Registry
 GH = "https://api.github.com"
 REPO_RE = re.compile(r"^(?:https?://)?(?:www\.)?github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+?)(?:\.git)?(?:[/?#].*)?$", re.I)
 SHORT_RE = re.compile(r"^([A-Za-z0-9_-][A-Za-z0-9_.-]*)/([A-Za-z0-9_.-]+?)(?:\.git)?$")
-GH_PAGE_CAP = 400          # GitHub returns timestamps for the first 40,000 stargazers only
-FULL_PAGES = 150           # up to 15,000 stars: read every page, exact daily counts
-SAMPLE_PAGES = 80          # larger repos: sample pages, each gives an exact local star velocity
+CH = "https://play.clickhouse.com/"
+GHA_UNTIL = "2026-05-31"   # GH Archive WatchEvents collapse after May 2026
+WAYBACK_MONTHS = 18
+STARS_RE = re.compile(r'aria-label="([\d,]+) users? starred this repository"|id="repo-stars-counter-star"[^>]*?title="([\d,]+)"')
 WINDOW_H = 48              # attribution window around a breakout day (Gingiris framework: ±48h)
 WINDOW_DAYS = 1           # dates only: ±1 calendar day keeps every match within 48h of the breakout day
 NEAR_DAYS = 7
 MAX_PEAKS = 3
 SAMPLE_USERS = 100
 SRC_GH = "GitHub API（一手实抓）"
+SRC_GHA = "GH Archive 公开事件流（ClickHouse 公共库）"
+SRC_WB = "Wayback Machine 仓库页面存档"
 
 CHANNELS = {
     "hacker_news": ("news.ycombinator.com",), "reddit": ("reddit.com",), "product_hunt": ("producthunt.com",),
@@ -94,36 +99,44 @@ def daily_peaks(daily: dict[str, int], limit: int = MAX_PEAKS) -> list[dict]:
     return out
 
 
-def velocity_peaks(pages: list[dict], limit: int = MAX_PEAKS) -> list[dict]:
-    """Sampled repos: each page is 100 consecutive stars, so its time span gives an exact local stars/day."""
+def wayback_peaks(points: list[tuple[str, int]], after: str = "", limit: int = MAX_PEAKS) -> list[dict]:
+    """Archived star counts: stars/day between snapshots; intervals ending after `after` that run 3x the median rate."""
     rates = []
-    for p in pages:
-        ts = p["times"]
-        if len(ts) < 20:
-            continue
-        span = max((ts[-1] - ts[0]).total_seconds() / 86400, 1 / 24)
-        rates.append({"day": (ts[0] + (ts[-1] - ts[0]) / 2).date().isoformat(), "stars": round((len(ts) - 1) / span),
-                      "page": p["page"], "basis": "velocity"})
-    if not rates:
+    for (d0, n0), (d1, n1) in zip(points, points[1:]):
+        days = (date.fromisoformat(d1) - date.fromisoformat(d0)).days
+        if days > 0:
+            rates.append({"lo": d0, "hi": d1, "stars": round(max(n1 - n0, 0) / days), "basis": "wayback",
+                          "day": (date.fromisoformat(d0) + timedelta(days=days // 2)).isoformat()})
+    if len(rates) < 3:
         return []
     base = median(r["stars"] for r in rates)
-    out: list[dict] = []
-    for r in sorted(rates, key=lambda r: -r["stars"]):
-        if r["stars"] < max(3 * base, 20) or len(out) >= limit:
-            break
-        if all(abs((date.fromisoformat(r["day"]) - date.fromisoformat(p["day"])).days) > NEAR_DAYS for p in out):
-            out.append({**r, "baseline": base})
-    return out
+    return [{**r, "baseline": base} for r in sorted(rates, key=lambda r: -r["stars"])
+            if r["hi"] > after and r["stars"] >= max(3 * base, 20)][:limit]
+
+
+def _window(p: dict) -> tuple[date, date]:
+    d = date.fromisoformat(p["day"])
+    return (date.fromisoformat(p["lo"]) if p.get("lo") else d - timedelta(days=WINDOW_DAYS),
+            date.fromisoformat(p["hi"]) if p.get("hi") else d + timedelta(days=WINDOW_DAYS))
+
+
+def in_window(day: str, p: dict) -> bool:
+    lo, hi = _window(p)
+    return bool(day) and lo <= date.fromisoformat(day) <= hi
 
 
 def near_peak(day: str, peak_list: list[dict]) -> tuple[str, int] | None:
-    """(peak day, signed distance in days) for the closest breakout within NEAR_DAYS."""
+    """(peak day, signed days from it) for the closest breakout whose window is within NEAR_DAYS."""
     if not day:
         return None
     d = date.fromisoformat(day)
-    best = min(((p["day"], (d - date.fromisoformat(p["day"])).days) for p in peak_list),
-               key=lambda x: abs(x[1]), default=None)
-    return best if best and abs(best[1]) <= NEAR_DAYS else None
+
+    def gap(p):
+        lo, hi = _window(p)
+        return max((lo - d).days, (d - hi).days, 0)
+
+    best = min(peak_list, key=gap, default=None)
+    return (best["day"], (d - date.fromisoformat(best["day"])).days) if best and gap(best) <= NEAR_DAYS else None
 
 
 def pick_releases(releases: list[dict], peak_list: list[dict], limit: int = 12) -> list[dict]:
@@ -156,43 +169,73 @@ async def _get(client: httpx.AsyncClient, path: str, accept: str = "application/
     return resp.text if "raw" in accept else resp.json()
 
 
-async def _stargazer_pages(client, owner, repo, stars):
-    total = min((stars + 99) // 100, GH_PAGE_CAP)
-    if total <= FULL_PAGES:
-        wanted, complete = list(range(1, total + 1)), True
-    else:
-        step = total / SAMPLE_PAGES
-        wanted, complete = sorted({max(1, round(1 + i * step)) for i in range(SAMPLE_PAGES)} | {total}), False
-    sem = asyncio.Semaphore(10)
-
-    async def one(page):
-        async with sem:
-            rows = await _get(client, f"/repos/{owner}/{repo}/stargazers", "application/vnd.github.star+json",
-                              per_page=100, page=page)
-        if not isinstance(rows, list):
-            return None
-        rows = [r for r in rows if r.get("starred_at")]
-        return {"page": page, "times": [datetime.fromisoformat(r["starred_at"].replace("Z", "+00:00")) for r in rows],
-                "users": [(r["starred_at"][:10], (r.get("user") or {}).get("node_id")) for r in rows]}
-
-    pages = [p for p in await asyncio.gather(*[one(p) for p in wanted]) if p]
-    return pages, complete and len(pages) == len(wanted), total < (stars + 99) // 100
-
-
-async def _profiles(client, node_ids: list[str]) -> list[dict]:
-    """Stargazer profiles in one GraphQL call (needs GITHUB_TOKEN)."""
-    if not node_ids or not os.environ.get("GITHUB_TOKEN", "").strip():
-        return []
-    query = ("query($ids:[ID!]!){nodes(ids:$ids){... on User{location company createdAt "
-             "followers{totalCount} repositories{totalCount}}}}")
+async def _ch(client: httpx.AsyncClient, sql: str, **params) -> list[list[str]]:
     try:
-        resp = await client.post(GH + "/graphql", headers=_headers(), json={"query": query, "variables": {"ids": node_ids[:100]}})
-        return [n for n in (resp.json().get("data") or {}).get("nodes") or [] if n] if resp.status_code == 200 else []
+        resp = await client.post(CH, params={"user": "play", **{f"param_{k}": v for k, v in params.items()}},
+                                 content=sql + " FORMAT TSV", timeout=40)
+    except httpx.HTTPError:
+        return []
+    return [ln.split("\t") for ln in resp.text.splitlines() if ln] if resp.status_code == 200 else []
+
+
+async def _gha_daily(client, full: str) -> dict[str, int]:
+    rows = await _ch(client, "SELECT toDate(created_at) d, count() FROM github_events WHERE repo_name = {repo:String} "
+                     "AND event_type = 'WatchEvent' AND created_at <= {until:Date} GROUP BY d ORDER BY d",
+                     repo=full, until=GHA_UNTIL)
+    return {r[0]: int(r[1]) for r in rows if len(r) == 2 and r[1].isdigit()}
+
+
+async def _gha_actors(client, full: str, lo: str, hi: str) -> list[str]:
+    """A stable pseudo-random sample of accounts that starred the repo between lo and hi."""
+    rows = await _ch(client, "SELECT actor_login FROM github_events WHERE repo_name = {repo:String} "
+                     "AND event_type = 'WatchEvent' AND toDate(created_at) BETWEEN {lo:Date} AND {hi:Date} "
+                     "ORDER BY cityHash64(actor_login) LIMIT {n:UInt32}", repo=full, lo=lo, hi=hi, n=str(SAMPLE_USERS))
+    return [r[0] for r in rows if r and r[0]]
+
+
+def parse_stars(html: str) -> int | None:
+    m = STARS_RE.search(html or "")
+    return int((m[1] or m[2]).replace(",", "")) if m else None
+
+
+async def _wayback_points(client, full: str, since: str) -> list[tuple[str, int]]:
+    """Star count from the first archived copy of the repo page in each month since `since`."""
+    try:
+        resp = await client.get("https://web.archive.org/cdx/search/cdx", timeout=30, params={
+            "url": f"github.com/{full}", "output": "json", "filter": "statuscode:200", "collapse": "timestamp:6",
+            "fl": "timestamp", "from": since.replace("-", "")})
+        stamps = [r[0] for r in resp.json()[1:]] if resp.status_code == 200 else []
     except (httpx.HTTPError, ValueError):
         return []
+    sem = asyncio.Semaphore(4)
+
+    async def one(ts):
+        async with sem:
+            try:
+                r = await client.get(f"https://web.archive.org/web/{ts}id_/https://github.com/{full}", timeout=40)
+            except httpx.HTTPError:
+                return None
+        n = parse_stars(r.text) if r.status_code == 200 else None
+        return (f"{ts[:4]}-{ts[4:6]}-{ts[6:8]}", n) if n else None
+
+    return sorted(p for p in await asyncio.gather(*[one(t) for t in stamps[-WAYBACK_MONTHS:]]) if p)
 
 
-def mix(profiles: list[dict], starred_day: str | None = None) -> str:
+async def _profiles(client, logins: list[str]) -> list[dict]:
+    """Public profiles for up to 100 accounts in one GraphQL call (needs GITHUB_TOKEN)."""
+    logins = [x for x in logins if re.fullmatch(r"[A-Za-z0-9-]{1,39}", x or "")][:100]
+    if not logins or not os.environ.get("GITHUB_TOKEN", "").strip():
+        return []
+    fields = "location company createdAt followers{totalCount} repositories{totalCount}"
+    query = "{" + " ".join(f'u{n}:user(login:"{x}"){{{fields}}}' for n, x in enumerate(logins)) + "}"
+    try:
+        resp = await client.post(GH + "/graphql", headers=_headers(), json={"query": query})
+        return [v for v in ((resp.json().get("data") or {}).values()) if v] if resp.status_code == 200 else []
+    except (httpx.HTTPError, ValueError, AttributeError):
+        return []
+
+
+def mix(profiles: list[dict], starred_day: str | None = None, who: str = " star 用户") -> str:
     """Location / company TOP3 and low-signal account shares, as one evidence sentence."""
     if not profiles:
         return ""
@@ -208,8 +251,8 @@ def mix(profiles: list[dict], starred_day: str | None = None) -> str:
     fresh = sum(1 for p in profiles if p.get("createdAt") and (ref - date.fromisoformat(p["createdAt"][:10])).days <= 30)
     empty = sum(1 for p in profiles if not (p.get("followers") or {}).get("totalCount") and not (p.get("repositories") or {}).get("totalCount"))
     top = lambda c: "、".join(f"{k} {v}" for k, v in c.most_common(3)) or "无"
-    return (f"抽样 {n} 个 star 用户：填写所在地 {sum(locs.values())} 人，TOP3 {top(locs)}；填写公司 {sum(comps.values())} 人，"
-            f"TOP3 {top(comps)}；star 前 30 天内新注册 {fresh} 人（{round(100 * fresh / n)}%）；"
+    return (f"抽样 {n} 个{who}：填写所在地 {sum(locs.values())} 人，TOP3 {top(locs)}；填写公司 {sum(comps.values())} 人，"
+            f"TOP3 {top(comps)}；该时点前 30 天内新注册 {fresh} 人（{round(100 * fresh / n)}%）；"
             f"零粉丝且零仓库 {empty} 人（{round(100 * empty / n)}%）")
 
 
@@ -224,29 +267,34 @@ async def _github(owner: str, repo: str, *, deep: bool = True) -> dict:
                "description": info.get("description") or "", "topics": info.get("topics") or [], "homepage": info.get("homepage") or ""}
         if not deep:
             return out
-        releases, readme, contrib, (pages, complete, capped) = await asyncio.gather(
+        full, today = f"{owner}/{repo}", datetime.now(timezone.utc).date()
+        since = (today - timedelta(days=31 * WAYBACK_MONTHS)).isoformat()
+        releases, readme, contrib, forks, daily, points = await asyncio.gather(
             _get(client, f"/repos/{owner}/{repo}/releases", per_page=30),
             _get(client, f"/repos/{owner}/{repo}/readme", "application/vnd.github.raw"),
             client.get(f"{GH}/repos/{owner}/{repo}/contributors", headers=_headers(), params={"per_page": 1, "anon": "true"}),
-            _stargazer_pages(client, owner, repo, out["stars"]))
+            _get(client, f"/repos/{owner}/{repo}/forks", sort="newest", per_page=100),
+            _gha_daily(client, full), _wayback_points(client, full, since))
         out["releases"] = [{"tag": r.get("tag_name", ""), "date": (r.get("published_at") or "")[:10], "url": r.get("html_url", "")}
                            for r in releases or [] if r.get("published_at")]
         out["readme"] = readme if isinstance(readme, str) else ""
         m = re.search(r'page=(\d+)>; rel="last"', contrib.headers.get("link", "")) if contrib.status_code == 200 else None
         out["contributors"] = int(m[1]) if m else (len(contrib.json()) if contrib.status_code == 200 else 0)
-        out["pages"], out["complete"], out["capped"] = pages, complete, capped
-        if complete:
-            out["daily"] = dict(Counter(t.date().isoformat() for p in pages for t in p["times"]))
-            out["peaks"] = daily_peaks(out["daily"])
-        else:
-            out["daily"], out["peaks"] = {}, velocity_peaks(pages)
-        users = [u for p in pages for u in p["users"] if u[1]]
+        out["daily"] = daily
+        out["points"] = points + ([(today.isoformat(), out["stars"])] if not points or points[-1][0] < today.isoformat() else [])
+        span = [(d, n) for d, n in out["points"] if d <= GHA_UNTIL]
+        if daily and len(span) > 1 and span[-1][1] > span[0][1]:
+            got = sum(n for d, n in daily.items() if span[0][0] < d <= span[-1][0])
+            out["gha_coverage"] = (got / (span[-1][1] - span[0][1]), span[0][0], span[-1][0])
+        exact, recent = daily_peaks(daily), wayback_peaks(out["points"], after=GHA_UNTIL if daily else "")
+        out["peaks"] = (exact[:2] + recent[:1]) if exact and recent else (exact or recent)[:MAX_PEAKS]
         for pk in out["peaks"]:
-            d = date.fromisoformat(pk["day"])
-            near = [nid for day, nid in users if abs((date.fromisoformat(day) - d).days) <= WINDOW_DAYS]
-            pk["mix"] = mix(await _profiles(client, random.Random(pk["day"]).sample(near, min(SAMPLE_USERS, len(near)))), pk["day"])
-        overall = random.Random(owner + repo).sample(users, min(SAMPLE_USERS, len(users)))
-        out["mix"] = mix(await _profiles(client, [nid for _, nid in overall]))
+            if pk["basis"] == "exact":
+                lo, hi = _window(pk)
+                pk["mix"] = mix(await _profiles(client, await _gha_actors(client, full, lo.isoformat(), hi.isoformat())), pk["day"])
+        out["mix"] = mix(await _profiles(client, await _gha_actors(client, full, "2008-01-01", GHA_UNTIL))) if daily else ""
+        fork_owners = [(f.get("owner") or {}).get("login", "") for f in forks or []]
+        out["fork_mix"] = mix(await _profiles(client, fork_owners), who=" Fork 用户")
     return out
 
 
@@ -319,31 +367,44 @@ async def collect_oss(target: dict, mine: dict, *, data_budget_usd: float = 1.0)
             for d, n in gh["daily"].items():
                 monthly[d[:7]] += n
             rows = "；".join(f"{m} +{n:,}" for m, n in sorted(monthly.items())[-24:])
-            reg.add(name, "star_history", f"按月新增 Star（逐条 stargazer 时间戳统计，完整）：{rows}", f"{url}/stargazers", source=SRC_GH)
-        elif gh["pages"]:
-            pts = "；".join(f"{p['times'][0].date()} 第 {(p['page'] - 1) * 100 + 1:,} 个" for p in gh["pages"][:: max(1, len(gh['pages']) // 20)])
-            cap = "；GitHub 只返回前 40,000 个 Star 的时间，之后的增长未覆盖" if gh["capped"] else ""
-            reg.add(name, "star_history", f"Star 累计进度（抽样 {len(gh['pages'])} 页 stargazers，每页 100 个连续 Star）：{pts}{cap}",
-                    f"{url}/stargazers", source=SRC_GH, confidence="medium")
-        else:
-            reg.gap(name, "star_history", "未拿到 stargazers 时间戳（限流或无 GITHUB_TOKEN）", "拐点无法定位")
-        if gh.get("capped"):
-            reg.gap(name, "star_history", "Star 超过 40,000，GitHub 不返回之后的时间戳", "近期拐点可能缺失")
+            reg.add(name, "star_history", f"按月新增 Star（GH Archive 逐条 star 事件，覆盖到 {GHA_UNTIL[:7]}；"
+                    f"事件流可能漏记少量 Star，仓库改名前的事件可能缺失）：{rows}", "https://www.gharchive.org/", source=SRC_GHA)
+            if gh.get("gha_coverage"):
+                cov, lo, hi = gh["gha_coverage"]
+                reg.add(name, "star_history", f"GH Archive 覆盖率：{lo} 至 {hi} 记到的 star 事件约为同期 Wayback 存档 Star 增量的 {cov:.0%}",
+                        "https://www.gharchive.org/", source=SRC_GHA, confidence="medium")
+                if cov < 0.6:
+                    reg.gap(name, "star_history", f"GH Archive 只记到同期约 {cov:.0%} 的 Star", "逐日数字偏低，拐点只看相对高低，绝对值以存档点为准")
+        if len(gh["points"]) > 1:
+            pts = "；".join(f"{d} {n:,}" for d, n in gh["points"])
+            reg.add(name, "star_history", f"Star 累计数（Wayback Machine 每月一份仓库页面存档，最后一个点是今天的 GitHub API 实时值）：{pts}",
+                    f"https://web.archive.org/web/*/github.com/{owner}/{repo}", source=SRC_WB, confidence="medium")
+        if not gh["daily"] and len(gh["points"]) < 4:
+            reg.gap(name, "star_history", "GH Archive 没有该仓库的 star 事件，Wayback 存档也不足 3 个月", "拐点无法定位")
+        reg.gap(name, "star_history", f"GitHub 自 2026 年 7 月起只向仓库管理员开放 stargazer 列表，GH Archive 的 star 事件在 "
+                f"{GHA_UNTIL[:7]} 之后也基本中断；之后的增长只能用存档点估算", "近期拐点精度为周到月，置信度最高为中")
         for p in peak_list:
-            how = (f"当天新增 {p['stars']:,} 个 Star，是活跃日中位数 {p['baseline']:g} 的 {p['stars'] / max(p['baseline'], 1):.1f} 倍（逐条时间戳统计）"
-                   if p["basis"] == "exact" else
-                   f"当时速度约 {p['stars']:,} Star/天，是抽样中位速度 {p['baseline']:g} 的 {p['stars'] / max(p['baseline'], 1):.1f} 倍（第 {p['page']} 页 100 个连续 Star 的实测速度）")
-            reg.add(name, "peaks", f"拐点 {p['day']}：{how}；归因窗口为前后 48 小时", f"{url}/stargazers",
-                    date=p["day"], source=SRC_GH, confidence="high" if p["basis"] == "exact" else "medium")
+            ratio = p["stars"] / max(p["baseline"], 1)
+            if p["basis"] == "exact":
+                reg.add(name, "peaks", f"拐点 {p['day']}：当天新增 {p['stars']:,} 个 Star，是活跃日中位数 {p['baseline']:g} 的 "
+                        f"{ratio:.1f} 倍（GH Archive 逐条事件）；归因窗口为前后 48 小时", url, date=p["day"], source=SRC_GHA,
+                        confidence="high" if (gh.get("gha_coverage") or (1,))[0] >= 0.6 else "medium")
+            else:
+                reg.add(name, "peaks", f"拐点 {p['day']}（区间 {p['lo']} 至 {p['hi']}）：平均约 {p['stars']:,} Star/天，是存档区间中位速度 "
+                        f"{p['baseline']:g} 的 {ratio:.1f} 倍（Wayback 存档点估算）；归因窗口为整个区间", url,
+                        date=p["day"], source=SRC_WB, confidence="medium")
             if p.get("mix"):
-                reg.add(name, "stargazers", f"拐点 {p['day']} 前后 48 小时内 star 的用户 — {p['mix']}", f"{url}/stargazers",
-                        date=p["day"], source=SRC_GH, confidence="medium")
-        if not peak_list and gh["pages"]:
-            reg.gap(name, "peaks", "Star 曲线平稳，没有单日超过中位数 3 倍的拐点", "按渠道整体贡献写，不做拐点归因")
+                reg.add(name, "stargazers", f"拐点 {p['day']} 前后 48 小时内 star 的用户（GH Archive 事件 + GitHub 公开资料）— {p['mix']}",
+                        url, date=p["day"], source=SRC_GHA, confidence="medium")
+        if not peak_list and (gh["daily"] or len(gh["points"]) > 3):
+            reg.gap(name, "peaks", "Star 曲线平稳，没有超过中位速度 3 倍的拐点", "按渠道整体贡献写，不做拐点归因")
         if gh.get("mix"):
-            reg.add(name, "stargazers", f"全部 star 用户随机抽样 — {gh['mix']}", f"{url}/stargazers", source=SRC_GH, confidence="medium")
-        elif gh["pages"]:
-            reg.gap(name, "stargazers", "未配置 GITHUB_TOKEN，拿不到 star 用户资料", "地区/公司分布和刷星识别缺失")
+            reg.add(name, "stargazers", f"{GHA_UNTIL[:7]} 前全部 star 用户随机抽样 — {gh['mix']}", url, source=SRC_GHA, confidence="medium")
+        if gh.get("fork_mix"):
+            reg.add(name, "stargazers", f"最近 100 个 Fork 用户（近似受众，不等于 star 用户）— {gh['fork_mix']}", f"{url}/forks",
+                    source=SRC_GH, confidence="low")
+        if not os.environ.get("GITHUB_TOKEN", "").strip():
+            reg.gap(name, "stargazers", "未配置 GITHUB_TOKEN，拿不到用户公开资料", "地区/公司分布和刷星识别缺失")
         for r in pick_releases(gh["releases"], peak_list):
             near = near_peak(r["date"], peak_list)
             tag = f"｜距拐点 {near[0]} {near[1]:+d} 天" if near else ""
@@ -358,14 +419,17 @@ async def collect_oss(target: dict, mine: dict, *, data_budget_usd: float = 1.0)
 
     def add_content(ch: str, title: str, link: str, day: str, extra: str, confidence: str, source: str):
         near = near_peak(day, peak_list)
-        if near:
-            tag = (f"｜在拐点 {near[0]} 的 48 小时窗口内（{near[1]:+d} 天）" if abs(near[1]) <= WINDOW_DAYS
-                   else f"｜距拐点 {near[0]} {near[1]:+d} 天，在窗口外")
+        hit = next((p for p in peak_list if in_window(day, p)), None)
+        if hit:
+            tag = (f"｜在拐点 {hit['day']} 的 48 小时窗口内（{near[1]:+d} 天）" if hit["basis"] == "exact"
+                   else f"｜在拐点区间 {hit['lo']} 至 {hit['hi']} 内")
+        elif near:
+            tag = f"｜距拐点 {near[0]} {near[1]:+d} 天，在窗口外"
         else:
             tag = "｜不在任何拐点前后 7 天内" if day and peak_list else ""
-        in_window = bool(near) and abs(near[1]) <= WINDOW_DAYS
+        inside = bool(hit)
         reg.add(name, "content", f"[{ch}] {title}｜发布 {day or '日期未知'}{extra}{tag}", link, date=day, source=source,
-                confidence=confidence if in_window or not peak_list else "low")
+                confidence=confidence if inside or not peak_list else "low")
 
     for h in hn:
         add_content("hacker_news", h["title"], h["url"], h["date"],

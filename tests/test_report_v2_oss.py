@@ -41,12 +41,19 @@ def test_daily_peaks_need_three_times_the_median_and_a_week_apart():
     assert oss.daily_peaks({"2025-01-01": 10, "2025-01-02": 12}) == []
 
 
-def test_velocity_peaks_use_page_time_span():
-    t0 = datetime(2025, 3, 1, tzinfo=timezone.utc)
-    slow = [{"page": i, "times": [t0 + timedelta(days=10 * i, hours=2 * k) for k in range(100)]} for i in range(1, 6)]
-    fast = {"page": 9, "times": [t0 + timedelta(days=80, minutes=5 * k) for k in range(100)]}
-    peaks = oss.velocity_peaks(slow + [fast])
-    assert len(peaks) == 1 and peaks[0]["page"] == 9 and peaks[0]["stars"] > 200
+def test_wayback_peaks_use_rate_between_snapshots():
+    pts = [("2026-01-01", 1000), ("2026-02-01", 1300), ("2026-03-01", 1600), ("2026-04-01", 1900),
+           ("2026-07-01", 2200), ("2026-08-01", 9000), ("2026-09-01", 9300)]
+    peaks = oss.wayback_peaks(pts, after="2026-05-31")
+    assert len(peaks) == 1 and peaks[0]["lo"] == "2026-07-01" and peaks[0]["hi"] == "2026-08-01"
+    assert oss.near_peak("2026-07-20", peaks)[0] == peaks[0]["day"] and oss.in_window("2026-07-20", peaks[0])
+    assert oss.wayback_peaks(pts[:3]) == []
+
+
+def test_parse_stars_from_archived_repo_page():
+    html = '<span id="repo-stars-counter-star" aria-label="79381 users starred this repository" title="79,381">79.4k</span>'
+    assert oss.parse_stars(html) == 79381
+    assert oss.parse_stars("<html></html>") is None
 
 
 def test_near_peak_and_dates():
@@ -74,7 +81,7 @@ def test_collect_oss_tags_content_inside_the_48h_window(monkeypatch):
                 "pushed_at": "2025-02-01", "language": "Python", "license": "MIT", "description": "d", "topics": [],
                 "releases": [{"tag": "v0.1", "date": "2025-01-09", "url": "https://github.com/a/tool/releases/v0.1"}],
                 "readme": "# tool\n\nA fast local agent runner for teams\n\n## Quick start\n```bash\npip install tool\n```",
-                "pages": [{"page": 1, "times": [], "users": []}], "complete": True, "capped": False,
+                "points": [("2025-01-01", 100), ("2025-02-01", 1200)], "fork_mix": "",
                 "daily": {"2025-01-10": 400, "2025-01-03": 5, "2025-01-04": 6},
                 "peaks": [{"day": "2025-01-10", "stars": 400, "basis": "exact", "baseline": 6, "mix": "抽样 50 个 star 用户"}],
                 "mix": "抽样 100 个 star 用户"}
