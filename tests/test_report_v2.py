@@ -996,12 +996,6 @@ def test_web_search_falls_back_when_brave_is_down():
     assert err is None and rows == [{"title": "T", "url": "https://r.example/1", "snippet": "s", "age": "2026-11-01"}]
 
 
-def test_cost_of_a_planned_action_is_not_an_unsourced_fact():
-    from modules.report_v2 import redlines as R
-    text = "## A0. 决策摘要\n\n| 迁移里程碑帖 | **立即做** | 迁移窗口期有限，时机不可复制；内容成本 $0 |"
-    issues = R.check({"A0": text}, {}, set(), "zh", "2026-12-08")
-    assert not [i for i in issues if i["type"] == "unsourced_number"]
-
 
 def test_aisa_get_does_not_resend_after_a_read_timeout():
     sent = []

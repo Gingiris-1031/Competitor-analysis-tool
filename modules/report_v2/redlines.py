@@ -37,11 +37,6 @@ def _grounded(unit: str, evidence_numbers: set) -> bool:
 
 
 
-def _zero_only(unit: str) -> bool:
-    nums = re.findall(r"\d[\d,]*(?:\.\d+)?", unit)
-    return bool(nums) and all(float(n.replace(",", "")) == 0 for n in nums)
-
-
 def word_count(text: str) -> int:
     """字数 the way Word counts it: each CJK character, plus each Latin word or number; markup and URLs are free."""
     text = re.sub(r"https?://\S+", "", text)
@@ -62,7 +57,7 @@ def check(chapters: dict, card: dict, valid_ids: set, lang: str, audit_date: str
             if marker in lowered and marker not in ("captcha", "access denied"):
                 issues.append({"type": "blocked_page_text", "chapter": cid, "detail": f"正文出现验证/报错页文字：{marker}"})
         for unit in _units(text):
-            if CITE.search(unit) or MARKERS.search(unit) or _grounded(unit, evidence_numbers) or _zero_only(unit):
+            if CITE.search(unit) or MARKERS.search(unit) or _grounded(unit, evidence_numbers):
                 continue
             fact_number = FACT_WORDS.search(unit) and re.search(r"(?<![\d-])\d[\d,.]{2,}(?![\d年-])", unit)
             if fact_number and not re.fullmatch(r".*\b20\d\d\b.*", unit or "") or fact_number and METRIC.search(unit):
