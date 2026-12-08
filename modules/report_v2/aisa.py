@@ -23,6 +23,7 @@ PRICES = {
     "/twitter/user/info": 0.0002,
     "/twitter/user/last_tweets": 0.006,
     "/brave/web/search": 0.005,
+    "/scholar/search/web": 0.01,
 }
 
 
@@ -85,7 +86,7 @@ class AisaClient:
         self._lock = asyncio.Lock()
 
     @observe(name="aisa.get", type="tool")
-    async def get(self, path: str, params: dict):
+    async def get(self, path: str, params: dict, method: str = "GET"):
         price = PRICES.get(path, 0.05)
         cache_file = _cache_file(path, params)
         cached = _cache_read(cache_file)
@@ -107,7 +108,8 @@ class AisaClient:
                 await asyncio.sleep(RETRY_BACKOFF_S * attempt)
             try:
                 async with httpx.AsyncClient(timeout=self.timeout) as client:
-                    resp = await client.get(BASE + path, params=params, headers=headers)
+                    send = client.get if method == "GET" else client.post
+                    resp = await send(BASE + path, params=params, headers=headers)
             except httpx.HTTPError:
                 resp = None
                 continue
@@ -185,8 +187,13 @@ class AisaClient:
 
     async def web_search(self, query: str, count: int = 6):
         data, err = await self.get("/brave/web/search", {"q": query, "count": count})
-        if err or not isinstance(data, dict):
-            return [], err or "empty"
-        results = ((data.get("web") or {}).get("results")) or []
-        return [{"title": r.get("title"), "url": r.get("url"), "snippet": (r.get("description") or "")[:300],
-                 "age": r.get("age") or r.get("page_age")} for r in results[:count]], None
+        if not err and isinstance(data, dict):
+            results = ((data.get("web") or {}).get("results")) or []
+            return [{"title": r.get("title"), "url": r.get("url"), "snippet": (r.get("description") or "")[:300],
+                     "age": r.get("age") or r.get("page_age")} for r in results[:count]], None
+        # Brave is sometimes unavailable upstream; AIsa's own web search keeps the mentions evidence alive.
+        alt, alt_err = await self.get("/scholar/search/web", {"query": query, "max_num_results": count}, method="POST")
+        if alt_err or not isinstance(alt, dict):
+            return [], err or alt_err or "empty"
+        return [{"title": r.get("title"), "url": r.get("link") or r.get("url"), "snippet": (r.get("snippet") or "")[:300],
+                 "age": r.get("date")} for r in (alt.get("results") or [])[:count]], None

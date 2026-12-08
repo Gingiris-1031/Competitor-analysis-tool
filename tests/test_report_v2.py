@@ -965,3 +965,16 @@ def test_aisa_get_retries_upstream_5xx_once_charged():
             mock.patch.object(aisa, "_key", return_value="k"):
         data, err = asyncio.run(c.get("/x", {}))
     assert data == {"ok": 1} and err is None and len(c.calls) == 1
+
+
+def test_web_search_falls_back_when_brave_is_down():
+    async def fake_get(path, params, method="GET"):
+        if path == "/brave/web/search":
+            return None, "http_503"
+        assert method == "POST"
+        return {"results": [{"title": "T", "link": "https://r.example/1", "snippet": "s", "date": "2026-11-01"}]}, None
+
+    c = aisa.AisaClient(budget_usd=1)
+    with mock.patch.object(c, "get", side_effect=fake_get):
+        rows, err = asyncio.run(c.web_search("q", 3))
+    assert err is None and rows == [{"title": "T", "url": "https://r.example/1", "snippet": "s", "age": "2026-11-01"}]
