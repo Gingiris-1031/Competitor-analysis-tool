@@ -3278,6 +3278,27 @@ _REFERRAL_SOURCES_ALLOWED = {
 }
 
 
+@app.post("/api/partners/apply")
+async def partner_apply(request: Request):
+    """Public partner-program application; reviewed by hand."""
+    from modules import partner_program
+    ip = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "") or "").split(",")[0].strip()
+    try:
+        body = await request.json()
+    except Exception:
+        return JSONResponse({"error": "INVALID_BODY"}, status_code=400)
+    if isinstance(body, dict) and body.get("company_url"):
+        return {"ok": True}
+    app_row, err = partner_program.validate(body)
+    if err:
+        return JSONResponse({"error": err}, status_code=400)
+    if partner_program.rate_limited(ip):
+        return JSONResponse({"error": "RATE_LIMITED"}, status_code=429)
+    if not await partner_program.submit(app_row):
+        return JSONResponse({"error": "UNAVAILABLE"}, status_code=503)
+    return {"ok": True}
+
+
 @app.post("/api/profile/referral")
 async def submit_referral_source(request: Request):
     """Record where the user heard about Analook.
@@ -3373,8 +3394,17 @@ async def submit_first_touch_attribution(request: Request):
     if not any(payload.values()):
         return {"ok": True, "written": False}
 
-    from datetime import datetime, timezone
-    payload["first_touch_at"] = datetime.now(timezone.utc).isoformat()
+    from datetime import datetime, timedelta, timezone
+    now = datetime.now(timezone.utc)
+    # Keep the browser's first-visit time (partner commissions use a 60-day window);
+    # fall back to now when it is missing, malformed or implausible.
+    try:
+        first_seen = datetime.fromisoformat(str(body.get("ts")).replace("Z", "+00:00"))
+        if first_seen.tzinfo is None or not (now - timedelta(days=730) <= first_seen <= now + timedelta(minutes=5)):
+            raise ValueError
+    except (TypeError, ValueError):
+        first_seen = now
+    payload["first_touch_at"] = min(first_seen, now).isoformat()
 
     from modules.supabase_client import get_supabase
     sb = get_supabase()

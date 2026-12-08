@@ -359,6 +359,18 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://www.analook.com/partners.html</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.analook.com/zh/partners.html</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://www.analook.com/zh/contact.html</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
