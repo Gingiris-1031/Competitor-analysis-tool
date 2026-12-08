@@ -180,7 +180,7 @@ async def _ch(client: httpx.AsyncClient, sql: str, **params) -> list[list[str]]:
 
 async def _gha_daily(client, full: str) -> dict[str, int]:
     rows = await _ch(client, "SELECT toDate(created_at) d, count() FROM github_events WHERE repo_name = {repo:String} "
-                     "AND event_type = 'WatchEvent' AND created_at <= {until:Date} GROUP BY d ORDER BY d",
+                     "AND event_type = 'WatchEvent' AND toDate(created_at) <= {until:Date} GROUP BY d ORDER BY d",
                      repo=full, until=GHA_UNTIL)
     return {r[0]: int(r[1]) for r in rows if len(r) == 2 and r[1].isdigit()}
 
@@ -267,7 +267,7 @@ async def _github(owner: str, repo: str, *, deep: bool = True) -> dict:
                "description": info.get("description") or "", "topics": info.get("topics") or [], "homepage": info.get("homepage") or ""}
         if not deep:
             return out
-        full, today = f"{owner}/{repo}", datetime.now(timezone.utc).date()
+        full, today = info.get("full_name") or f"{owner}/{repo}", datetime.now(timezone.utc).date()
         since = (today - timedelta(days=31 * WAYBACK_MONTHS)).isoformat()
         releases, readme, contrib, forks, daily, points = await asyncio.gather(
             _get(client, f"/repos/{owner}/{repo}/releases", per_page=30),
@@ -396,8 +396,10 @@ async def collect_oss(target: dict, mine: dict, *, data_budget_usd: float = 1.0)
             if p.get("mix"):
                 reg.add(name, "stargazers", f"拐点 {p['day']} 前后 48 小时内 star 的用户（GH Archive 事件 + GitHub 公开资料）— {p['mix']}",
                         url, date=p["day"], source=SRC_GHA, confidence="medium")
-        if not peak_list and (gh["daily"] or len(gh["points"]) > 3):
-            reg.gap(name, "peaks", "Star 曲线平稳，没有超过中位速度 3 倍的拐点", "按渠道整体贡献写，不做拐点归因")
+        if not peak_list and len(gh["points"]) > 3:
+            reg.gap(name, "peaks", "已有数据段的 Star 曲线平稳，没有超过中位速度 3 倍的拐点", "按渠道整体贡献写，不做拐点归因")
+        elif not peak_list and gh["daily"]:
+            reg.gap(name, "peaks", f"{GHA_UNTIL[:7]} 前没有超过中位速度 3 倍的拐点，之后的存档点不足，无法判断近期是否有拐点", "近期增长不做拐点归因")
         if gh.get("mix"):
             reg.add(name, "stargazers", f"{GHA_UNTIL[:7]} 前全部 star 用户随机抽样 — {gh['mix']}", url, source=SRC_GHA, confidence="medium")
         if gh.get("fork_mix"):
@@ -422,12 +424,12 @@ async def collect_oss(target: dict, mine: dict, *, data_budget_usd: float = 1.0)
         hit = next((p for p in peak_list if in_window(day, p)), None)
         if hit:
             tag = (f"｜在拐点 {hit['day']} 的 48 小时窗口内（{near[1]:+d} 天）" if hit["basis"] == "exact"
-                   else f"｜在拐点区间 {hit['lo']} 至 {hit['hi']} 内")
+                   else f"｜在拐点区间 {hit['lo']} 至 {hit['hi']} 内（存档点区间，只算弱相关）")
         elif near:
             tag = f"｜距拐点 {near[0]} {near[1]:+d} 天，在窗口外"
         else:
             tag = "｜不在任何拐点前后 7 天内" if day and peak_list else ""
-        inside = bool(hit)
+        inside = bool(hit) and hit["basis"] == "exact"
         reg.add(name, "content", f"[{ch}] {title}｜发布 {day or '日期未知'}{extra}{tag}", link, date=day, source=source,
                 confidence=confidence if inside or not peak_list else "low")
 
