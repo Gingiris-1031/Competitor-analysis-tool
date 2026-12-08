@@ -250,7 +250,7 @@ class Engine:
     def _strip_units(self, issues: list) -> None:
         """Last resort: drop the table row, line or sentence that still breaks a redline after it was patched."""
         for i in issues:
-            unit = (i.get("detail") or i.get("quote") or "").strip()
+            unit = (i.get("detail") or i.get("quote") or "").replace("\\|", "|").strip()
             cid = next((c.strip() for c in str(i.get("chapter") or "").replace("/", ",").split(",")
                         if c.strip() in self.chapters and unit[:60] in self.chapters[c.strip()]), None)
             if i["type"] not in STRIPPABLE or cid is None or len(unit) < 8:
@@ -271,7 +271,7 @@ class Engine:
         sentences, then re-check. It stays blocked if any redline is still found or a flagged quote survives."""
         if final["score"] < SELL_SCORE or not final["redlines"] or any(r["type"] not in STRIPPABLE for r in final["redlines"]):
             return
-        squash = lambda t: re.sub(r"[\s*`_#>]+", "", str(t))
+        squash = lambda t: re.sub(r"[\s*`_#>\\]+", "", str(t))
         for r in final["redlines"]:
             head = (r.get("detail") or r.get("quote") or "").strip()[:60]
             for text in self.chapters.values():

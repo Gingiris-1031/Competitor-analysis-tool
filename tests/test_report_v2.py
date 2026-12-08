@@ -1259,3 +1259,11 @@ def test_english_confidence_tag_in_a_table_cell_keeps_the_cell():
     fixed = TAG_PIPE.sub(r"\1 \\| ", row)
     assert fixed == "| Trust | Add logos (Confidence: Medium \\| E21, E22) | Signups |"
     assert TAG_PIPE.sub(r"\1 \\| ", fixed) == fixed
+
+
+def test_last_redline_quoting_an_escaped_confidence_tag_drops_the_row():
+    table = _stripper({"B1": "| # | Block | Issue |\n|---|---|---|\n| 4 | Hero | Vague claim |\n| 5 | Trust | No logos (Confidence: Medium | E21) |"})
+    final = {"score": 78.0, "redlines": [{"type": "conclusion_contradicts_data", "chapter": "B1", "quote": "| 5 | Trust | No logos (Confidence: Medium \\| E21) |"}]}
+    with mock.patch.object(R, "check", return_value=[]):
+        table._clear_last_redlines(final)
+    assert not final["redlines"] and "logos" not in table.chapters["B1"]
