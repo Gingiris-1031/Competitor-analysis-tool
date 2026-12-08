@@ -3301,7 +3301,8 @@ async def get_me(request: Request):
     # at the DB level, we silently downgrade brand-new free users here on
     # first /api/me hit. Grandfathered for users created BEFORE the cutover.
     try:
-        from modules.polar_payment import FREE_TIER_CUTOVER_ISO, PLAN_CREDITS
+        from modules.clink_payment import plan_credits
+        from modules.polar_payment import FREE_TIER_CUTOVER_ISO
         from modules.supabase_client import normalize_new_free_tier_credits
         if (
             profile.get("plan_type") == "free"
@@ -3310,7 +3311,7 @@ async def get_me(request: Request):
             and profile.get("created_at", "") > FREE_TIER_CUTOVER_ISO
         ):
             if normalize_new_free_tier_credits(user["id"]):
-                new_quota = PLAN_CREDITS["free"]  # 2
+                new_quota = plan_credits("free")
                 profile["credits_balance"] = new_quota
                 profile["credits_monthly_quota"] = new_quota
     except Exception as e:
