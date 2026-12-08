@@ -84,6 +84,15 @@ B_CHAPTERS = [
 
 ALL_CHAPTERS = {c[0]: c for c in A_CHAPTERS + B_CHAPTERS}
 
+# Growth Audit: diagnose one product against 0-3 benchmarks and hand back a 30-day plan.
+_AUDIT = {"A1", "A3", "A4", "A5", "A6", "A8", "B1", "B3", "B5", "B8"}
+
+
+def chapter_set(kind: str = "plan") -> tuple[list, list]:
+    if kind == "audit":
+        return [c for c in A_CHAPTERS if c[0] in _AUDIT], [c for c in B_CHAPTERS if c[0] in _AUDIT]
+    return list(A_CHAPTERS), list(B_CHAPTERS)
+
 CARD_SYSTEM = """你是 Gingiris 的资深出海增长顾问。根据已完成的研究章节，写出报告首屏的结论卡。只输出 JSON。
 主体：我方={brand}；竞品={competitors}。pivots 只写竞品的转折，不能写我方；borrow 是向竞品学什么；actions 是我方要做的事。
 每条的 evidence 只能引用与该条同主体、同话题的证据 ID；数字不能从一个对象外推到一组对象。

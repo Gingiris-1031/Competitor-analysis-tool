@@ -26,18 +26,26 @@ JUDGE_SYSTEM = """你是付费竞品研究报告的严格审稿人。客户为�
 只输出 JSON：{"items":[{"id":"R1","score":0,"reason":"一句话","fix":"要让这一项拿满分，作者具体该改什么"}],"redlines":[{"type":"entity_mixup","chapter":"A6","quote":"原文","why":"原因"}]}"""
 
 
-def rubric_text() -> str:
-    return "\n".join(f"{rid} {name}（满分 {mx}，看 {','.join(ch)}）：{crit}" for rid, name, mx, ch, crit in RUBRIC)
+_AUDIT_WEIGHTS = {"R1": 15, "R2": 10, "R3": 15, "R5": 15, "R9": 15, "R10": 15, "R11": 15}
+AUDIT_RUBRIC = [(rid, name, _AUDIT_WEIGHTS[rid], ch, crit) for rid, name, _, ch, crit in RUBRIC if rid in _AUDIT_WEIGHTS]
+
+
+def rubric_for(kind: str = "plan") -> list:
+    return AUDIT_RUBRIC if kind == "audit" else RUBRIC
+
+
+def rubric_text(rubric=RUBRIC) -> str:
+    return "\n".join(f"{rid} {name}（满分 {mx}，看 {','.join(ch)}）：{crit}" for rid, name, mx, ch, crit in rubric)
 
 
 BORDER = (71, 79)
 
 
-async def score(llm, report_md: str, evidence_text: str, passes: int = 2) -> dict:
+async def score(llm, report_md: str, evidence_text: str, passes: int = 2, rubric=RUBRIC) -> dict:
     """Judge once; only a score near the gate gets more passes, averaged, so one lenient or harsh read cannot decide it."""
-    ok = [await _score_once(llm, report_md, evidence_text)]
+    ok = [await _score_once(llm, report_md, evidence_text, rubric)]
     if passes > 1 and BORDER[0] <= ok[0]["total"] <= BORDER[1]:
-        more = await asyncio.gather(*(_score_once(llm, report_md, evidence_text) for _ in range(passes - 1)),
+        more = await asyncio.gather(*(_score_once(llm, report_md, evidence_text, rubric) for _ in range(passes - 1)),
                                     return_exceptions=True)
         ok += [r for r in more if isinstance(r, dict)]
     items = []
@@ -48,12 +56,12 @@ async def score(llm, report_md: str, evidence_text: str, passes: int = 2) -> dic
             "redlines": [red for r in ok for red in r["redlines"]], "passes": len(ok)}
 
 
-async def _score_once(llm, report_md: str, evidence_text: str) -> dict:
-    user = (f"评分表：\n{rubric_text()}\n\n证据表（节选）：\n{evidence_text[:30000]}\n\n报告全文：\n{report_md}")
+async def _score_once(llm, report_md: str, evidence_text: str, rubric=RUBRIC) -> dict:
+    user = (f"评分表：\n{rubric_text(rubric)}\n\n证据表（节选）：\n{evidence_text[:30000]}\n\n报告全文：\n{report_md}")
     data = await llm.chat_json(JUDGE_SYSTEM, user, role="judge", max_tokens=5000, temperature=0)
     by_id = {i.get("id"): i for i in data.get("items") or []}
     items, total = [], 0
-    for rid, name, mx, chapters, _ in RUBRIC:
+    for rid, name, mx, chapters, _ in rubric:
         got = by_id.get(rid) or {}
         try:
             value = max(0, min(mx, float(got.get("score", 0))))

@@ -1514,10 +1514,12 @@ def _load_report_v2(job_id: str) -> dict | None:
     return None
 
 
-@app.post("/api/v2/growth-plan")
-async def start_growth_plan(request: Request):
-    """Start a v2 growth plan (own product vs 1-3 competitors). Charges run_growth_plan credits;
-    refunds them if the job fails or the report misses the 75-point, zero-redline bar."""
+_REPORT_V2_LABELS = {"plan": "完整增长方案", "audit": "增长诊断", "scan": "快速扫描"}
+
+
+async def _start_report_v2(request: Request, kind: str):
+    """Start a v2 job of ``kind``. Charges its task's credits; refunds them if the job fails
+    or (plan/audit) the report misses the 75-point, zero-redline bar."""
     from modules import credit_service
     from modules.credit_catalog import task_credits
     from modules.report_v2 import service as report_v2
@@ -1531,20 +1533,40 @@ async def start_growth_plan(request: Request):
         body = await request.json()
     except Exception:
         return JSONResponse({"error": "Invalid JSON body"}, status_code=400)
-    spec, err = report_v2.validate(body if isinstance(body, dict) else {})
+    spec, err = report_v2.validate(body if isinstance(body, dict) else {}, kind)
     if err:
         return JSONResponse({"error": err, "code": "INVALID_ARGUMENT"}, status_code=400)
-    required = task_credits(report_v2.TASK)
-    charged = await credit_service.charge(user, required, reason=f"{report_v2.TASK}_debit", surface="web")
+    task = report_v2.KINDS[kind]["task"]
+    required = task_credits(task)
+    charged = await credit_service.charge(user, required, reason=f"{task}_debit", surface="web")
     if not charged["ok"]:
         if charged["error"] in ("SERVICE_DEGRADED", "CHARGE_FAILED"):
             return JSONResponse({"error": "积分服务暂时不可用，请稍后重试", "code": charged["error"]}, status_code=503)
         return JSONResponse({
-            "error": f"积分不足（完整增长方案需要 {required} 积分）", "code": "CREDITS_EXHAUSTED",
+            "error": f"积分不足（{_REPORT_V2_LABELS[kind]}需要 {required} 积分）", "code": "CREDITS_EXHAUSTED",
             "required_credits": required, "upgrade_url": "https://www.analook.com/pricing.html",
         }, status_code=402)
     job_id = report_v2.start(user, spec, charged["charge"], _persist_report_v2, surface="web")
-    return {"job_id": job_id, "status": "running", "credits": required}
+    return {"job_id": job_id, "status": "running", "credits": required, "kind": kind,
+            "poll_url": f"/api/v2/report/{job_id}"}
+
+
+@app.post("/api/v2/growth-plan")
+async def start_growth_plan(request: Request):
+    """Own product vs 1-3 competitors: A research + B execution plan."""
+    return await _start_report_v2(request, "plan")
+
+
+@app.post("/api/v2/growth-audit")
+async def start_growth_audit_v2(request: Request):
+    """Own product only (0-3 optional benchmarks): diagnosis + 30-day plan."""
+    return await _start_report_v2(request, "audit")
+
+
+@app.post("/api/v2/quick-scan")
+async def start_quick_scan(request: Request):
+    """Collect evidence and return 3 sourced preliminary findings in about a minute."""
+    return await _start_report_v2(request, "scan")
 
 
 _suggest_hits: dict[str, list[float]] = {}
@@ -1571,6 +1593,7 @@ async def competitor_suggestions(request: Request, url: str = ""):
 
 
 @app.get("/api/v2/growth-plan/{job_id}")
+@app.get("/api/v2/report/{job_id}")
 async def get_growth_plan(job_id: str, request: Request):
     user = await _extract_user(request)
     if not user:

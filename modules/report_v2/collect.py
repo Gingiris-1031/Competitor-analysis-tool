@@ -186,8 +186,9 @@ async def _mentions(reg: Registry, ent: dict, client: aisa.AisaClient):
         reg.gap(name, "web_reviews", "搜索未返回与该主体相关的评价/发布/替代方案页面", "A8 用户抱怨缺失")
 
 
-async def collect(brand: dict, competitors: list[dict], *, market_db: str = "us", use_similarweb: bool = True,
+async def collect(brand: dict, competitors: list[dict], *, market_db: str = "us", use_similarweb: bool | str = True,
                   data_budget_usd: float = 4.0) -> dict:
+    """``use_similarweb``: True for every entity, "brand" for the own product only, False for none."""
     audit_date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     reg = Registry(audit_date)
     client = aisa.AisaClient(budget_usd=data_budget_usd)
@@ -203,7 +204,7 @@ async def collect(brand: dict, competitors: list[dict], *, market_db: str = "us"
         others = [asyncio.create_task(_pricing(reg, ent)),
                   asyncio.create_task(_seo(reg, ent, client, market_db)), asyncio.create_task(_mentions(reg, ent, client))]
         site = await site_task
-        if use_similarweb:
+        if use_similarweb is True or (use_similarweb == "brand" and ent["role"] == "brand"):
             others.append(asyncio.create_task(_traffic(reg, ent, client)))
         else:
             reg.gap(ent["name"], "channels", "未采集全渠道占比（直接/社交/引荐），流量只用 Semrush 自然与付费搜索估算",

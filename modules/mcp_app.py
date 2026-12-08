@@ -172,6 +172,42 @@ async def _charge_task(user: dict, task: str) -> tuple[Optional[dict], Optional[
     }
 
 
+async def _start_report_v2(user: dict, kind: str, body: dict, hint: str) -> dict:
+    """Validate, charge and start a v2 job of ``kind`` for an MCP caller."""
+    try:
+        from app import _persist_report_v2
+        from modules.report_v2 import service as report_v2
+    except ImportError:
+        return {"error": "SERVER_ERROR", "hint": "report engine unavailable"}
+    if not report_v2.enabled_for(user):
+        return {"error": "NOT_ENABLED", "hint": "This report is not open for this account yet"}
+    spec, err = report_v2.validate(body, kind)
+    if err:
+        return {"error": "INVALID_ARGUMENT", "hint": err}
+    charge, charge_error = await _charge_task(user, report_v2.KINDS[kind]["task"])
+    if charge_error:
+        return charge_error
+    job_id = report_v2.start(user, spec, charge, _persist_report_v2, surface="mcp")
+    return {"job_id": job_id, "status": "started", "hint": hint}
+
+
+def _own_report_v2(job_id: str, user: dict) -> dict | None:
+    """The caller's v2 job view, or None when it is not a v2 job of theirs."""
+    try:
+        from app import _load_report_v2
+    except ImportError:
+        return None
+    found = _load_report_v2(job_id)
+    if found and str(found["user_id"]) == str(user["id"]):
+        return found["view"]
+    return None
+
+
+def _mcp_lang(lang: Optional[str]) -> str:
+    lang = (lang or "").strip().lower()
+    return lang if lang in ("en", "zh") else "en"
+
+
 def _auth_required_error() -> dict:
     return {
         "error": "AUTH_REQUIRED",
@@ -243,16 +279,14 @@ def _track_mcp_tool(tool_name: str):
 async def analyze_competitor(
     url: str, product_name: Optional[str] = None, lang: Optional[str] = None
 ) -> dict:
-    """Submit a competitor analysis job.
+    """Quick scan of one website: collects SEO, search, social and site evidence,
+    then returns a data snapshot and 3 preliminary findings, each citing
+    evidence IDs with source and date, marked low/medium confidence.
 
-    Analyzes a competitor's website across 15+ data sources (SEO, traffic,
-    social, Product Hunt, GitHub, Wayback Machine history, AI-generated
-    insights, etc.) and returns a job_id. Use get_report_status(job_id) to
-    poll and get_report(job_id) to retrieve results when status='completed'.
-
-    Typical analysis takes 2-5 minutes. Requires authentication and charges
-    the quick_scan price (see estimate_cost) to your Analook account balance,
-    shared with the web app. Failed jobs are refunded automatically.
+    Takes about a minute. Requires authentication and charges the quick_scan
+    price (see estimate_cost) to your Analook balance, shared with the web app.
+    Failed scans are refunded automatically. Poll get_report_status(job_id),
+    then read get_report_markdown(job_id) or get_report(job_id).
 
     Args:
         url: Competitor website URL (e.g. 'https://linear.app' or 'lovable.dev')
@@ -260,105 +294,15 @@ async def analyze_competitor(
         lang: Report language, 'en' (default) or 'zh' for Chinese output
 
     Returns:
-        {job_id: str, status: 'started', poll_url: str} on success
+        {job_id: str, status: 'started', hint: str} on success
         {error: str, hint?: str} on auth/validation failure
     """
     user = await _resolve_user()
     if not user:
         return _auth_required_error()
-
-    # Reuse the existing HTTP handler's logic by importing the needed helpers
-    # and internal state directly (same-process access — no HTTP round-trip).
-    try:
-        from app import (
-            jobs, _persist_report, _run_analysis_with_timeout,
-            normalize_url_or_raise,  # may not exist; we guard below
-        )
-    except ImportError:
-        from app import jobs, _persist_report, _run_analysis_with_timeout
-        normalize_url_or_raise = None
-
-    from urllib.parse import urlparse
-
-    # Normalize URL
-    raw = (url or "").strip()
-    if not raw:
-        return {"error": "INVALID_URL", "hint": "Provide a non-empty URL"}
-    if "://" not in raw:
-        raw = "https://" + raw
-    try:
-        parsed = urlparse(raw)
-        if not parsed.netloc:
-            raise ValueError("no netloc")
-    except Exception:
-        return {"error": "INVALID_URL", "hint": f"Could not parse: {url!r}"}
-
-    # Allowlist schemes: prevent file://, javascript:, data:, ssh:// etc.
-    # _run_analysis fetches this URL, so an unvalidated scheme is an SSRF/local-file read risk.
-    if parsed.scheme not in ("http", "https"):
-        return {"error": "INVALID_URL", "hint": "Only http/https URLs are supported"}
-
-    domain = parsed.netloc.lower()
-    if domain.startswith("www."):
-        domain = domain[4:]
-    if not domain or "." not in domain:
-        return {"error": "INVALID_URL", "hint": f"Invalid domain: {domain!r}"}
-
-    # Deduct credit (fails if balance is 0).
-    # NOTE: _run_analysis_with_timeout does NOT deduct — deduction happens here
-    # once, matching the HTTP /api/analyze flow. Don't add deduction to
-    # _run_analysis_with_timeout or we double-charge MCP users.
-    charge, charge_error = await _charge_task(user, "quick_scan")
-    if charge_error:
-        return charge_error
-
-    # Start the job in the shared jobs dict. Full uuid hex to avoid
-    # collisions with HTTP-originated job_ids (shared dict).
-    import asyncio as _aio
-
-    job_id = uuid.uuid4().hex
-    while job_id in jobs:
-        job_id = uuid.uuid4().hex
-
-    # IMPORTANT: schema must match the HTTP /api/analyze job schema exactly,
-    # since _run_analysis mutates job["progress"]["website"] (dict keys) and
-    # reads job["results"]. A flat progress string breaks _run_analysis.
-    normalized_url = f"https://{domain}" if parsed.scheme == "https" else raw
-    _lang = (lang or "").strip().lower()
-    if _lang not in ("en", "zh"):
-        _lang = "en"  # MCP agents default to English output
-    jobs[job_id] = {
-        "status": "running",
-        "product_name": product_name or domain,
-        "url": normalized_url,
-        "user_id": user["id"],
-        "lang": _lang,
-        "cancelled": False,
-        "credit_charge": charge,
-        "progress": {
-            "website": "pending",
-            "social": "pending",
-            "propagation": "pending",
-            "traffic": "pending",
-            "pricing": "pending",
-            "traffic_peaks": "pending",
-            "growth_analysis": "pending",
-            "report": "pending",
-            "pr_news": "pending",
-        },
-        "results": {},
-        "report": None,
-        "markdown": None,
-    }
-    # Fire-and-forget the analysis background task
-    _aio.create_task(_run_analysis_with_timeout(job_id))
-
-    return {
-        "job_id": job_id,
-        "status": "started",
-        "poll_url": f"/api/v1/status/{job_id}",
-        "hint": "Poll get_report_status(job_id) every 10-20s until status='completed'",
-    }
+    return await _start_report_v2(
+        user, "scan", {"own_url": url, "own_name": product_name, "lang": _mcp_lang(lang)},
+        "Poll get_report_status(job_id) every 10-20s until status='completed', then get_report_markdown(job_id)")
 
 
 @mcp.tool()
@@ -376,22 +320,23 @@ async def get_report_status(job_id: str) -> dict:
     if not user:
         return _auth_required_error()
     try:
-        from app import jobs, _load_persisted_report
+        from app import jobs
     except ImportError:
-        return {"error": "SERVER_ERROR", "hint": "analook app not initialized"}
-
+        jobs = {}
     job = jobs.get(job_id)
     if job and str(job.get("user_id") or "") == str(user["id"]):
         out: dict = {"status": job.get("status", "unknown")}
-        if job.get("progress"):
-            out["progress"] = job["progress"]
         if job.get("status") == "completed":
             out["report_url"] = f"/api/v1/report/{job_id}"
         if job.get("status") == "failed" and job.get("error"):
             out["error"] = job["error"]
         return out
-
-    # Check persisted storage
+    view = _own_report_v2(job_id, user)
+    if view:
+        out = {k: view.get(k) for k in ("status", "stage", "progress", "error") if view.get(k) is not None}
+        if view["status"] in ("completed", "below_bar"):
+            out["report_url"] = f"/api/v2/report/{job_id}"
+        return out
     try:
         from modules.insforge_client import get_report_record
         record = await get_report_record(job_id)
@@ -399,19 +344,15 @@ async def get_report_status(job_id: str) -> dict:
         record = None
     if record and str(record.get("user_id") or "") == str(user["id"]):
         return {"status": "completed", "report_url": f"/api/v1/report/{job_id}"}
-
     return {"status": "not_found", "job_id": job_id}
 
 
 @mcp.tool()
 @_track_mcp_tool("get_report")
 async def get_report(job_id: str) -> dict:
-    """Fetch the full competitor analysis report as structured JSON.
-
-    Reports contain: website snapshot, Wayback Machine history, SEO/traffic
-    data (DataForSEO), social media presence, Product Hunt launches, GitHub
-    stats, pricing, funding, AI-generated business insights, growth
-    playbooks, and more.
+    """Fetch a report as structured JSON: findings, evidence table (source,
+    date, link for every item), gaps and, for audits and plans, the score
+    and conclusion card.
 
     Args:
         job_id: ID from analyze_competitor(); status must be 'completed'
@@ -423,13 +364,15 @@ async def get_report(job_id: str) -> dict:
     if not user:
         return _auth_required_error()
     try:
-        from app import jobs, _load_persisted_report
+        from app import jobs
     except ImportError:
-        return {"error": "SERVER_ERROR"}
-
+        jobs = {}
     job = jobs.get(job_id)
     if job and str(job.get("user_id") or "") == str(user["id"]) and job.get("report"):
         return job["report"]
+    view = _own_report_v2(job_id, user)
+    if view:
+        return view
     try:
         from modules.insforge_client import get_report_record
         record = await get_report_record(job_id)
@@ -460,11 +403,15 @@ async def get_report_markdown(job_id: str) -> dict:
     try:
         from app import jobs
     except ImportError:
-        return {"error": "SERVER_ERROR"}
-
+        jobs = {}
     job = jobs.get(job_id)
     if job and str(job.get("user_id") or "") == str(user["id"]) and job.get("markdown"):
         return {"markdown": job["markdown"]}
+    view = _own_report_v2(job_id, user)
+    if view:
+        if view.get("markdown"):
+            return {"markdown": view["markdown"]}
+        return {"error": "MARKDOWN_NOT_READY", "status": view["status"], "job_id": job_id}
     try:
         from modules.insforge_client import get_report_record
         record = await get_report_record(job_id)
@@ -503,83 +450,32 @@ async def list_my_reports() -> dict:
 @mcp.tool()
 @_track_mcp_tool("run_growth_audit")
 async def run_growth_audit(
-    url: str, product_name: Optional[str] = None, lang: Optional[str] = None
+    url: str, product_name: Optional[str] = None, lang: Optional[str] = None,
+    benchmark_urls: Optional[list[str]] = None,
 ) -> dict:
-    """Run a full Growth Audit — three linked strategic reports for a product.
+    """Growth Audit of your own product: a conclusion card, a diagnosis
+    (product and pricing, site, channels, SEO, social, user complaints) against
+    0-3 benchmarks, and a $1,000 cold-start plan plus a 30-day schedule.
 
-    Unlike analyze_competitor (a single 15-signal intelligence snapshot), a
-    Growth Audit produces an Executive Summary + a Diagnosis Report + a 30-day
-    Action Plan, grounded in real channel/tactic playbooks. Best for 'how do I
-    grow THIS product' rather than 'what is this competitor doing'.
-
-    Takes ~4-6 minutes. Requires authentication and charges the
-    run_growth_audit price (see estimate_cost); failed audits are refunded
-    automatically. Poll with get_growth_audit(job_id) until status='completed'.
+    Every claim carries evidence IDs and a confidence level. Benchmarks are
+    picked automatically when none are given. Takes ~10 minutes. Charges the
+    run_growth_audit price (see estimate_cost); refunded in full if the job
+    fails or the report misses the quality bar (75/100, no hard redlines).
+    Poll get_growth_audit(job_id) until status is 'completed' or 'below_bar'.
 
     Args:
         url: Product website URL to audit
         product_name: Optional product name override (defaults to domain)
         lang: Report language, 'en' (default) or 'zh'
+        benchmark_urls: Optional 1-3 competitor websites to benchmark against
     """
     user = await _resolve_user()
     if not user:
         return _auth_required_error()
-
-    raw = (url or "").strip()
-    if not raw:
-        return {"error": "INVALID_URL", "hint": "Provide a non-empty URL"}
-    if "://" not in raw:
-        raw = "https://" + raw
-    from urllib.parse import urlparse
-    try:
-        parsed = urlparse(raw)
-        if not parsed.netloc:
-            raise ValueError("no netloc")
-    except Exception:
-        return {"error": "INVALID_URL", "hint": f"Could not parse: {url!r}"}
-    if parsed.scheme not in ("http", "https"):
-        return {"error": "INVALID_URL", "hint": "Only http/https URLs are supported"}
-
-    _lang = (lang or "").strip().lower()
-    if _lang not in ("en", "zh"):
-        _lang = "en"
-
-    try:
-        from app import (
-            _growth_audit_jobs, _run_growth_audit,
-        )
-    except ImportError:
-        return {"error": "SERVER_ERROR", "hint": "growth audit unavailable"}
-    charge, charge_error = await _charge_task(user, "run_growth_audit")
-    if charge_error:
-        return charge_error
-
-    import asyncio as _aio
-    job_id = f"ga-{uuid.uuid4().hex[:8]}"
-    while job_id in _growth_audit_jobs:
-        job_id = f"ga-{uuid.uuid4().hex[:8]}"
-    normalized_url = raw
-    _growth_audit_jobs[job_id] = {
-        "status": "running",
-        "product_name": product_name or parsed.netloc,
-        "url": normalized_url,
-        "lang": _lang,
-        "user_id": user["id"],
-        "credit_charge": charge,
-        "progress": {
-            "fetch": "pending",
-            "executive_summary": "pending",
-            "diagnosis": "pending",
-            "action_plan": "pending",
-        },
-        "reports": None,
-    }
-    _aio.create_task(_run_growth_audit(job_id, normalized_url, product_name, _lang))
-    return {
-        "job_id": job_id,
-        "status": "started",
-        "hint": "Poll get_growth_audit(job_id) every 20-30s until status='completed'",
-    }
+    return await _start_report_v2(
+        user, "audit",
+        {"own_url": url, "own_name": product_name, "competitor_urls": benchmark_urls or [], "lang": _mcp_lang(lang)},
+        "Poll get_growth_audit(job_id) every 60s; status='completed' when done")
 
 
 @mcp.tool()
@@ -599,29 +495,15 @@ async def run_growth_plan(
         own_url: Your product website
         competitor_urls: 1-3 competitor websites
         own_name: Optional display name for your product
-        lang: Report language; only 'zh' for now
+        lang: Report language, 'zh' (default) or 'en'
     """
     user = await _resolve_user()
     if not user:
         return _auth_required_error()
-    try:
-        from app import _persist_report_v2
-        from modules.report_v2 import service as report_v2
-    except ImportError:
-        return {"error": "SERVER_ERROR", "hint": "growth plan unavailable"}
-    if not report_v2.enabled_for(user):
-        return {"error": "NOT_ENABLED", "hint": "run_growth_plan is not open for this account yet"}
-    spec, err = report_v2.validate({
-        "own_url": own_url, "own_name": own_name, "competitor_urls": competitor_urls, "lang": lang or "zh",
-    })
-    if err:
-        return {"error": "INVALID_ARGUMENT", "hint": err}
-    charge, charge_error = await _charge_task(user, report_v2.TASK)
-    if charge_error:
-        return charge_error
-    job_id = report_v2.start(user, spec, charge, _persist_report_v2, surface="mcp")
-    return {"job_id": job_id, "status": "started",
-            "hint": "Poll get_growth_plan(job_id) every 60s; card arrives first, status='completed' when done"}
+    return await _start_report_v2(
+        user, "plan",
+        {"own_url": own_url, "own_name": own_name, "competitor_urls": competitor_urls, "lang": lang or "zh"},
+        "Poll get_growth_plan(job_id) every 60s; card arrives first, status='completed' when done")
 
 
 @mcp.tool()
@@ -644,46 +526,27 @@ async def get_growth_plan(job_id: str) -> dict:
 @mcp.tool()
 @_track_mcp_tool("get_growth_audit")
 async def get_growth_audit(job_id: str) -> dict:
-    """Fetch a Growth Audit's three reports (Executive Summary, Diagnosis,
-    Action Plan) as Markdown.
+    """Read a Growth Audit's status, conclusion card, score and Markdown report. Free.
 
     Args:
         job_id: ID from run_growth_audit() (starts with 'ga-')
-
-    Returns:
-        {status, reports: {executive_summary, diagnosis_report, action_plan}}
-        while running, only {status, progress} is returned.
     """
     user = await _resolve_user()
     if not user:
         return _auth_required_error()
-    try:
-        from app import _growth_audit_jobs
-    except ImportError:
-        return {"error": "SERVER_ERROR"}
-
-    job = _growth_audit_jobs.get(job_id)
-    if job and str(job.get("user_id") or "") == str(user["id"]):
-        status = job.get("status", "running")
-        if status == "completed" and job.get("reports"):
-            return {"status": "completed", "reports": job["reports"]}
-        if status == "failed":
-            return {"status": "failed", "error": job.get("error", "unknown")}
-        return {"status": status, "progress": job.get("progress", {})}
-
-    # InsForge survives restarts and cross-machine requests.
+    view = _own_report_v2(job_id, user)
+    if view:
+        return view
+    # Audits made before the v2 engine stay readable from the shared reports table.
     try:
         from modules.insforge_client import get_report_record
         record = await get_report_record(job_id)
         if record and str(record.get("user_id") or "") == str(user["id"]):
             rep = record.get("report") or {}
-            reports = rep.get("reports")
-            if reports and not rep.get("_partial"):
-                return {"status": "completed", "reports": reports}
-            if reports:
-                return {"status": "running", "reports": reports}
+            if rep.get("reports") and not rep.get("_partial"):
+                return {"status": "completed", "reports": rep["reports"]}
     except Exception as e:
-        log.warning("get_growth_audit supabase fallback failed: %s", e)
+        log.warning("get_growth_audit fallback failed: %s", e)
     return {"status": "not_found", "job_id": job_id}
 
 
