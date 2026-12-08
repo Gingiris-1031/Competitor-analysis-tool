@@ -336,7 +336,8 @@ async def get_report_status(job_id: str) -> dict:
     if view:
         out = {k: view.get(k) for k in ("status", "stage", "progress", "error") if view.get(k) is not None}
         if view["status"] in ("completed", "below_bar"):
-            out["report_url"] = f"/api/v2/report/{job_id}"
+            out["report_url"] = f"https://www.analook.com/growth-plan.html?job={job_id}"
+            out["hint"] = "Read it with get_report(job_id) or get_report_markdown(job_id); report_url opens it in a signed-in browser"
         return out
     try:
         from modules.insforge_client import get_report_record
