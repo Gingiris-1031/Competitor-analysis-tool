@@ -61,3 +61,6 @@ html[lang^="zh"] .vis-hero h1{letter-spacing:0;line-height:1.15!important}
 .vis-page main :where(h1,h2,h3,h4){text-transform:none!important;letter-spacing:-.01em}
 .vis-page main .pv2-black :where(h2,h3,p,li,b){color:#fff!important}
 .vis-page main .pv2-black :where(.pv2-sub,.pv2-eyebrow,small){color:#cfd3cc!important}
+/* Pages with their own green hero box: let the full-width band carry the colour. */
+.vis-page .hero:has(.vis-hero){background:transparent!important}
+.vis-page .ac-header{border-bottom:0!important}

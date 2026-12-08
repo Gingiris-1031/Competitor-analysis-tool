@@ -19,6 +19,8 @@ from fastapi import Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from starlette.responses import HTMLResponse
 
+from scripts.site_chrome import zh_chrome
+
 log = logging.getLogger("timeline_routes")
 
 
@@ -72,6 +74,7 @@ async def _render_timeline_share(domain: str, zh: bool):
         if zh:
             doc = doc.replace('<html lang="en">', '<html lang="zh-CN">', 1)
             doc = doc.replace('window.__LANG__ = "en";', 'window.__LANG__ = "zh";', 1)
+            doc = zh_chrome(doc, "zh/timeline")
         # SSR-inject the persisted timeline data so the share page renders instantly —
         # no cold Wayback fetch on view (avoids the 10-20s first-load wait). The client
         # falls back to fetching /api/timeline/{domain} when this is absent.
@@ -109,6 +112,7 @@ def _timeline_form(zh: bool):
         if zh:
             doc = doc.replace('<html lang="en">', '<html lang="zh-CN">', 1)
             doc = doc.replace('window.__LANG__ = "en";', 'window.__LANG__ = "zh";', 1)
+            doc = zh_chrome(doc, "zh/timeline")
             zt = "竞品官网考古时间轴 | Analook"
             zd = ("把竞品官网从 Wayback 存档逐版本挖出来，做成可视化时间轴：slogan、定价、首屏、"
                   "页面结构怎么演进。看它什么时候上定价页、怎么改定位。竞品增长路径的化石。")

@@ -9,94 +9,25 @@
 <meta name="robots" content="noindex,nofollow">
 <link href="https://fonts.googleapis.com/css2?family=Josefin+Slab:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --bg: #f3ede0;
-    --card: #fffdf6;
-    --ink: #1f1b16;
-    --ink-muted: #6b5f4f;
-    --accent: #b8612d;
-    --border: #e8dfca;
-    --sand: #f9efd6;
-  }
   * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    padding: 32px 16px;
-    background: var(--bg);
-    color: var(--ink);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    -webkit-font-smoothing: antialiased;
-    min-height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .card {
-    max-width: 560px;
-    width: 100%;
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    overflow: hidden;
-    box-shadow: 0 1px 3px rgba(31,27,22,0.04);
-  }
-  .stripe {
-    height: 4px;
-    background: linear-gradient(90deg, #b8612d 0%, #d8923f 50%, #b8612d 100%);
-  }
-  .body { padding: 40px; }
-  .brand {
-    display: inline-block;
-    font-family: "Josefin Slab", Georgia, serif;
-    font-size: 22px;
-    font-style: italic;
-    color: var(--ink);
-    text-decoration: none;
-    letter-spacing: -0.01em;
-  }
-  h1 {
-    margin: 24px 0 12px;
-    font-family: "Josefin Slab", Georgia, serif;
-    font-weight: 400;
-    font-style: italic;
-    font-size: 36px;
-    line-height: 1.15;
-    letter-spacing: -0.015em;
-  }
-  h1 .accent { color: var(--accent); }
-  p { font-size: 16px; line-height: 1.65; color: #2b2522; margin: 14px 0; }
-  .muted { color: var(--ink-muted); font-size: 14px; }
-  .reply-box {
-    margin: 24px 0 8px;
-    padding: 18px 20px;
-    background: var(--sand);
-    border: 1px solid #e8d09a;
-    border-radius: 10px;
-    font-size: 14px;
-    color: #3d3424;
-    line-height: 1.6;
-  }
-  .reply-box a { color: var(--accent); }
-  .cta {
-    display: inline-block;
-    margin-top: 18px;
-    padding: 12px 22px;
-    background: var(--ink);
-    color: #fffdf6;
-    text-decoration: none;
-    border-radius: 8px;
-    font-size: 14px;
-    font-weight: 600;
-    letter-spacing: 0.01em;
-  }
-  .footer {
-    padding: 16px 40px;
-    background: #fbf5e6;
-    border-top: 1px solid var(--border);
-    font-size: 11px;
-    color: #8a7a5a;
-    line-height: 1.6;
-  }
+  body { margin:0; padding:32px 16px; min-height:100vh; display:flex; align-items:center; justify-content:center;
+         background:#fff; color:#000; font-family:"Josefin Slab","LXGW WenKai",Georgia,serif; -webkit-font-smoothing:antialiased; }
+  .card { max-width:560px; width:100%; background:#fff; border:1px solid #000; border-radius:24px; overflow:hidden; }
+  .stripe { height:6px; background:linear-gradient(90deg,#C0D696 0 60%,#B0D5DF 60% 100%); }
+  .body { padding:40px; }
+  .brand { display:inline-flex; align-items:center; gap:12px; color:#000; text-decoration:none; font-size:28px; letter-spacing:-.02em; }
+  .brand img { height:22px; padding-left:12px; border-left:1px solid rgba(0,0,0,.2); }
+  h1 { margin:28px 0 12px; font-weight:400; font-size:40px; line-height:1.15; letter-spacing:-.015em; }
+  h1 .accent { background:linear-gradient(transparent 62%,#C0D696 62%); }
+  p { font-size:17px; line-height:1.65; margin:14px 0; }
+  .muted { color:rgba(0,0,0,.62); font-size:15px; }
+  .reply-box { margin:24px 0 8px; padding:18px 20px; background:#f3f7e9; border:1px solid #000; border-radius:16px; font-size:15px; line-height:1.6; }
+  .reply-box a { color:#000; }
+  .cta { display:inline-block; margin-top:18px; padding:12px 24px; background:#000; color:#fff; text-decoration:none; border-radius:999px; font-size:15px; }
+  .row { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+  .lang { color:#000; font-size:15px; }
+  .footer { padding:14px 40px; border-top:1px solid #000; font-size:12px; color:rgba(0,0,0,.6); }
+  @media (max-width:560px) { .body { padding:28px 22px; } h1 { font-size:32px; } .footer { padding:14px 22px; } }
 </style>
     <script src="/js/posthog.js?v=20260814"></script>
 <link href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-regular.css" rel="stylesheet"/><link href="/css/analook-vis.css?v=20261207b" rel="stylesheet"/></head>
@@ -104,31 +35,41 @@
   <div class="card">
     <div class="stripe"></div>
     <div class="body">
-      <a href="https://www.analook.com" class="brand">Analook</a>
-      <h1>You're <span class="accent">unsubscribed</span>.</h1>
-      <p>Got it &mdash; you won't hear from Analook product updates again. No more credits notices, no more feedback asks, no more anything.</p>
-      <p class="muted">It usually takes a few minutes for me to pull you out of the active list manually. If anything slips through in the next 24 hours, please forgive me &mdash; just reply with "stop" and I'll triple-check.</p>
-
-      <div class="reply-box">
-        <strong>Made a mistake?</strong> Or have one line of feedback you'd share on your way out? Just email me directly &mdash; <a href="mailto:iris@gingiris.com?subject=Re%3A%20Analook%20unsubscribe">iris@gingiris.com</a>. No template, no auto-responder. Real inbox, real Iris.
+      <div class="row">
+        <a href="/" class="brand" data-home>Analook<img src="/assets/brand-vnext/gingiris-logo.svg" alt="Gingiris" width="70" height="22"></a>
+        <a class="lang" href="#" id="lang-btn">中文</a>
       </div>
-
-      <a href="https://www.analook.com" class="cta">Back to Analook &rarr;</a>
+      <h1 data-t="title">You're <span class="accent">unsubscribed</span>.</h1>
+      <p data-t="lead">Got it. You won't get Analook product emails again: no credit notices, no feedback asks.</p>
+      <p class="muted" data-t="delay">Removal can take up to 24 hours. If an email still arrives, reply "stop" and we'll check again.</p>
+      <div class="reply-box" data-t="contact"><strong>Unsubscribed by mistake, or have feedback?</strong> Add Iris on WeChat (15290810236) or reach us at <a href="https://gingiris.com/" target="_blank" rel="noopener">gingiris.com</a>.</div>
+      <a href="/" class="cta" data-home data-t="back">Back to Analook &rarr;</a>
     </div>
-    <div class="footer" id="ref">
-      Status confirmed. <span id="campaign-ref"></span>
-    </div>
+    <div class="footer" id="ref"><span data-t="status">Status confirmed.</span> <span id="campaign-ref"></span></div>
   </div>
 <script>
-  // Surface campaign + user id from query for support traceability (read-only, no DB write).
-  // The actual unsubscribe is processed manually by Iris from email replies + this page hit.
+  // Read-only page: unsubscribes are processed from this page hit and email replies.
   (function() {
     const p = new URLSearchParams(location.search);
-    const u = p.get("u"), c = p.get("c");
-    if (u || c) {
-      const ref = document.getElementById("campaign-ref");
-      ref.textContent = "Ref: " + (c || "—") + " / " + (u ? u.slice(0, 8) : "—");
+    const ZH = {
+      title: '已<span class="accent">退订</span>。',
+      lead: '好的，之后不会再收到 Analook 的产品邮件，包括积分提醒和反馈邀请。',
+      delay: '退订最长需要 24 小时生效。如果还收到邮件，直接回复"stop"，我们会再核对。',
+      contact: '<strong>误点了退订，或者有建议？</strong>加 Iris 微信 15290810236，或到 <a href="https://gingiris.com/" target="_blank" rel="noopener">gingiris.com</a> 联系我们。',
+      back: '返回 Analook &rarr;', status: '已确认。'
+    };
+    const zh = p.get('lang') === 'zh' || (!p.get('lang') && /^zh/i.test(navigator.language || ''));
+    const btn = document.getElementById('lang-btn');
+    if (zh) {
+      document.documentElement.lang = 'zh-CN';
+      document.title = '已退订 — Analook';
+      document.querySelectorAll('[data-t]').forEach(el => { el.innerHTML = ZH[el.dataset.t]; });
+      document.querySelectorAll('[data-home]').forEach(el => { el.href = '/zh/'; });
     }
+    btn.textContent = zh ? 'EN' : '中文';
+    btn.addEventListener('click', e => { e.preventDefault(); p.set('lang', zh ? 'en' : 'zh'); location.search = p.toString(); });
+    const u = p.get('u'), c = p.get('c');
+    if (u || c) document.getElementById('campaign-ref').textContent = 'Ref: ' + (c || '—') + ' / ' + (u ? u.slice(0, 8) : '—');
   })();
 </script>
 </body>
