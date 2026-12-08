@@ -1112,6 +1112,7 @@ def test_growth_plan_without_enough_credits_starts_locked_preview_then_unlocks_o
     monkeypatch.setattr(credit_service, "charge", fake_charge)
     monkeypatch.setattr(service, "start", fake_start)
     monkeypatch.setattr(service, "find_cached", mock.AsyncMock(return_value=None))
+    monkeypatch.setattr(app_module, "_claimed_previews", set())
     client = TestClient(app_module.app)
     body = {"own_url": "waffo.ai", "competitor_urls": "creem.io", "lang": "en"}
 
@@ -1130,6 +1131,11 @@ def test_growth_plan_without_enough_credits_starts_locked_preview_then_unlocks_o
     assert started[-1] is False and service.jobs[r["job_id"]]["converted"] is True
     balance["credits"] = plan
     assert client.post("/api/v2/growth-plan", json=unlock).status_code == 409
+    # A second click that read the preview before the first one marked it converted.
+    stale = {"user_id": "u1", "view": {**service.public_view(r["job_id"], service.jobs[r["job_id"]]), "converted": False}}
+    monkeypatch.setattr(app_module, "_load_report_v2", lambda job_id: stale)
+    assert client.post("/api/v2/growth-plan", json=unlock).status_code == 409
+    assert balance["credits"] == plan
     other = {**unlock, "competitor_urls": "stripe.com"}
     assert client.post("/api/v2/growth-plan", json=other).status_code == 409
 

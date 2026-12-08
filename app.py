@@ -1528,14 +1528,17 @@ async def _start_report_v2(request: Request, kind: str):
             if replay:
                 return replay
         preview = await asyncio.to_thread(_load_report_v2, preview_id)
-        if not preview or str(preview["user_id"]) != str(user["id"]) or not report_v2.unlockable(preview["view"], spec):
+        if (not preview or str(preview["user_id"]) != str(user["id"]) or preview_id in _claimed_previews
+                or not report_v2.unlockable(preview["view"], spec)):
             return JSONResponse({"error": "预览已失效，请重新开始", "code": "PREVIEW_EXPIRED"}, status_code=409)
+        _claimed_previews.add(preview_id)
         required -= scan_credits
         _mark_preview(preview_id, preview, True)
     cached = await report_v2.find_cached(spec, user.get("id"))
     charged = await credit_service.charge(user, required, reason=f"{task}_debit", surface="web")
     if not charged["ok"] and preview:
         _mark_preview(preview_id, preview, False)
+        _claimed_previews.discard(preview_id)
     if not charged["ok"]:
         if charged["error"] in ("SERVICE_DEGRADED", "CHARGE_FAILED"):
             return JSONResponse({"error": "积分服务暂时不可用，请稍后重试", "code": charged["error"]}, status_code=503)
@@ -1556,6 +1559,10 @@ async def _start_report_v2(request: Request, kind: str):
         job_id = report_v2.start(user, spec, charged["charge"], _persist_report_v2, surface="web")
     return {"job_id": job_id, "status": "completed" if cached else "running", "credits": required, "kind": kind,
             "poll_url": f"/api/v2/report/{job_id}"}
+
+
+# Previews being unlocked in this process: two quick clicks must not both pass the snapshot check.
+_claimed_previews: set[str] = set()
 
 
 def _mark_preview(job_id: str, found: dict, converted: bool):
