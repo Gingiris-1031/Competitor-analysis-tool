@@ -42,3 +42,23 @@ class PartnerApplyTest(unittest.TestCase):
         with patch.object(partner_program, "submit", AsyncMock(return_value=False)):
             r = self.client.post("/api/partners/apply", json=GOOD)
         self.assertEqual(503, r.status_code)
+
+
+class FirstTouchTimeTest(unittest.TestCase):
+    def _post(self, ts):
+        from unittest.mock import MagicMock
+        sb = MagicMock()
+        q = sb.table.return_value.update
+        q.return_value.eq.return_value.is_.return_value.execute.return_value.data = [{}]
+        with patch.object(app_module, "_extract_user", AsyncMock(return_value={"id": "u1"})), \
+             patch("modules.supabase_client.get_supabase", return_value=sb):
+            TestClient(app_module.app).post("/api/profile/attribution",
+                                            json={"utm_source": "partner", "utm_campaign": "amu", "ts": ts})
+        return q.call_args.args[0]["first_touch_at"]
+
+    def test_keeps_browser_first_visit_time(self):
+        self.assertTrue(self._post("2026-11-20T08:00:00.000Z").startswith("2026-11-20T08:00:00"))
+
+    def test_rejects_bad_or_future_time(self):
+        for ts in ("nope", "2099-01-01T00:00:00Z", None):
+            self.assertFalse(self._post(ts).startswith(("2099", "nope")))

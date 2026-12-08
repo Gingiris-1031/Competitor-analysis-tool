@@ -3394,8 +3394,17 @@ async def submit_first_touch_attribution(request: Request):
     if not any(payload.values()):
         return {"ok": True, "written": False}
 
-    from datetime import datetime, timezone
-    payload["first_touch_at"] = datetime.now(timezone.utc).isoformat()
+    from datetime import datetime, timedelta, timezone
+    now = datetime.now(timezone.utc)
+    # Keep the browser's first-visit time (partner commissions use a 60-day window);
+    # fall back to now when it is missing, malformed or implausible.
+    try:
+        first_seen = datetime.fromisoformat(str(body.get("ts")).replace("Z", "+00:00"))
+        if first_seen.tzinfo is None or not (now - timedelta(days=730) <= first_seen <= now + timedelta(minutes=5)):
+            raise ValueError
+    except (TypeError, ValueError):
+        first_seen = now
+    payload["first_touch_at"] = min(first_seen, now).isoformat()
 
     from modules.supabase_client import get_supabase
     sb = get_supabase()
