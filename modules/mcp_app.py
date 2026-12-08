@@ -485,6 +485,33 @@ async def run_growth_audit(
 
 
 @mcp.tool()
+@_track_mcp_tool("diagnose_oss_repo")
+async def diagnose_oss_repo(repo: str, my_url: Optional[str] = None, lang: Optional[str] = None) -> dict:
+    """Open-source growth attribution for one GitHub repository: the daily star
+    curve and its 2-3 breakout days, the posts, releases and media inside each
+    breakout's 48-hour window (Hacker News, Reddit, Product Hunt, X, YouTube,
+    dev media), the stargazer mix (location, company, new or empty accounts),
+    a README conversion audit, and a 30-day launch plan with post drafts.
+
+    Attribution is time correlation, not referral analytics, and the report
+    says so. Takes ~9 minutes. Charges the diagnose_oss_repo price (see
+    estimate_cost); refunded in full if the job fails or misses the quality
+    bar (75/100, no hard redlines). Poll get_report(job_id).
+
+    Args:
+        repo: GitHub repository, e.g. 'owner/name' or 'https://github.com/owner/name'
+        my_url: Optional GitHub repo or website of your own project, used as the plan's baseline
+        lang: Report language, 'en' (default) or 'zh'
+    """
+    user = await _resolve_user()
+    if not user:
+        return _auth_required_error()
+    return await _start_report_v2(
+        user, "oss", {"repo": repo, "my_url": my_url or "", "lang": _mcp_lang(lang)},
+        "Poll get_report(job_id) every 60s; status='completed' when done")
+
+
+@mcp.tool()
 @_track_mcp_tool("run_growth_plan")
 async def run_growth_plan(
     own_url: str, competitor_urls: list[str], own_name: Optional[str] = None, lang: Optional[str] = "zh"

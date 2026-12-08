@@ -760,7 +760,7 @@ def test_kinds_validate_competitor_ranges_and_prefix_job_ids():
         assert err is None and spec["kind"] == kind and spec["competitors"] == []
     assert service.validate({"own_url": "a.com", "competitor_urls": ["b.com", "c.com", "d.com", "e.com"]}, "audit")[1]
     assert {k: v["task"] for k, v in service.KINDS.items()} == {
-        "plan": "run_growth_plan", "audit": "run_growth_audit", "scan": "quick_scan"}
+        "plan": "run_growth_plan", "audit": "run_growth_audit", "scan": "quick_scan", "oss": "diagnose_oss_repo"}
 
 
 def test_audit_uses_its_chapters_and_a_100_point_rubric():

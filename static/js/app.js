@@ -256,6 +256,7 @@ async function startGrowthPlan(ownUrl) {
         return;
     }
     const btn = document.getElementById('start-btn');
+    if (btn.disabled) return;
     btn.disabled = true;
     try {
         const resp = await fetch('/api/v2/growth-plan', {
@@ -273,6 +274,31 @@ async function startGrowthPlan(ownUrl) {
         if (resp.status === 402) { showUpgradeModal(); return; }
         if (!resp.ok) { showError(data.error || data.detail || _t(`Server error ${resp.status}`, `服务器错误 ${resp.status}`)); return; }
         window.analookTrack?.('report_generation_started', { surface: 'growth_plan', report_lang: window._ANALOOK_LANG || 'en' });
+        window.location.href = (_LANG_ZH ? '/zh/growth-plan.html' : '/growth-plan.html') + '?job=' + encodeURIComponent(data.job_id);
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+async function startOssAttribution(repo) {
+    const btn = document.getElementById('start-btn');
+    if (btn.disabled) return;
+    btn.disabled = true;
+    try {
+        const resp = await fetch('/api/v2/oss-attribution', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${window._analookAuth?.getToken() || ''}` },
+            body: JSON.stringify({
+                repo,
+                my_url: document.getElementById('competitor-input')?.value.trim() || '',
+                lang: _LANG_ZH ? 'zh' : 'en',
+            }),
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (resp.status === 401) { window._analookAuth?.showModal(); return; }
+        if (resp.status === 402) { showUpgradeModal(); return; }
+        if (!resp.ok) { showError(data.error || data.detail || _t(`Server error ${resp.status}`, `服务器错误 ${resp.status}`)); return; }
+        window.analookTrack?.('report_generation_started', { surface: 'oss_attribution', report_lang: window._ANALOOK_LANG || 'en' });
         window.location.href = (_LANG_ZH ? '/zh/growth-plan.html' : '/growth-plan.html') + '?job=' + encodeURIComponent(data.job_id);
     } finally {
         btn.disabled = false;
@@ -298,53 +324,7 @@ async function startAnalysis() {
         document.getElementById('url-input').focus();
         return;
     }
-    if (!isOssAttributionMode()) return startGrowthPlan(normalized);
-    const repoName = isOssAttributionMode() ? normalized.split('/').pop() : null;
-    const name = document.getElementById('name-input').value.trim() || repoName || null;
-    if (isOssAttributionMode()) {
-        window.analookTrack?.('oss_full_report_unlocked', { report_lang: window._ANALOOK_LANG || 'en' });
-    }
-    window.analookTrack?.('report_generation_started', {
-        surface: isOssAttributionMode() ? 'oss_attribution' : 'competitor_report',
-        report_lang: window._ANALOOK_LANG || 'en',
-    });
-    _beginProgress(isOssAttributionMode()
-        ? _t('⭐ Reconstructing open-source growth evidence...', '⭐ 正在还原开源项目增长证据...')
-        : _t('Analyzing competitor website...', '正在分析竞品官网...'));
-
-    // 附带 Auth token
-    const token = window._analookAuth?.getToken();
-    const authHeaders = token ? { 'Authorization': `Bearer ${token}` } : {};
-
-    try {
-        const resp = await fetch('/api/analyze', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', ...authHeaders },
-            body: JSON.stringify({ url: normalized, product_name: name, lang: window._ANALOOK_LANG || 'en' }),
-        });
-        if (!resp.ok) {
-            const err = await resp.json().catch(() => ({}));
-            // 积分不足 → 友好提示
-            if (resp.status === 402) {
-                _abortProgress('');
-                showUpgradeModal();
-                return;
-            }
-            // 未登录 → 弹出登录框
-            if (resp.status === 401) {
-                _abortProgress('');
-                window._analookAuth?.showModal();
-                return;
-            }
-            throw new Error(err.detail || _t(`Server error ${resp.status}`, `服务器错误 ${resp.status}`));
-        }
-        const data = await resp.json();
-        setCurrentJobId(data.job_id);
-        saveToHistory(data.job_id, normalized, name || normalized);
-        pollStatus();
-    } catch (e) {
-        _abortProgress(_t('Failed to start: ', '启动失败：') + e.message);
-    }
+    return isOssAttributionMode() ? startOssAttribution(normalized) : startGrowthPlan(normalized);
 }
 
 function _beginProgress(label) {
@@ -649,7 +629,7 @@ function newAnalysis() {
 
 // ── Load shared report ──────────────────────────────────────────────────────
 function openHistoryReport(jobId) {
-    if (/^(gp|ga|qs)-[0-9a-f]{10}$/.test(jobId)) {
+    if (/^(gp|ga|qs|oa)-[0-9a-f]{10}$/.test(jobId)) {
         location.href = (_LANG_ZH ? '/zh' : '') + '/growth-plan.html?job=' + encodeURIComponent(jobId);
         return;
     }
@@ -805,8 +785,14 @@ document.addEventListener('DOMContentLoaded', () => {
         if (urlPrefix) urlPrefix.classList.add('hidden');
         if (sampleChips) sampleChips.classList.add('hidden');
         if (advancedInput) advancedInput.classList.add('hidden');
-        document.getElementById('competitor-row')?.classList.add('hidden');
-        document.getElementById('plan-note')?.classList.add('hidden');
+        const mineInput = document.getElementById('competitor-input');
+        if (mineInput) mineInput.placeholder = _t('Your repo or website (optional, used as the plan baseline)', '你的仓库或官网（可选，作为发布计划的基线）');
+        const mineLabel = document.querySelector('#competitor-row span');
+        if (mineLabel) mineLabel.textContent = _t('mine', '我的');
+        const planNote = document.getElementById('plan-note');
+        if (planNote) planNote.textContent = _t(
+            '60 credits · about 9 minutes · full refund if the job fails or misses our quality bar (70 points, zero red lines).',
+            '60 积分 · 约 9 分钟 · 任务失败或未达质检线（70 分、零红线）全额退款');
         if (urlInput) urlInput.placeholder = 'github.com/owner/repository';
         if (startBtn) startBtn.textContent = _t('Analyze OSS growth →', '开始开源增长归因 →');
         window.analookTrack?.('oss_main_product_arrived', {

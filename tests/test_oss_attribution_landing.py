@@ -56,15 +56,9 @@ class OssAttributionLandingTests(unittest.TestCase):
         self.assertIn("url.searchParams.set('oss_repo', repo)", landing_js)
         self.assertIn("normalizeGithubRepo", app_js)
         self.assertIn("Analyze OSS growth", app_js)
-        self.assertIn("正在还原开源项目增长证据", app_js)
-        for event in (
-            "oss_main_product_arrived",
-            "oss_preview_completed",
-            "oss_full_report_unlocked",
-            "oss_single_report_checkout_started",
-            "oss_pro_checkout_started",
-            "oss_to_growth_audit_clicked",
-        ):
+        self.assertIn("fetch('/api/v2/oss-attribution'", app_js)
+        self.assertNotIn("fetch('/api/analyze'", app_js)
+        for event in ("oss_main_product_arrived", "oss_to_growth_audit_clicked"):
             self.assertIn(event, app_js)
 
     def test_homepages_feature_prominent_bilingual_entry(self):

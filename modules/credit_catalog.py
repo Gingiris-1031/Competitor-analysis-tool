@@ -20,7 +20,7 @@ _TASKS: dict[str, dict] = {
                            "requires": ["competitor_url"]},
     "run_growth_audit": {"credits": 110, "legacy": 10, "available": True,
                          "requires": ["own_url"]},
-    "diagnose_oss_repo": {"credits": 60, "legacy": None, "available": False,
+    "diagnose_oss_repo": {"credits": 60, "legacy": None, "available": True,
                           "requires": ["github_repo"]},
     "run_growth_plan": {"credits": 250, "legacy": None, "available": False,
                         "requires": ["own_url", "competitor_urls(1-3)"]},

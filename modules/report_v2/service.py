@@ -31,10 +31,13 @@ KINDS = {
               "competitors": (0, MAX_GROWTH_PLAN_COMPETITORS)},
     "scan": {"task": "quick_scan", "prefix": "qs", "expected": {"zh": 45, "en": 45},
              "competitors": (0, MAX_GROWTH_PLAN_COMPETITORS)},
+    "oss": {"task": "diagnose_oss_repo", "prefix": "oa", "expected": {"zh": 540, "en": 660},
+            "competitors": (1, 1)},
 }
 AUDIT_BENCHMARKS = 2
 AUDIT_DATA_BUDGET_USD = 2.0
 SCAN_DATA_BUDGET_USD = 0.4
+OSS_DATA_BUDGET_USD = 0.2
 SCAN_TIMEOUT_S = 150
 JOB_TIMEOUT_S = int(os.getenv("ANALOOK_REPORT_V2_TIMEOUT_S", "2400"))
 STAGES = ("collect", "research", "plan", "review", "done")
@@ -182,8 +185,36 @@ def task_of(job: dict) -> str:
     return KINDS[kind_of(job)]["task"]
 
 
+def _validate_oss(body: dict) -> tuple[dict | None, str | None]:
+    """{repo, my_url?, lang}: the analysed repo is the engine's single competitor, the user's project its brand."""
+    from .oss import parse_repo
+
+    lang = (body.get("lang") or "zh").strip().lower()
+    if lang not in ("zh", "en"):
+        return None, "lang must be zh or en"
+    parsed = parse_repo(str(body.get("repo") or body.get("github_repo") or body.get("url") or ""))
+    if not parsed:
+        return None, "repo must be a GitHub repository, e.g. github.com/owner/name"
+    full = "/".join(parsed)
+    target = {"name": full, "url": f"https://github.com/{full}", "repo": full}
+    mine_raw = str(body.get("my_url") or body.get("own_url") or "").strip()
+    mine = None
+    if mine_raw:
+        own = parse_repo(mine_raw)
+        mine = ({"name": "/".join(own), "url": f"https://github.com/{'/'.join(own)}"} if own
+                else _entity(mine_raw, body.get("own_name")))
+        if not mine:
+            return None, "my_url must be a GitHub repository or an http(s) website"
+        if mine["url"].lower() == target["url"].lower():
+            return None, "my_url must differ from repo"
+    mine = mine or {"name": "你的项目", "url": ""}
+    return {"brand": mine, "competitors": [target], "lang": lang, "kind": "oss", "repo": full}, None
+
+
 def validate(body: dict, kind: str = "plan") -> tuple[dict | None, str | None]:
     """Normalise {own_url, own_name, competitor_urls, lang} into an engine spec."""
+    if kind == "oss":
+        return _validate_oss(body)
     brand = _entity(body.get("own_url") or body.get("url") or "", body.get("own_name") or body.get("product_name"))
     if not brand:
         return None, "own_url must be an http(s) website"
@@ -242,6 +273,7 @@ def public_view(job_id: str, job: dict) -> dict:
         **_progress_view(job),
         "product": job["spec"]["brand"],
         "competitors": job["spec"]["competitors"],
+        "repo": job["spec"].get("repo"),
         "lang": job["spec"]["lang"],
         "card": job.get("card") or res.get("card"),
         "quick": job.get("quick"),
@@ -460,7 +492,7 @@ async def _run_job(job_id: str, persist, hb) -> None:
             job["card"] = dict(eng.card)
 
     eng = Engine(spec["brand"], spec["competitors"], lang="zh", progress=progress, kind=kind,
-                 data_budget_usd=AUDIT_DATA_BUDGET_USD if kind == "audit" else 4.0)
+                 data_budget_usd={"audit": AUDIT_DATA_BUDGET_USD, "oss": OSS_DATA_BUDGET_USD}.get(kind, 4.0))
     try:
         res = await asyncio.wait_for(eng.run(), timeout=JOB_TIMEOUT_S)
         if spec["lang"] == "en":
