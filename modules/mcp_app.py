@@ -29,6 +29,7 @@ Tools:
 # versions (e.g. 1.12.x) this aborts server mount with no useful error,
 # which is exactly what happened to us in prod on Railway.
 
+import asyncio
 import contextvars
 import functools
 import hashlib
@@ -191,13 +192,13 @@ async def _start_report_v2(user: dict, kind: str, body: dict, hint: str) -> dict
     return {"job_id": job_id, "status": "started", "hint": hint}
 
 
-def _own_report_v2(job_id: str, user: dict) -> dict | None:
+async def _own_report_v2(job_id: str, user: dict) -> dict | None:
     """The caller's v2 job view, or None when it is not a v2 job of theirs."""
     try:
         from app import _load_report_v2
     except ImportError:
         return None
-    found = _load_report_v2(job_id)
+    found = await asyncio.to_thread(_load_report_v2, job_id)
     if found and str(found["user_id"]) == str(user["id"]):
         return found["view"]
     return None
@@ -331,7 +332,7 @@ async def get_report_status(job_id: str) -> dict:
         if job.get("status") == "failed" and job.get("error"):
             out["error"] = job["error"]
         return out
-    view = _own_report_v2(job_id, user)
+    view = await _own_report_v2(job_id, user)
     if view:
         out = {k: view.get(k) for k in ("status", "stage", "progress", "error") if view.get(k) is not None}
         if view["status"] in ("completed", "below_bar"):
@@ -370,7 +371,7 @@ async def get_report(job_id: str) -> dict:
     job = jobs.get(job_id)
     if job and str(job.get("user_id") or "") == str(user["id"]) and job.get("report"):
         return job["report"]
-    view = _own_report_v2(job_id, user)
+    view = await _own_report_v2(job_id, user)
     if view:
         return view
     try:
@@ -407,7 +408,7 @@ async def get_report_markdown(job_id: str) -> dict:
     job = jobs.get(job_id)
     if job and str(job.get("user_id") or "") == str(user["id"]) and job.get("markdown"):
         return {"markdown": job["markdown"]}
-    view = _own_report_v2(job_id, user)
+    view = await _own_report_v2(job_id, user)
     if view:
         if view.get("markdown"):
             return {"markdown": view["markdown"]}
@@ -517,7 +518,7 @@ async def get_growth_plan(job_id: str) -> dict:
         from app import _load_report_v2
     except ImportError:
         return {"error": "SERVER_ERROR", "hint": "growth plan unavailable"}
-    found = _load_report_v2(job_id)
+    found = await asyncio.to_thread(_load_report_v2, job_id)
     if not found or str(found["user_id"]) != str(user["id"]):
         return {"error": "NOT_FOUND", "hint": f"No growth plan {job_id} for this account"}
     return found["view"]
@@ -534,7 +535,7 @@ async def get_growth_audit(job_id: str) -> dict:
     user = await _resolve_user()
     if not user:
         return _auth_required_error()
-    view = _own_report_v2(job_id, user)
+    view = await _own_report_v2(job_id, user)
     if view:
         return view
     # Audits made before the v2 engine stay readable from the shared reports table.

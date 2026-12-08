@@ -1605,7 +1605,7 @@ async def get_growth_plan(job_id: str, request: Request):
         replay = _fly_replay_if_foreign(request)
         if replay:
             return replay
-    found = _load_report_v2(job_id)
+    found = await asyncio.to_thread(_load_report_v2, job_id)
     if not found or str(found["user_id"]) != str(user["id"]):
         return JSONResponse({"error": "报告不存在", "code": "NOT_FOUND"}, status_code=404)
     return found["view"]
