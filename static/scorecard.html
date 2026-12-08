@@ -260,8 +260,6 @@ function applyI18n(){
   document.querySelectorAll('[data-i18n]').forEach(el=>{ el.innerHTML = t[el.getAttribute('data-i18n')] || ''; });
   $('uv').placeholder=t.uv; $('signups').placeholder=t.signups; $('paid').placeholder=t.paid;
   $('cac_signup').placeholder=t.cacSignup; $('cac_paid').placeholder=t.cacPaid;
-  $('home-link').textContent=t.home;
-  $('lang-toggle').textContent = ZH() ? 'EN' : '中文';
   $('again-link').href = PAGE_BASE();
 }
 function wireLangToggle(){
@@ -269,7 +267,10 @@ function wireLangToggle(){
   const last = seg[seg.length-1];
   const hash = (last && last!=='scorecard' && last!=='zh') ? last : null;
   const other = ZH() ? '/scorecard' : '/zh/scorecard';
-  $('lang-toggle').href = hash ? other+'/'+hash : other;
+  const a = document.querySelector('.ac-header .ac-lang');
+  if (!a) return;
+  a.removeAttribute('onclick');
+  a.href = hash ? other+'/'+hash : other;
 }
 
 function addComp() {

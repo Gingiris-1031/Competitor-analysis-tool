@@ -166,8 +166,6 @@ function applyI18n(){
   const t = T();
   document.querySelectorAll('[data-i18n]').forEach(el=>{ el.innerHTML = t[el.getAttribute('data-i18n')] || ''; });
   $('domain').placeholder = t.placeholder;
-  $('home-link').textContent = t.home;
-  $('lang-toggle').textContent = ZH() ? 'EN' : '中文';
   $('again-link').href = PAGE_BASE();
 }
 function show(id){ ['form-view','loading','result-view'].forEach(x=>$(x).classList.toggle('hidden', x!==id)); }
@@ -181,7 +179,10 @@ function pathDomain(){
 function wireLangToggle(){
   const d = pathDomain();
   const other = ZH() ? '/timeline' : '/zh/timeline';
-  $('lang-toggle').href = d ? other+'/'+d : other;
+  const a = document.querySelector('.ac-header .ac-lang');
+  if (!a) return;
+  a.removeAttribute('onclick');
+  a.href = d ? other+'/'+d : other;
 }
 
 function go(){
