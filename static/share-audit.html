@@ -483,10 +483,16 @@
     }
 
     const langBtn = document.getElementById('lang-toggle');
+    const headerLang = document.querySelector('.ac-header .ac-lang');
     function _langBtnLabel() {
         langBtn.textContent = curLang === 'zh' ? '🌐 EN' : '🌐 中文';
+        if (headerLang) headerLang.textContent = curLang === 'zh' ? 'EN' : '中文';
     }
     _langBtnLabel();
+    if (headerLang) {
+        headerLang.removeAttribute('onclick');
+        headerLang.addEventListener('click', e => { e.preventDefault(); langBtn.click(); });
+    }
         async function _pollTranslate(id, target, maxMs) {
             const deadline = Date.now() + (maxMs || 240000);
             while (Date.now() < deadline) {
