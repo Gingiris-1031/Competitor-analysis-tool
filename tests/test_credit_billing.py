@@ -490,3 +490,21 @@ class AccountMirrorRaceTest(unittest.IsolatedAsyncioTestCase):
             ok = await insforge_client.save_account_profile({"id": "u1", "email": "a@b.c"})
         self.assertTrue(ok)
         self.assertEqual(["get", "post", "patch"], calls)
+
+
+def test_new_free_account_gets_v2_starter_credits(monkeypatch):
+    from unittest.mock import MagicMock
+    from modules import supabase_client
+
+    sb = MagicMock()
+    query = sb.table.return_value.update.return_value
+    for name in ("eq", "gt"):
+        getattr(query, name).return_value = query
+    query.execute.return_value = MagicMock(data=[{"id": "u1"}])
+    monkeypatch.setattr(supabase_client, "get_supabase", lambda: sb)
+    monkeypatch.setenv("ANALOOK_CREDIT_PRICING", "v2")
+    assert supabase_client.normalize_new_free_tier_credits("u1")
+    sb.table.return_value.update.assert_called_with({"credits_balance": 30, "credits_monthly_quota": 30})
+    monkeypatch.setenv("ANALOOK_CREDIT_PRICING", "legacy")
+    supabase_client.normalize_new_free_tier_credits("u1")
+    sb.table.return_value.update.assert_called_with({"credits_balance": 2, "credits_monthly_quota": 2})
