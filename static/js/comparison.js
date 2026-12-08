@@ -227,7 +227,7 @@ async function resolveReport(item, idx) {
     }
 }
 
-async function pollReportV2(jobId, idx, maxMs = 5 * 60 * 1000) {
+async function pollReportV2(jobId, idx, maxMs = (/^qs-/i.test(jobId) ? 5 : 40) * 60 * 1000) {
     const start = Date.now();
     while (Date.now() - start < maxMs) {
         try {
@@ -309,9 +309,14 @@ function renderVerdicts(valid) {
 
 function scanCard(r) {
     const q = r.scan.quick || {};
-    const conf = { low: _ZH ? '低' : 'low', medium: _ZH ? '中' : 'medium' };
+    const conf = { low: _ZH ? '低' : 'low', medium: _ZH ? '中' : 'medium', high: _ZH ? '高' : 'high' };
     const viewer = (_ZH ? '/zh/growth-plan.html' : '/growth-plan.html') + '?job=' + encodeURIComponent(r.jobId);
-    const points = (q.points || []).map(p => {
+    const card = r.scan.card || {};
+    const fromCard = (card.borrow || []).concat(card.actions || []).slice(0, 3).map(i => ({
+        text: i.text || i.action || '', confidence: i.confidence, evidence: (i.evidence || []).map(id => ({ id })),
+    }));
+    const headline = q.headline || card.verdict;
+    const points = (q.points && q.points.length ? q.points : fromCard).map(p => {
         const src = (p.evidence || []).map(e => `${esc(e.id)} ${esc(e.source || '')} · ${esc(e.date || '')}`).join('; ');
         return `<li class="mb-2"><div class="text-sm text-[color:var(--ink)] leading-snug">${esc(p.text)}</div>
             <div class="text-[10px] text-gray-500">${_ZH ? '置信度' : 'Confidence'}: ${esc(conf[p.confidence] || p.confidence)} · ${src}</div></li>`;
@@ -319,7 +324,7 @@ function scanCard(r) {
     return `<div class="card-subtle rounded-xl p-5">
         <div class="text-base font-semibold truncate">${esc(r.scan.product?.name || r.label)}</div>
         <div class="text-xs text-gray-500 truncate mb-3">${esc((r.scan.product?.url || '').replace(/^https?:\/\//, ''))}</div>
-        ${q.headline ? `<div class="text-sm font-medium mb-3">${esc(q.headline)}</div>` : ''}
+        ${headline ? `<div class="text-sm font-medium mb-3">${esc(headline)}</div>` : ''}
         <ol class="list-decimal pl-4">${points}</ol>
         <a class="text-xs underline" href="${viewer}">${_ZH ? '查看证据表 →' : 'Open evidence table →'}</a>
     </div>`;
