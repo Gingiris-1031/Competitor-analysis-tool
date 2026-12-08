@@ -1001,3 +1001,42 @@ def test_cost_of_a_planned_action_is_not_an_unsourced_fact():
     text = "## A0. 决策摘要\n\n| 迁移里程碑帖 | **立即做** | 迁移窗口期有限，时机不可复制；内容成本 $0 |"
     issues = R.check({"A0": text}, {}, set(), "zh", "2026-12-08")
     assert not [i for i in issues if i["type"] == "unsourced_number"]
+
+
+def test_aisa_get_does_not_resend_after_a_read_timeout():
+    sent = []
+
+    class Client:
+        def __init__(self, *a, **k):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+        async def get(self, *a, **k):
+            sent.append(1)
+            raise aisa.httpx.ReadTimeout("slow")
+
+    c = aisa.AisaClient(budget_usd=1)
+    with mock.patch.object(aisa.httpx, "AsyncClient", Client), mock.patch.object(aisa, "RETRY_BACKOFF_S", 0), \
+            mock.patch.object(aisa, "_cache_read", return_value=None), mock.patch.object(aisa, "_key", return_value="k"):
+        data, err = asyncio.run(c.get("/x", {}))
+    assert data is None and err == "transport_error" and len(sent) == 1
+
+
+def test_uncited_competitor_cost_is_still_flagged():
+    from modules.report_v2 import redlines as R
+    text = "## A0. 决策摘要\n\nCreem 每月内容成本 $1,500，主要投在 X。"
+    issues = R.check({"A0": text}, {}, set(), "zh", "2026-12-08")
+    assert [i for i in issues if i["type"] == "unsourced_number"]
+
+
+def test_quick_ratio_must_follow_the_order_of_the_numbers():
+    from modules.report_v2.quick import _numbers_sourced
+    cited = [{"claim": "Paddle 月访问 769,679"}, {"claim": "Creem 月访问 358,010"}]
+    assert _numbers_sourced("Paddle 约是 Creem 的 2.1 倍（769,679 vs 358,010）", cited)
+    assert not _numbers_sourced("Creem 约是 Paddle 的 2.1 倍（358,010 vs 769,679）", cited)
+    assert _numbers_sourced("Creem 约是 Paddle 的 0.47 倍（358,010 vs 769,679）", cited)

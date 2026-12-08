@@ -57,7 +57,7 @@ def _numbers_sourced(text: str, cited: list[dict]) -> bool:
     ratios = set()
     for m in _RATIO.finditer(text):
         r, pair = float(m.group(1)), _near_values(text, m, allowed)
-        if len(pair) < 2 or min(pair) <= 0 or abs(max(pair) / min(pair) - r) > 0.05 * r + 0.05:
+        if len(pair) < 2 or pair[1] <= 0 or abs(pair[0] / pair[1] - r) > 0.05 * r + 0.05:
             return False
         ratios.add(m.group(1))
     return _nums(text) - ratios <= allowed
