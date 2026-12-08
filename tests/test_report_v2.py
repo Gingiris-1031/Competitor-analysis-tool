@@ -879,9 +879,13 @@ def test_finished_audit_emails_the_v2_report_link(monkeypatch):
 def test_cached_report_matches_only_the_same_spec():
     spec = {"kind": "plan", "lang": "en", "brand": {"name": "A", "url": "https://a.com"},
             "competitors": [{"name": "B", "url": "https://b.com"}, {"name": "C", "url": "https://c.com/"}]}
-    view = {"kind": "plan", "lang": "en", "sellable": True, "markdown": "# r", "product": {"url": "https://A.com/"},
+    view = {"kind": "plan", "lang": "en", "sellable": True, "markdown": "# r",
+            "product": {"name": "a", "url": "https://A.com/"},
             "competitors": [{"url": "https://c.com"}, {"url": "https://b.com"}]}
     assert service.same_report(view, spec)
+    assert not service.same_report({**view, "product": {"name": "Other", "url": "https://a.com"}}, spec)
+    audit = {**spec, "kind": "audit", "competitors": []}
+    assert service.same_report({**view, "kind": "audit"}, audit)
     assert not service.same_report({**view, "lang": "zh"}, spec)
     assert not service.same_report({**view, "sellable": False}, spec)
     assert not service.same_report({**view, "competitors": [{"url": "https://b.com"}]}, spec)

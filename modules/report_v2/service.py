@@ -512,14 +512,18 @@ def _norm_url(url: str | None) -> str:
 
 
 def same_report(view: dict, spec: dict) -> bool:
-    """A stored sellable report answers this spec: same kind, language, product and competitor set."""
+    """A stored sellable report answers this spec: same kind, language, product (URL and name) and competitor set.
+    An audit asked without benchmarks matches whatever benchmarks the engine picked last time."""
+    product = view.get("product") or {}
+    auto_benchmarks = (spec.get("kind") or "plan") == "audit" and not spec["competitors"]
     return bool(
         view.get("sellable") and view.get("markdown")
         and (view.get("kind") or "plan") == (spec.get("kind") or "plan")
         and view.get("lang") == spec["lang"]
-        and _norm_url((view.get("product") or {}).get("url")) == _norm_url(spec["brand"].get("url"))
-        and sorted(_norm_url(c.get("url")) for c in view.get("competitors") or [])
-        == sorted(_norm_url(c.get("url")) for c in spec["competitors"]))
+        and _norm_url(product.get("url")) == _norm_url(spec["brand"].get("url"))
+        and (product.get("name") or "").strip().lower() == (spec["brand"].get("name") or "").strip().lower()
+        and (auto_benchmarks or sorted(_norm_url(c.get("url")) for c in view.get("competitors") or [])
+             == sorted(_norm_url(c.get("url")) for c in spec["competitors"])))
 
 
 def cache_owners(user_id=None) -> list[str]:
