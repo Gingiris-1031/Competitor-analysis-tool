@@ -113,7 +113,7 @@ class Engine:
     a_chapters, b_chapters = C.chapter_set()
     rubric = S.RUBRIC
 
-    def __init__(self, brand: dict, competitors: list, *, lang="zh", market_db="us", target=80, max_rounds=3,
+    def __init__(self, brand: dict, competitors: list, *, lang="zh", market_db="us", target=SELL_SCORE, max_rounds=3,
                  data_budget_usd=4.0, concurrency=12, progress=None, on_draft=None, kind="plan"):
         self.on_draft = on_draft
         self.kind = kind
@@ -154,7 +154,7 @@ class Engine:
                      "\n\n审稿意见（必须全部修正，其余保持）：\n- " + "\n- ".join(fixes[:12]))
         async with self.sem:
             text = await self.llm.chat(self._sys(cid, title, int(max_chars * LENGTH_FACTOR)), user,
-                                       max_tokens=6000 if cid == "B6" else 3500)
+                                       role="writer" if fixes else "draft", max_tokens=6000 if cid == "B6" else 3500)
         self.chapters[cid] = text
         self.progress("chapter", cid)
 
@@ -348,7 +348,10 @@ class Engine:
                     fixes.setdefault(ch.strip() or "card", []).append(
                         f"[{i['type']}] {i.get('detail') or i.get('quote', '')} {i.get('why', '')}".strip())
             card_fixes = fixes.pop("card", None) or fixes.pop("结论卡", None)
-            if rnd < self.max_rounds - 1:
+            if judged["total"] >= SELL_SCORE:
+                # Already over the bar: only the redlined sentences change, so the rest cannot regress.
+                tasks = [self._patch(cid, f) for cid, f in fixes.items() if cid in self.chapters]
+            elif rnd < self.max_rounds - 1:
                 for item in judged["items"]:
                     if item["score"] < item["max"] * 0.8 and item["fix"]:
                         for ch in item["chapters"][:2]:

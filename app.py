@@ -1546,6 +1546,7 @@ async def _start_report_v2(request: Request, kind: str):
         return JSONResponse({"error": err, "code": "INVALID_ARGUMENT"}, status_code=400)
     task = report_v2.KINDS[kind]["task"]
     required = task_credits(task)
+    cached = await report_v2.find_cached(spec)
     charged = await credit_service.charge(user, required, reason=f"{task}_debit", surface="web")
     if not charged["ok"]:
         if charged["error"] in ("SERVICE_DEGRADED", "CHARGE_FAILED"):
@@ -1554,8 +1555,11 @@ async def _start_report_v2(request: Request, kind: str):
             "error": f"积分不足（{_REPORT_V2_LABELS[kind]}需要 {required} 积分）", "code": "CREDITS_EXHAUSTED",
             "required_credits": required, "upgrade_url": "https://www.analook.com/pricing.html",
         }, status_code=402)
-    job_id = report_v2.start(user, spec, charged["charge"], _persist_report_v2, surface="web")
-    return {"job_id": job_id, "status": "running", "credits": required, "kind": kind,
+    if cached:
+        job_id = report_v2.start_cached(user, spec, charged["charge"], cached, _persist_report_v2, surface="web")
+    else:
+        job_id = report_v2.start(user, spec, charged["charge"], _persist_report_v2, surface="web")
+    return {"job_id": job_id, "status": "completed" if cached else "running", "credits": required, "kind": kind,
             "poll_url": f"/api/v2/report/{job_id}"}
 
 

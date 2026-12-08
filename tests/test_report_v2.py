@@ -873,3 +873,36 @@ def test_finished_audit_emails_the_v2_report_link(monkeypatch):
     assert sent == [{"to_email": "a@b.co", "product_name": spec["brand"]["name"], "job_id": job_id, "lang": "zh",
                      "report_url": f"https://www.analook.com/zh/growth-plan.html?job={job_id}"}]
     assert "user_email" not in service.public_view(job_id, service.jobs[job_id])
+
+
+def test_cached_report_matches_only_the_same_spec():
+    spec = {"kind": "plan", "lang": "en", "brand": {"name": "A", "url": "https://a.com"},
+            "competitors": [{"name": "B", "url": "https://b.com"}, {"name": "C", "url": "https://c.com/"}]}
+    view = {"kind": "plan", "lang": "en", "sellable": True, "markdown": "# r", "product": {"url": "https://A.com/"},
+            "competitors": [{"url": "https://c.com"}, {"url": "https://b.com"}]}
+    assert service.same_report(view, spec)
+    assert not service.same_report({**view, "lang": "zh"}, spec)
+    assert not service.same_report({**view, "sellable": False}, spec)
+    assert not service.same_report({**view, "competitors": [{"url": "https://b.com"}]}, spec)
+    assert not service.same_report({**view, "kind": "audit"}, spec)
+
+
+def test_start_cached_hands_over_a_completed_copy():
+    spec = {"kind": "plan", "lang": "zh", "brand": {"name": "A", "url": "https://a.com"},
+            "competitors": [{"name": "B", "url": "https://b.com"}]}
+    cached = {"score": 80, "markdown": "# r", "evidence": [], "gaps": [], "timing": {"total_s": 600},
+              "card": {"verdict": "v"}, "cached_from": "gp-old", "cached_at": "2026-12-01T00:00:00Z"}
+    saved = {}
+    job_id = service.start_cached({"id": "u2"}, spec, {"id": "c"}, cached, lambda j, job: saved.update({j: job}))
+    view = service.public_view(job_id, saved[job_id])
+    assert view["status"] == "completed" and view["sellable"] and view["markdown"] == "# r"
+    assert view["cached_from"] == "gp-old" and saved[job_id]["user_id"] == "u2"
+    assert service.quality_summary(saved[job_id]["result"]) == []
+    service.jobs.pop(job_id, None)
+
+
+def test_find_cached_skips_scans_and_survives_lookup_errors():
+    spec = {"kind": "scan", "lang": "zh", "brand": {"url": "https://a.com"}, "competitors": []}
+    assert asyncio.run(service.find_cached(spec)) is None
+    with mock.patch("modules.insforge_client.find_report_v2", side_effect=RuntimeError("down")):
+        assert asyncio.run(service.find_cached({**spec, "kind": "plan"})) is None

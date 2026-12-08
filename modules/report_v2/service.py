@@ -44,6 +44,8 @@ jobs: dict[str, dict] = {}
 # sibling Fly machine (and MCP calls landing there) can still answer polls for it.
 snapshot_hook = None
 SNAPSHOT_EVERY_S = 10
+CACHE_DAYS = int(os.getenv("ANALOOK_REPORT_V2_CACHE_DAYS", "30"))
+CACHED_KINDS = ("plan", "audit")
 MAX_RESUMES = 2
 
 
@@ -257,6 +259,8 @@ def public_view(job_id: str, job: dict) -> dict:
         )
     if job["status"] == "failed":
         view["error"] = job.get("error")
+    if job.get("cached_from"):
+        view.update(cached_from=job["cached_from"], cached_at=job.get("cached_at"))
     return view
 
 
@@ -500,6 +504,53 @@ def start(user: dict, spec: dict, charge: dict | None, persist, *, surface: str 
         "started_at": time.time(), "drafted": [], "round": 0, "owner": new_owner(), "resumes": 0,
     }
     jobs[job_id]["task"] = asyncio.create_task(_run(job_id, persist))
+    return job_id
+
+
+def _norm_url(url: str | None) -> str:
+    return (url or "").strip().rstrip("/").lower()
+
+
+def same_report(view: dict, spec: dict) -> bool:
+    """A stored sellable report answers this spec: same kind, language, product and competitor set."""
+    return bool(
+        view.get("sellable") and view.get("markdown")
+        and (view.get("kind") or "plan") == (spec.get("kind") or "plan")
+        and view.get("lang") == spec["lang"]
+        and _norm_url((view.get("product") or {}).get("url")) == _norm_url(spec["brand"].get("url"))
+        and sorted(_norm_url(c.get("url")) for c in view.get("competitors") or [])
+        == sorted(_norm_url(c.get("url")) for c in spec["competitors"]))
+
+
+async def find_cached(spec: dict) -> dict | None:
+    """A sellable report for the same spec from the last CACHE_DAYS days, served instead of a 15-minute run."""
+    if (spec.get("kind") or "plan") not in CACHED_KINDS or CACHE_DAYS <= 0 or not spec["brand"].get("url"):
+        return None
+    from modules import insforge_client
+
+    since = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - CACHE_DAYS * 86400))
+    try:
+        rows = await asyncio.wait_for(insforge_client.find_report_v2(spec["brand"]["url"], since), timeout=5)
+    except Exception:
+        return None
+    for row in rows:
+        view = (row.get("report") or {}).get("report_v2") or {}
+        if same_report(view, spec):
+            return {**view, "cached_from": row.get("id"), "cached_at": row.get("created_at")}
+    return None
+
+
+def start_cached(user: dict, spec: dict, charge: dict | None, cached: dict, persist, *, surface: str = "web") -> str:
+    """Hand the caller their own completed copy of a cached report at once."""
+    job_id = f"{KINDS[spec.get('kind') or 'plan']['prefix']}-{uuid.uuid4().hex[:10]}"
+    res = {k: cached.get(k) for k in ("score", "markdown", "evidence", "gaps", "timing", "card")}
+    jobs[job_id] = {
+        "status": "completed", "stage": "done", "spec": spec, "user_id": str(user["id"]), "user_email": user.get("email"),
+        "surface": surface, "credit_charge": charge, "refunded": False, "started_at": time.time(), "drafted": [],
+        "round": 0, "owner": new_owner(), "resumes": 0, "result": {**res, "status": "sellable"},
+        "card": cached.get("card"), "cached_from": cached.get("cached_from"), "cached_at": cached.get("cached_at"),
+    }
+    persist(job_id, jobs[job_id])
     return job_id
 
 

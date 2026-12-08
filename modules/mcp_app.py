@@ -185,9 +185,13 @@ async def _start_report_v2(user: dict, kind: str, body: dict, hint: str) -> dict
     spec, err = report_v2.validate(body, kind)
     if err:
         return {"error": "INVALID_ARGUMENT", "hint": err}
+    cached = await report_v2.find_cached(spec)
     charge, charge_error = await _charge_task(user, report_v2.KINDS[kind]["task"])
     if charge_error:
         return charge_error
+    if cached:
+        job_id = report_v2.start_cached(user, spec, charge, cached, _persist_report_v2, surface="mcp")
+        return {"job_id": job_id, "status": "completed", "hint": hint}
     job_id = report_v2.start(user, spec, charge, _persist_report_v2, surface="mcp")
     return {"job_id": job_id, "status": "started", "hint": hint}
 
