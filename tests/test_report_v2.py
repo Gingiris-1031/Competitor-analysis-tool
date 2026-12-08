@@ -1230,3 +1230,27 @@ def test_last_redline_in_a_table_without_total_drops_the_row():
     with mock.patch.object(R, "check", return_value=[]):
         table._clear_last_redlines(final)
     assert not final["redlines"] and "logos" not in table.chapters["B1"] and "Hero" in table.chapters["B1"]
+
+
+def test_last_redline_in_a_budget_table_stays_when_total_sits_below_it():
+    text = "| Channel | Budget |\n|---|---|\n| Reddit | 200 |\n| PH launch | 300 |\n\nTotal: 500 (budget)."
+    table = _stripper({"B3": text})
+    final = {"score": 78.0, "redlines": [{"type": "unsourced_number", "chapter": "B3", "detail": "| PH launch | 300 |"}]}
+    with mock.patch.object(R, "check", return_value=[]):
+        table._clear_last_redlines(final)
+    assert final["redlines"] and "PH launch" in table.chapters["B3"]
+
+
+def test_english_price_named_as_plan_still_needs_a_source():
+    from modules.report_v2 import redlines as R2
+    unit = "Creem's Pro Plan costs $49 per month, versus 30,000 monthly visits."
+    assert "unsourced_number" in {i["type"] for i in R2.check({"A1": unit}, {}, set(), "en", "2026-12-07")}
+    assert "unsourced_number" in {i["type"] for i in R2.check({"A1": "Creem 月访问 30,000 次，target 不明。"}, {}, set(), "zh", "2026-12-07")}
+
+
+def test_english_confidence_tag_in_a_table_cell_keeps_the_cell():
+    from modules.report_v2.engine import TAG_PIPE
+    row = "| Trust | Add logos (Confidence: Medium | E21, E22) | Signups |"
+    fixed = TAG_PIPE.sub(r"\1 \\| ", row)
+    assert fixed == "| Trust | Add logos (Confidence: Medium \\| E21, E22) | Signups |"
+    assert TAG_PIPE.sub(r"\1 \\| ", fixed) == fixed

@@ -32,7 +32,8 @@ EN_EDIT = ("本章是英文报告：保持英文，原文里的中文要译成�
 STRIPPABLE = {"unsourced_number", "english_leak", "chinese_leak", "entity_mixup", "conclusion_contradicts_data",
               "conflict_averaged"}
 _dec = R.has_decision
-TOTAL_ROW = re.compile(r"^[ \t]*\|[^|\n]*(合计|总计|小计|\btotal\b|\bsum\b)", re.I | re.M)
+TAG_PIPE = re.compile(r"(\(Confidence: [^|()]*?) \| ")
+TOTAL_WORD = re.compile(r"合计|总计|小计|\btotal\b|\bsum\b", re.I)
 RANK_SYSTEM = (
     "你是报告编辑。这一章超长，要删掉一部分句子或表格行。下面每行是一个可删单元，格式为「序号｜内容」。"
     "按「最该删」到「最不该删」排序，把至少一半单元的序号列出来。优先删：重复别处的背景、证据复述、铺垫、"
@@ -275,8 +276,8 @@ class Engine:
             head = (r.get("detail") or r.get("quote") or "").strip()[:60]
             for text in self.chapters.values():
                 for table in re.findall(r"(?:^[ \t]*\|.*\n?)+", text, re.M):
-                    # A row of a table with a total cannot go: the total would no longer add up.
-                    if squash(head) in squash(table) and TOTAL_ROW.search(table):
+                    # A row of a budget/total table cannot go: a total in or below the table would no longer add up.
+                    if squash(head) in squash(table) and (TOTAL_WORD.search(text) or "$" in table):
                         return
         kept = dict(self.chapters)
         self._strip_units(final["redlines"])
@@ -387,7 +388,8 @@ class Engine:
         body += ["## Appendix: Evidence table", "| ID | Entity | Type | Source | Date | Claim | Link |", "|---|---|---|---|---|---|---|"]
         body += [f"| {i['id']} | {i['entity']} | {i['kind']} | {source_label(i['source'], 'en')} | {i['date']} | "
                  f"{i['claim'][:140].replace('|', '/')} | {i['url']} |" for i in self.reg.items]
-        return "\n\n".join(body)
+        # A confidence tag inside a table cell must not split the cell.
+        return re.sub(r"(?m)^(\s*\|.*)$", lambda m: TAG_PIPE.sub(r"\1 \\| ", m.group(1)), "\n\n".join(body))
 
     def _limits(self):
         lim = {**{c[0]: c[3] for c in self.a_chapters + self.b_chapters}, "A0": 900}
