@@ -930,9 +930,12 @@ async def revoke_mcp_key(key_id: str, request: Request):
     return {"revoked": True}
 
 
-def _without_private_state(record: dict) -> dict:
-    """Hide the Growth Audit resume checkpoint (owner/charge) from readers."""
+def _without_private_state(record: dict) -> dict | None:
+    """Hide the Growth Audit resume checkpoint (owner/charge) from readers.
+    v2 reports are owner-only and served by /api/v2/report, so legacy readers get None."""
     report = record.get("report") if isinstance(record, dict) else None
+    if isinstance(report, dict) and "report_v2" in report:
+        return None
     if isinstance(report, dict) and "_growth_audit_job" in report:
         report = {k: v for k, v in report.items() if k != "_growth_audit_job"}
         record = {**record, "report": report}
