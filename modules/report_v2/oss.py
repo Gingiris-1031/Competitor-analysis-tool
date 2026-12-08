@@ -267,7 +267,7 @@ async def _github(owner: str, repo: str, *, deep: bool = True) -> dict:
                "description": info.get("description") or "", "topics": info.get("topics") or [], "homepage": info.get("homepage") or ""}
         if not deep:
             return out
-        full, today = f"{owner}/{repo}", datetime.now(timezone.utc).date()
+        full, today = info.get("full_name") or f"{owner}/{repo}", datetime.now(timezone.utc).date()
         since = (today - timedelta(days=31 * WAYBACK_MONTHS)).isoformat()
         releases, readme, contrib, forks, daily, points = await asyncio.gather(
             _get(client, f"/repos/{owner}/{repo}/releases", per_page=30),
