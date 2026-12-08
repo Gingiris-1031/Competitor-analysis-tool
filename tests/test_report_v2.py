@@ -715,11 +715,21 @@ class QuickTakeTests(unittest.TestCase):
         items = [dict(self.ITEMS[0], source="Semrush（经 AIsa，US 库，第三方估算）")]
         q = validate({"points": [
             {"text": "Creem 358,010 [E1]", "so_what": "Lead with search content first", "evidence": ["E1"]}]}, items, "en")
-        self.assertEqual(q["points"][0]["so_what"], "Lead with search content first")
+        self.assertEqual(q["headline"], "Lead with search content first")
         self.assertEqual(q["points"][0]["evidence"][0]["source"], "Semrush (via AIsa, US database, third-party estimate)")
         q = validate({"points": [{"text": "Creem 358,010 [E1]", "so_what": "Grow 3x in 30 days", "evidence": ["E1"]}]}, items)
         self.assertEqual(q["points"][0]["so_what"], "")
         self.assertEqual(q["points"][0]["evidence"][0]["source"], "Semrush（经 AIsa，US 库，第三方估算）")
+
+    def test_fallback_headline_is_not_repeated_as_so_what(self):
+        from modules.report_v2.quick import validate
+        q = validate({"headline": "Grow 3x", "points": [
+            {"text": "Creem 358,010 [E1]", "so_what": "Lead with search content", "evidence": ["E1"]}]}, self.ITEMS, "en")
+        self.assertEqual(q["headline"], "Lead with search content")
+        self.assertEqual(q["points"][0]["so_what"], "")
+        q = validate({"headline": "Lead with search content.", "points": [
+            {"text": "Creem 358,010 [E1]", "so_what": "Lead with search content", "evidence": ["E1"]}]}, self.ITEMS, "en")
+        self.assertEqual(q["points"][0]["so_what"], "")
 
     def test_drops_unknown_ids_unsourced_numbers_and_ratios(self):
         from modules.report_v2.quick import validate
