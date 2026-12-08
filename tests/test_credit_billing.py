@@ -443,3 +443,20 @@ class ClinkWebhookTests(unittest.IsolatedAsyncioTestCase):
         await self.cp.handle_webhook_event({"order": {"status": "SUCCEEDED", "sessionId": "s3",
                                                       "metadata": {"user_id": "u1", "product_key": "topup_10"}}})
         self.assertEqual(100, self.balance["u1"])
+
+    async def test_failed_balance_write_releases_claim(self):
+        released = []
+
+        async def release(key):
+            released.append(key)
+            self.ledger.discard(key)
+            return True
+
+        boom = MagicMock()
+        boom.table.side_effect = RuntimeError("supabase down")
+        with patch("modules.insforge_client.delete_account_credit_event", release), \
+             patch("modules.supabase_client.get_supabase", return_value=boom):
+            await self.cp.handle_webhook_event(self.ev("order.succeeded", sessionId="s9", orderId="o9"))
+        self.assertEqual(["clink:checkout:s9"], released)
+        await self.cp.handle_webhook_event(self.ev("session.complete", sessionId="s9"))
+        self.assertEqual(100, self.balance["u1"])

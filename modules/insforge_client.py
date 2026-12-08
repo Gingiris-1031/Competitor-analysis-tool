@@ -655,6 +655,26 @@ async def insert_account_credit_event(
         return "failed"
 
 
+async def delete_account_credit_event(source_event_id: str) -> bool:
+    """Remove a claim row whose balance mutation failed, so the payment can be retried."""
+    if not enabled() or not source_event_id:
+        return False
+    try:
+        async with httpx.AsyncClient(timeout=_TIMEOUT) as c:
+            resp = await c.delete(
+                _records_url(ACCOUNT_CREDIT_LEDGER_TABLE),
+                params={"source_event_id": f"eq.{str(source_event_id)[:200]}"},
+                headers=_headers(write=True),
+            )
+            if resp.status_code >= 300:
+                log.error("InsForge credit claim release failed source=%s status=%s", source_event_id, resp.status_code)
+                return False
+        return True
+    except Exception as e:
+        log.error("InsForge credit claim release exception source=%s: %s", source_event_id, e)
+        return False
+
+
 def _key_hash(raw_key: str) -> str:
     return hashlib.sha256(raw_key.encode("utf-8")).hexdigest()
 

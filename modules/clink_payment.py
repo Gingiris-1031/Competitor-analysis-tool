@@ -474,6 +474,7 @@ async def _grant_credits(user_id: str, plan: str, source_event_id: str | None = 
         reason = ("subscription_credit_grant" if subscription
                   else "purchase_single_report" if plan == "single_report" else "purchase_topup")
         profile = await get_user_profile(user_id)
+        claim = None
         if profile and source_event_id:
             claim = await insert_account_credit_event(
                 profile, credits, reason, source_event_id=source_event_id,
@@ -484,21 +485,29 @@ async def _grant_credits(user_id: str, plan: str, source_event_id: str | None = 
                 return
             if claim == "failed":
                 log.error("Clink ledger claim failed for %s; granting without cross-machine dedupe", source_event_id)
-        cur = sb.table("profiles").select("credits_balance").eq("id", user_id).single().execute()
-        current = (cur.data or {}).get("credits_balance") or 0
-        if subscription:
-            # v2 credits roll over: each paid period adds its grant on top of the balance.
-            new_balance = current + credits if pricing_version() == "v2" else max(current, credits)
-            update = {
-                "plan_type":             plan,
-                "credits_monthly_quota": credits,
-                "credits_balance":       new_balance,
-                "credits_used":          0,
-            }
-        else:
-            new_balance = current + credits
-            update = {"credits_balance": new_balance}
-        sb.table("profiles").update(update).eq("id", user_id).execute()
+        try:
+            cur = sb.table("profiles").select("credits_balance").eq("id", user_id).single().execute()
+            current = (cur.data or {}).get("credits_balance") or 0
+            if subscription:
+                # v2 credits roll over: each paid period adds its grant on top of the balance.
+                new_balance = current + credits if pricing_version() == "v2" else max(current, credits)
+                update = {
+                    "plan_type":             plan,
+                    "credits_monthly_quota": credits,
+                    "credits_balance":       new_balance,
+                    "credits_used":          0,
+                }
+            else:
+                new_balance = current + credits
+                update = {"credits_balance": new_balance}
+            sb.table("profiles").update(update).eq("id", user_id).execute()
+        except Exception:
+            if claim == "inserted":
+                # Release the claim so a later delivery of this payment can still grant it.
+                from .insforge_client import delete_account_credit_event
+                await delete_account_credit_event(source_event_id)
+                _seen_events.pop("grant:" + source_event_id, None)
+            raise
         log.info("Clink granted %s to %s: balance %d→%d", plan, user_id, current, new_balance)
         if profile and not source_event_id and new_balance > current:
             from .insforge_client import record_account_credit_event
