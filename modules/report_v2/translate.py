@@ -70,6 +70,32 @@ async def translate_card(llm, card: dict) -> dict:
     return _map_conf(out)
 
 
+APPENDIX = "## Appendix: Evidence table"
+
+
+async def english_appendix(llm, markdown: str, rows_per_call: int = 40, concurrency: int = 8) -> str:
+    """An English report is written in English; only the collected evidence rows may still hold Chinese text.
+    Translate those rows in parallel; a chunk that fails the faithfulness check stays as collected."""
+    head, sep, tail = markdown.partition(APPENDIX)
+    if not sep or not CJK.search(tail):
+        return markdown
+    lines = tail.split("\n")
+    rows = [n for n, ln in enumerate(lines) if ln.startswith("| E") and CJK.search(ln)]
+    sem = asyncio.Semaphore(concurrency)
+
+    async def one(chunk):
+        src = "\n".join(lines[n] for n in chunk)
+        try:
+            out = (await _section(llm, src, sem)).split("\n")
+        except (RuntimeError, ValueError):
+            return
+        if len(out) == len(chunk):
+            for n, ln in zip(chunk, out):
+                lines[n] = ln
+    await asyncio.gather(*(one(rows[i:i + rows_per_call]) for i in range(0, len(rows), rows_per_call)))
+    return head + sep + "\n".join(lines)
+
+
 async def to_english(llm, markdown: str, card: dict, concurrency: int = 16) -> dict:
     sem = asyncio.Semaphore(concurrency)
     card_task = asyncio.create_task(translate_card(llm, card))

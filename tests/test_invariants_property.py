@@ -74,8 +74,8 @@ def test_every_job_ends_terminal_and_is_refunded_at_most_once(outcome, charged, 
         refunds.append(reason)
         return record["amount"]
 
-    async def fake_en(llm, md, card):
-        return {"markdown": md, "card": card}
+    async def fake_en(llm, md):
+        return md
 
     async def go():
         saved = {}
@@ -90,7 +90,7 @@ def test_every_job_ends_terminal_and_is_refunded_at_most_once(outcome, charged, 
         assert len(refunds) == before
         return job, saved.get(jid)
 
-    with patch.object(service, "Engine", FakeEngine), patch.object(service, "to_english", fake_en), \
+    with patch.object(service, "Engine", FakeEngine), patch.object(service, "english_appendix", fake_en), \
             patch("modules.credit_service.refund", fake_refund), patch.object(service, "snapshot_hook", None):
         job, persisted = asyncio.run(go())
 

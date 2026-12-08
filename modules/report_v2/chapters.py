@@ -2,8 +2,36 @@
 
 LANG_RULES = {
     "zh": "全文使用简体中文。产品名、公司名、网址、关键词原文可保留英文，其它不要整句英文；专业术语第一次出现时用括号给一句中文解释。",
-    "en": "Write everything in English.",
+    "en": "Write everything in natural, concise business English for founders. No Chinese characters anywhere.",
 }
+
+# English titles and output tokens: the rules are written in Chinese, an English report writes English directly.
+EN_TITLES = {
+    "A0": "Decision summary", "A1": "Product and business model", "A2": "Benchmark map",
+    "A3": "Website evolution and key pivots", "A4": "Traffic and acquisition channels", "A5": "SEO and GEO",
+    "A6": "Social media teardown", "A7": "Growth flywheel and partnerships",
+    "A8": "User complaints, conflicts and evidence audit", "B1": "Website change list", "B2": "One-line positioning",
+    "B3": "Cold-start plan ($1,000)", "B4": "Scale plan ($10,000/month)", "B5": "Keywords and page ownership",
+    "B6": "Content deliverables", "B7": "Brand voice guide v1", "B8": "30-day schedule and review",
+}
+OSS_EN_TITLES = {
+    "增长时间线与拐点": "Growth timeline and inflection points", "拐点归因": "Inflection point attribution",
+    "渠道、内容与钩子": "Channels, content and hooks", "Star 质量与受众分布": "Star quality and audience mix",
+    "README 转化诊断": "README conversion diagnosis", "30 天开源发布计划": "30-day open-source launch plan",
+    "发布内容草稿": "Launch content drafts",
+}
+EN_WORDS = 0.7  # English words per Chinese character for the same content
+EN_RULES = """
+
+OUTPUT LANGUAGE: English. Where the rules above name Chinese output text, write these exact English forms instead:
+- Confidence tag at the end of each judgment: (Confidence: High | E3, E7), (Confidence: Medium | E2), (Confidence: Low); a low-confidence judgment is followed by "How to verify: ...".
+- The decision line is a separate line starting with **So we should:**
+- A planning number (budget, target, conversion assumption, CAC estimate) carries one of the words assumption, budget, target, estimate or benchmark in the same sentence.
+- Write "not collected in this run" (never "does not exist"), "the site claims" for marketing copy, "not disclosed on the site", "unverified", "suggested/target" for proposed prices.
+- Length limits are in English words. Quote site copy in double quotes, at most 12 words each.
+- Translate any Chinese wording from the evidence table into English; no Chinese characters in the chapter, not even one term (承接页 = landing page, 截流 = intercept)."""
+EN_CARD_RULES = ("\nEnglish output: every text value is English; confidence and verdict_confidence are exactly high, medium or low; "
+                 "verdict at most 35 words, every other text/action/why/metric/stop_rule at most 30 words; no Chinese characters.")
 
 WRITER_SYSTEM = """你是 Gingiris 的资深出海增长顾问（主导过 30+ 次 Product Hunt 日榜第一），正在为付费客户写竞品研究与执行方案。
 客户付费买的是"可信的判断 + 能直接执行的方案"，不是验证计划。
@@ -42,7 +70,7 @@ A_CHAPTERS = [
      "解释这些信号说明了什么，并给出我方应优先投入的 1–2 个渠道。"),
     ("A5", "SEO 与 GEO", ("seo", "keywords", "seo_competitors"), 1600,
      "给出竞品流量最大的关键词和落地页类型（定价页、博客、对比页、工具页等），判断它的 SEO 打法。"
-     "列一张至少 10 行的候选关键词表（词、月搜索量、对方排名、意图、我方该用什么页面承接、优先级），只用证据里出现的词和数据；"
+     "列一张至少 10 行的候选关键词表（词、月搜索量、对方排名、意图、我方该用什么页面承接、优先级），只用证据里出现的词和数据；关键词证据每条按「词｜排名｜月搜索量｜CPC｜落地页」排列，搜索量和排名属于第一列的词，不属于落地页 URL 里的词；"
      "从中选 5 个首月优先词。GEO（在 AI 搜索里被引用）本次未实测，要明确写\"未测\"，给出 5 个应该测试的提问。"),
     ("A6", "社媒拆解", ("social_links", "social_x", "posts"), 1500,
      "账号矩阵（官网挂出的官方账号视为已确认），X 粉丝、近期发帖频率、平均互动率=（赞+评+转）/粉丝，TOP3 帖子及其为什么有效（选题、形式、钩子）。"
@@ -152,7 +180,12 @@ borrow、avoid、actions 各恰好 3 条。"""
 A0_SYSTEM_EXTRA = "A0 决策摘要：3–5 个关键发现（每个带证据 ID 与置信度），本月优先做 / 暂缓做的决策，数据覆盖率与最大缺口。不超过 900 字。"
 
 
+def title_for(cid: str, title: str, lang: str) -> str:
+    return (OSS_EN_TITLES.get(title) or EN_TITLES.get(cid, title)) if lang == "en" else title
+
+
 def writer_system(cid, title, max_chars, *, brand, competitors, lang, audit_date):
-    return WRITER_SYSTEM.format(cid=cid, title=title, max_chars=max_chars, brand=brand,
+    text = WRITER_SYSTEM.format(cid=cid, title=title_for(cid, title, lang), max_chars=max_chars, brand=brand,
                                 competitors=competitors, lang_rule=LANG_RULES.get(lang, LANG_RULES["zh"]),
                                 audit_date=audit_date)
+    return text + EN_RULES if lang == "en" else text

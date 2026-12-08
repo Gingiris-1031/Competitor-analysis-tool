@@ -27,15 +27,20 @@ PATCH_SYSTEM = (
     "把一家公司的事实写到另一家的，按证据表改正；结论与数据矛盾的，按数据改结论并降低置信度；"
     "整段英文要翻译成中文，必须保留的原文用「」括起。不要新增证据表里没有的事实或数字，不要删「所以我们该：」行。"
 )
-DECISION = "所以我们该"
-STRIPPABLE = {"unsourced_number", "english_leak", "entity_mixup", "conclusion_contradicts_data", "conflict_averaged"}
+EN_EDIT = ("本章是英文报告：保持英文，原文里的中文要译成英文；决策行是「**So we should:**」，不能删；"
+           "置信度格式为 (Confidence: High | E3)；计划类数字在同一句写 assumption/budget/target/estimate/benchmark 之一。")
+STRIPPABLE = {"unsourced_number", "english_leak", "chinese_leak", "entity_mixup", "conclusion_contradicts_data",
+              "conflict_averaged"}
+_dec = R.has_decision
+TAG_PIPE = re.compile(r"(\(Confidence: [^|()]*?) \| ")
+TOTAL_WORD = re.compile(r"合计|总计|小计|\btotal\b|\bsum\b", re.I)
 RANK_SYSTEM = (
     "你是报告编辑。这一章超长，要删掉一部分句子或表格行。下面每行是一个可删单元，格式为「序号｜内容」。"
     "按「最该删」到「最不该删」排序，把至少一半单元的序号列出来。优先删：重复别处的背景、证据复述、铺垫、"
     "对决策没用的表格行；尽量保留：带置信度的判断、带证据编号的关键数字、直接支撑「所以我们该」的句子。"
     '只输出 JSON：{"drop":[序号,...]}'
 )
-_SENT = re.compile(r"[^。！？；\n]+[。！？；]?")
+_SENT = re.compile(r"[^。！？；\n]+?(?:[。！？；]|[.!?;](?=\s)|$)")
 _TABLE_SEP = re.compile(r"^\|?\s*:?-{3,}")
 
 
@@ -45,7 +50,7 @@ def _units(text: str) -> list:
     for i, ln in enumerate(lines):
         st = ln.strip()
         nxt = lines[i + 1].strip() if i + 1 < len(lines) else ""
-        if not st or st.startswith("#") or DECISION in ln or _TABLE_SEP.match(st) or (st.startswith("|") and _TABLE_SEP.match(nxt)):
+        if not st or st.startswith("#") or _dec(ln) or _TABLE_SEP.match(st) or (st.startswith("|") and _TABLE_SEP.match(nxt)):
             out.append([i, ln, False])
         elif st.startswith("|") or re.match(r"(?:[-*>]|\d+[.、)]|\*\*)", st):
             out.append([i, ln, True])
@@ -83,7 +88,24 @@ def trim_to_fit(text: str, max_chars: int, order: list) -> str:
     return re.sub(r"\n{3,}", "\n\n", "\n".join(out))
 
 
-def render_card(card: dict) -> str:
+_CARD_EN = {"## 结论卡": "## Verdict card", "**一句话判断：**": "**Verdict:**", "**对手关键转折：**": "**Competitor pivots:**",
+            "**最有效获客渠道：**": "**Best acquisition channel:**", "**可借鉴：**": "**Borrow:**", "**要避开：**": "**Avoid:**",
+            "**下一步 3 个动作：**": "**Next 3 actions:**", " 依据：": " Basis: ",
+            "| 动作 | 为什么 | 预算 | 负责人 | 指标 | 停止条件 | 置信度 | 详见 |":
+            "| Action | Why | Budget | Owner | Metric | Stop rule | Confidence | See |"}
+
+
+def render_card(card: dict, lang: str = "zh") -> str:
+    md = _render_card_zh(card)
+    if lang != "en":
+        return md
+    md = re.sub(r"（置信度：([^｜）]*)(?:｜([^）]*))?）", lambda m: f" (Confidence: {m.group(1)}{' | ' + m.group(2) if m.group(2) else ''})", md)
+    for zh, en in _CARD_EN.items():
+        md = md.replace(zh, en)
+    return md
+
+
+def _render_card_zh(card: dict) -> str:
     def tag(item):
         ev = ",".join(item.get("evidence") or [])
         return f"（置信度：{item.get('confidence') or item.get('verdict_confidence')}{'｜' + ev if ev else ''}）"
@@ -111,6 +133,7 @@ def best_round(rounds: list) -> int:
 
 class Engine:
     kind = "plan"
+    lang = "zh"
     a_chapters, b_chapters = C.chapter_set()
     rubric = S.RUBRIC
 
@@ -129,6 +152,13 @@ class Engine:
         self.chapters: dict = {}
         self.card: dict = {}
 
+    def _cap(self, part: str) -> int:
+        cap = A_MAX_CHARS if part == "A" else B_MAX_CHARS
+        return int(cap * C.EN_WORDS) if self.lang == "en" else cap
+
+    def _card_md(self) -> str:
+        return render_card(self.card, self.lang)
+
     def _sys(self, cid, title, max_chars):
         return C.writer_system(cid, title, max_chars, brand=self.brand["name"],
                                competitors="、".join(c["name"] for c in self.competitors), lang=self.lang,
@@ -138,7 +168,7 @@ class Engine:
         spec = next((c for c in self.a_chapters + self.b_chapters if c[0] == cid), None)
         if cid == "A0":
             title, max_chars, instr = "决策摘要", 900, C.A0_SYSTEM_EXTRA
-            context = ("结论卡（A0 的主渠道、优先级和判断必须与它一致，不得矛盾）：\n" + render_card(self.card) +
+            context = ("结论卡（A0 的主渠道、优先级和判断必须与它一致，不得矛盾）：\n" + self._card_md() +
                        "\n\n已完成的研究章节：\n\n" +
                        "\n\n".join(self.chapters[k] for k in sorted(self.chapters) if k.startswith("A") and k != "A0"))
         elif cid.startswith("A"):
@@ -146,7 +176,7 @@ class Engine:
             context = "证据表：\n" + self.reg.render(kinds) + "\n\n" + self.reg.coverage()
         else:
             _, title, deps, max_chars, instr = spec
-            context = ("结论卡：\n" + render_card(self.card) + "\n\n相关研究章节：\n\n" +
+            context = ("结论卡：\n" + self._card_md() + "\n\n相关研究章节：\n\n" +
                        "\n\n".join(self.chapters.get(d, "") for d in deps) +
                        "\n\n证据 ID 只能引用研究章节里出现过的 ID。")
             if cid in ("B1", "B6") or self.kind == "oss":
@@ -156,7 +186,7 @@ class Engine:
             user += ("\n\n这是上一版本章：\n" + self.chapters.get(cid, "") +
                      "\n\n审稿意见（必须全部修正，其余保持）：\n- " + "\n- ".join(fixes[:12]))
         async with self.sem:
-            text = await self.llm.chat(self._sys(cid, title, int(max_chars * LENGTH_FACTOR)), user,
+            text = await self.llm.chat(self._sys(cid, title, int(self._limits().get(cid, max_chars) * LENGTH_FACTOR)), user,
                                        role="writer" if fixes else "draft", max_tokens=6000 if cid == "B6" else 3500)
         self.chapters[cid] = text
         self.progress("chapter", cid)
@@ -169,12 +199,14 @@ class Engine:
                 break
             target = int(max_chars * 0.85)
             sys = FIT_SYSTEM.format(now=len(best), limit=target, cut=max(10, round(100 - 100 * target / len(best))))
+            if self.lang == "en":
+                sys += "（字数按字符计）" + EN_EDIT
             try:
                 async with self.sem:
                     fitted = await self.llm.chat(sys, best, max_tokens=6000 if max_chars > 3000 else 3500, temperature=0.1)
             except (RuntimeError, ValueError):
                 break
-            if not fitted.strip() or len(fitted) >= len(best) or (DECISION in text and DECISION not in fitted):
+            if not fitted.strip() or len(fitted) >= len(best) or (_dec(text) and not _dec(fitted)):
                 break
             best = fitted
         if len(best) > max_chars:
@@ -201,16 +233,16 @@ class Engine:
             return
         user = f"本章原文：\n{text}\n\n审稿指出的问题：\n- " + "\n- ".join(problems[:12])
         if cid == "A0":
-            user += "\n\n结论卡（改后的 A0 必须与它一致）：\n" + render_card(self.card)
+            user += "\n\n结论卡（改后的 A0 必须与它一致）：\n" + self._card_md()
         try:
             async with self.sem:
-                data = await self.llm.chat_json(PATCH_SYSTEM, user, max_tokens=3000, temperature=0.1,
+                data = await self.llm.chat_json(PATCH_SYSTEM + (EN_EDIT if self.lang == "en" else ""), user, max_tokens=3000, temperature=0.1,
                                                 cached=f"证据表：\n{self.reg.render()[:30000]}")
         except (RuntimeError, ValueError, json.JSONDecodeError):
             return
         for e in data.get("edits") or []:
             old, new = str(e.get("old") or ""), str(e.get("new") or "")
-            if old and old in text and not (DECISION in old and DECISION not in new):
+            if old and old in text and not (_dec(old) and not _dec(new)):
                 text = text.replace(old, new, 1)
         self.chapters[cid] = text
         self.progress("patched", cid)
@@ -218,19 +250,19 @@ class Engine:
     def _strip_units(self, issues: list) -> None:
         """Last resort: drop the table row, line or sentence that still breaks a redline after it was patched."""
         for i in issues:
-            unit = (i.get("detail") or i.get("quote") or "").strip()
+            unit = (i.get("detail") or i.get("quote") or "").replace("\\|", "|").strip()
             cid = next((c.strip() for c in str(i.get("chapter") or "").replace("/", ",").split(",")
                         if c.strip() in self.chapters and unit[:60] in self.chapters[c.strip()]), None)
             if i["type"] not in STRIPPABLE or cid is None or len(unit) < 8:
                 continue
             text, head = self.chapters[cid], unit[:60]
             line = next((ln for ln in text.splitlines() if head in ln), None)
-            if line is None or DECISION in line and DECISION in unit:
+            if line is None or _dec(line) and _dec(unit):
                 continue
-            if line.strip().startswith("|") or i["type"] == "english_leak" or line.strip() == unit or len(unit) >= len(line.strip()) * 0.8:
+            if line.strip().startswith("|") or i["type"] in ("english_leak", "chinese_leak") or line.strip() == unit or len(unit) >= len(line.strip()) * 0.8:
                 text = text.replace(line + "\n", "", 1) if line + "\n" in text else text.replace(line, "", 1)
             else:
-                m = re.search(re.escape(head.rstrip("。！？；")) + r"[^。！？；\n]*[。！？；]?", line)
+                m = re.search(re.escape(head.rstrip("。！？；.!?;")) + r"[^。！？；\n]*?(?:[。！？；]|[.!?;](?=\s|$)|$)", line)
                 text = text.replace(m.group(0), "", 1) if m else text
             self.chapters[cid] = text
 
@@ -239,12 +271,15 @@ class Engine:
         sentences, then re-check. It stays blocked if any redline is still found or a flagged quote survives."""
         if final["score"] < SELL_SCORE or not final["redlines"] or any(r["type"] not in STRIPPABLE for r in final["redlines"]):
             return
-        squash = lambda t: re.sub(r"[\s*`_#>]+", "", str(t))
+        squash = lambda t: re.sub(r"[\s*`_#>\\]+", "", str(t))
         for r in final["redlines"]:
             head = (r.get("detail") or r.get("quote") or "").strip()[:60]
-            if head.startswith("|") or any(ln.lstrip().startswith("|") and squash(head) in squash(ln)
-                                           for ln in "\n".join(self.chapters.values()).splitlines()):
-                return
+            for text in self.chapters.values():
+                for table in re.findall(r"(?:^[ \t]*\|.*\n?)+", text, re.M):
+                    # A budget row or a row under a total cannot go: the budget or total would no longer add up.
+                    rows = [ln for ln in table.splitlines() if squash(head) in squash(ln)]
+                    if squash(head) in squash(table) and (TOTAL_WORD.search(text) or not rows or any("$" in ln for ln in rows)):
+                        return
         kept = dict(self.chapters)
         self._strip_units(final["redlines"])
         text = squash("\n".join(self._checkable().values()))
@@ -261,7 +296,7 @@ class Engine:
         lim, wc = self._limits(), R.word_count
         for _ in range(passes):
             jobs = []
-            for part, cap in (("A", A_MAX_CHARS), ("B", B_MAX_CHARS)):
+            for part, cap in (("A", self._cap("A")), ("B", self._cap("B"))):
                 keys = [k for k in self.chapters if k.startswith(part) and wc(self.chapters[k])]
                 size = {k: wc(self.chapters[k]) for k in keys}
                 total = sum(size.values())
@@ -283,7 +318,7 @@ class Engine:
 
     def _length_issues(self) -> list:
         issues = []
-        for part, cap in (("A", A_MAX_CHARS), ("B", B_MAX_CHARS)):
+        for part, cap in (("A", self._cap("A")), ("B", self._cap("B"))):
             sizes = {k: R.word_count(v) for k, v in self.chapters.items() if k.startswith(part)}
             total = sum(sizes.values())
             if total > cap:
@@ -299,6 +334,8 @@ class Engine:
             user += "\n\n上一版结论卡：\n" + json.dumps(self.card, ensure_ascii=False) + "\n\n必须修正：\n- " + "\n- ".join(fixes)
         sys = C.CARD_SYSTEM.format(lang_rule=C.LANG_RULES.get(self.lang, C.LANG_RULES["zh"]), brand=self.brand["name"],
                                    competitors="、".join(c["name"] for c in self.competitors))
+        if self.lang == "en":
+            sys += C.EN_CARD_RULES
         for attempt in range(3):
             try:
                 self.card = await self.llm.chat_json(sys, user, max_tokens=6000, temperature=0.2 + 0.1 * attempt)
@@ -309,6 +346,8 @@ class Engine:
         self.progress("chapter", "card")
 
     def markdown(self) -> str:
+        if self.lang == "en":
+            return self._markdown_en()
         names = "、".join(c["name"] for c in self.competitors)
         if self.kind == "oss":
             title, role, part_a = f"# {names}：开源增长归因与 30 天发布计划", f"分析仓库：{names}", "# A 开源增长归因"
@@ -328,11 +367,37 @@ class Engine:
                  for i in self.reg.items]
         return "\n\n".join(body)
 
+    def _markdown_en(self) -> str:
+        from .quick import source_label
+        names = ", ".join(c["name"] for c in self.competitors)
+        if self.kind == "oss":
+            title, role, part_a = (f"# {names}: open-source growth attribution and 30-day launch plan",
+                                   f"Repository: {names}", "# A Open-source growth attribution")
+        elif self.kind == "audit":
+            title, role, part_a = (f"# {self.brand['name']}: growth diagnosis and 30-day plan",
+                                   f"Benchmarks: {names or 'none selected'}", "# A Growth diagnosis")
+        else:
+            title, role, part_a = (f"# {self.brand['name']} × {names}: competitor research and execution plan",
+                                   f"Competitors: {names}", "# A Competitor research")
+        head = (f"{title}\n\nCollected on: {self.audit_date} | Us: {self.brand['name']} | {role} | "
+                "Confidence: High = two independent sources or a live capture; Medium = one third-party source or a reasoned "
+                "inference; Low = a judgment from industry benchmarks (with how to verify)")
+        order = ["A0"] + [c[0] for c in self.a_chapters] + [c[0] for c in self.b_chapters]
+        body = [head, self._card_md(), part_a]
+        body += [self.chapters[c] for c in order if c.startswith("A") and c in self.chapters]
+        body += ["# B Execution plan"] + [self.chapters[c] for c in order if c.startswith("B") and c in self.chapters]
+        body += ["## Appendix: Evidence table", "| ID | Entity | Type | Source | Date | Claim | Link |", "|---|---|---|---|---|---|---|"]
+        body += [f"| {i['id']} | {i['entity']} | {i['kind']} | {source_label(i['source'], 'en')} | {i['date']} | "
+                 f"{i['claim'][:140].replace('|', '/')} | {i['url']} |" for i in self.reg.items]
+        # A confidence tag inside a table cell must not split the cell.
+        return re.sub(r"(?m)^(\s*\|.*)$", lambda m: TAG_PIPE.sub(r"\1 \\| ", m.group(1)), "\n\n".join(body))
+
     def _limits(self):
-        return {**{c[0]: c[3] for c in self.a_chapters + self.b_chapters}, "A0": 900}
+        lim = {**{c[0]: c[3] for c in self.a_chapters + self.b_chapters}, "A0": 900}
+        return {k: int(v * C.EN_WORDS) for k, v in lim.items()} if self.lang == "en" else lim
 
     def _checkable(self):
-        return {**self.chapters, "card": render_card(self.card)}
+        return {**self.chapters, "card": self._card_md()}
 
     async def run(self) -> dict:
         t0 = time.time()
@@ -379,7 +444,7 @@ class Engine:
                 for ch in str(i.get("chapter") or "card").replace("/", ",").split(","):
                     fixes.setdefault(ch.strip() or "card", []).append(
                         f"[{i['type']}] {i.get('detail') or i.get('quote', '')} {i.get('why', '')}".strip())
-            card_fixes = fixes.pop("card", None) or fixes.pop("结论卡", None)
+            card_fixes = [f for k in ("card", "结论卡", "Verdict card") for f in fixes.pop(k, [])]
             if judged["total"] >= SELL_SCORE:
                 # Already over the bar: only the redlined sentences change, so the rest cannot regress.
                 tasks = [self._patch(cid, f) for cid, f in fixes.items() if cid in self.chapters]

@@ -27,15 +27,15 @@ OSS_CASES = {
 }
 
 
-async def one(case, run, out):
-    stem = os.path.join(out, f"{case}-run{run}")
+async def one(case, run, out, lang="zh"):
+    stem = os.path.join(out, f"{case}-{lang}-run{run}" if lang != "zh" else f"{case}-run{run}")
     if case in OSS_CASES:
         spec, err = _validate_oss(OSS_CASES[case])
         assert spec, err
         brand, comps, extra = spec["brand"], spec["competitors"], {"kind": "oss", "data_budget_usd": OSS_DATA_BUDGET_USD}
     else:
         (brand, comps), extra = CASES[case], {}
-    eng = Engine(brand, comps, progress=lambda *a: print(case, run, *a, flush=True),
+    eng = Engine(brand, comps, lang=lang, progress=lambda *a: print(case, run, *a, flush=True),
                  on_draft=lambda md: open(stem + "-draft.md", "w").write(md), **extra)
     res = await eng.run()
     open(stem + ".md", "w").write(res.pop("markdown"))
@@ -49,9 +49,10 @@ async def main():
     ap.add_argument("cases", nargs="+")
     ap.add_argument("--runs", type=int, default=1)
     ap.add_argument("--out", default="bench_out")
+    ap.add_argument("--lang", default="zh", choices=("zh", "en"))
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
-    await asyncio.gather(*[one(c, r, a.out) for c in a.cases for r in range(1, a.runs + 1)])
+    await asyncio.gather(*[one(c, r, a.out, a.lang) for c in a.cases for r in range(1, a.runs + 1)])
 
 
 if __name__ == "__main__":

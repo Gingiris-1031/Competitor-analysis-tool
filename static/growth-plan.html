@@ -189,7 +189,6 @@
     const k = kindOf(d);
     const steps = (d.kind === 'scan' || d.preview) ? [['collect','Collect public data (SEO, search, social, site)'],['research',k.research]]
       : [['collect',d.kind === 'oss' ? 'Collect GitHub stars, releases and launch posts' : 'Collect public data (traffic, SEO, pricing, social)'],['research',k.research],['plan',k.plan],['review','Quality check and scoring']];
-    if (d.lang === 'en' && d.kind !== 'scan' && !d.preview) steps.push(['translate','Translate into English']);
     const idx = Math.max(0, steps.findIndex(s => s[0] === d.stage));
     box.replaceChildren(); box.classList.remove('gp-hidden');
     const top = el('div', null, 'gp-progress-top'); top.appendChild(el('strong', k.gen)); const pct = el('span', (d.progress || 0) + '%'); top.appendChild(pct); box.appendChild(top);

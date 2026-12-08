@@ -189,7 +189,6 @@
     const k = kindOf(d);
     const steps = (d.kind === 'scan' || d.preview) ? [['collect','采集公开数据（SEO、搜索、社媒、官网）'],['research',k.research]]
       : [['collect',d.kind === 'oss' ? '采集 GitHub Star、版本和发布帖' : '采集公开数据（流量、SEO、定价、社媒）'],['research',k.research],['plan',k.plan],['review','质检与评分']];
-    if (d.lang === 'en' && d.kind !== 'scan' && !d.preview) steps.push(['translate','翻译成英文']);
     const idx = Math.max(0, steps.findIndex(s => s[0] === d.stage));
     box.replaceChildren(); box.classList.remove('gp-hidden');
     const top = el('div', null, 'gp-progress-top'); top.appendChild(el('strong', k.gen)); const pct = el('span', (d.progress || 0) + '%'); top.appendChild(pct); box.appendChild(top);
