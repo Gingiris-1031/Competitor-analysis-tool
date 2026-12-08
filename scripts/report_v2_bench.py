@@ -11,6 +11,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from modules.report_v2.engine import Engine  # noqa: E402
+from modules.report_v2.service import OSS_DATA_BUDGET_USD, _validate_oss  # noqa: E402
 
 CASES = {
     "waffo": ({"name": "Waffo", "url": "https://www.waffo.ai"}, [{"name": "Creem", "url": "https://www.creem.io"}]),
@@ -19,13 +20,23 @@ CASES = {
                   [{"name": "Nowadays", "url": "https://www.nowadays.ai"}]),
     "lovable": ({"name": "Lovable", "url": "https://lovable.dev"}, [{"name": "Bolt", "url": "https://bolt.new"}]),
 }
+OSS_CASES = {
+    "oss-browser-use": {"repo": "browser-use/browser-use"},
+    "oss-openagents": {"repo": "openagents-org/openagents", "my_url": "https://www.analook.com"},
+    "oss-markitdown": {"repo": "microsoft/markitdown"},
+}
 
 
 async def one(case, run, out):
-    brand, comps = CASES[case]
     stem = os.path.join(out, f"{case}-run{run}")
+    if case in OSS_CASES:
+        spec, err = _validate_oss(OSS_CASES[case])
+        assert spec, err
+        brand, comps, extra = spec["brand"], spec["competitors"], {"kind": "oss", "data_budget_usd": OSS_DATA_BUDGET_USD}
+    else:
+        (brand, comps), extra = CASES[case], {}
     eng = Engine(brand, comps, progress=lambda *a: print(case, run, *a, flush=True),
-                 on_draft=lambda md: open(stem + "-draft.md", "w").write(md))
+                 on_draft=lambda md: open(stem + "-draft.md", "w").write(md), **extra)
     res = await eng.run()
     open(stem + ".md", "w").write(res.pop("markdown"))
     json.dump(res, open(stem + ".json", "w"), ensure_ascii=False, indent=1)
