@@ -21,3 +21,4 @@ reports/*.json
 .trae
 .windsurf
 cache/
+.hypothesis/
