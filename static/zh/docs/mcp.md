@@ -11,7 +11,7 @@ Analook 是 Gingiris 出品的竞品研究与增长诊断工具。接上 Analook
 
 如果用户让你接入 Analook，按以下步骤做：
 
-1. 请用户在 https://www.analook.com/zh/docs/mcp.html#key 创建 MCP 密钥，并填进 MCP 客户端配置或环境变量。密钥以 `anl_mcp_` 开头。不要把密钥写进项目文件或提交到代码库。
+1. 请用户在 https://www.analook.com/zh/docs/mcp.html#key 创建 MCP 密钥，由用户自己填进 MCP 客户端配置或环境变量。密钥以 `anl_mcp_` 开头。不要让用户把密钥贴在对话里，也不要把密钥写进项目文件或提交到代码库。
 2. 按你所在的客户端，用下面「接入客户端」里的命令或配置添加服务器。地址要带结尾斜杠：`https://www.analook.com/mcp/`。
 3. 工具在新会话开始时加载。请用户重启客户端或新开对话，再调用 `get_balance` 确认连上了。
 4. 调用付费工具前，先调 `estimate_cost`，告诉用户要花多少积分。
@@ -65,7 +65,7 @@ url = "https://www.analook.com/mcp/"
 bearer_token_env_var = "ANALOOK_MCP_KEY"
 ```
 
-再在终端里设置密钥，例如 `export ANALOOK_MCP_KEY=anl_mcp_YOUR_KEY`。
+再在终端里设置密钥，例如 `export ANALOOK_MCP_KEY=anl_mcp_YOUR_KEY`。这一行不要写进 `config.toml`。
 
 ### Claude Desktop
 
@@ -87,15 +87,18 @@ Claude Desktop 的配置文件只能启动本地服务器，所以要通过 `mcp
 
 ### VS Code（GitHub Copilot）
 
-点接入页上的「添加到 VS Code」按钮，或者加到 `.vscode/mcp.json`：
+点接入页上的「添加到 VS Code」按钮，或者加到 `.vscode/mcp.json`。VS Code 首次启动时会让你输入密钥，并存在文件之外，所以这个文件可以放心提交：
 
 ```json
 {
+  "inputs": [
+    { "type": "promptString", "id": "analook-key", "description": "Analook MCP key", "password": true }
+  ],
   "servers": {
     "analook": {
       "type": "http",
       "url": "https://www.analook.com/mcp/",
-      "headers": { "Authorization": "Bearer anl_mcp_YOUR_KEY" }
+      "headers": { "Authorization": "Bearer ${input:analook-key}" }
     }
   }
 }

@@ -75,7 +75,7 @@ code.inline{padding:1px 6px;border-radius:6px;font-size:.9em}
 <h2 id="给-ai-智能体的说明">给 AI 智能体的说明</h2>
 <p>如果用户让你接入 Analook，按以下步骤做：</p>
 <ol>
-<li>请用户在 <a href="https://www.analook.com/zh/docs/mcp.html#key">https://www.analook.com/zh/docs/mcp.html#key</a> 创建 MCP 密钥，并填进 MCP 客户端配置或环境变量。密钥以 <code>anl_mcp_</code> 开头。不要把密钥写进项目文件或提交到代码库。</li>
+<li>请用户在 <a href="https://www.analook.com/zh/docs/mcp.html#key">https://www.analook.com/zh/docs/mcp.html#key</a> 创建 MCP 密钥，由用户自己填进 MCP 客户端配置或环境变量。密钥以 <code>anl_mcp_</code> 开头。不要让用户把密钥贴在对话里，也不要把密钥写进项目文件或提交到代码库。</li>
 <li>按你所在的客户端，用下面「接入客户端」里的命令或配置添加服务器。地址要带结尾斜杠：<code>https://www.analook.com/mcp/</code>。</li>
 <li>工具在新会话开始时加载。请用户重启客户端或新开对话，再调用 <code>get_balance</code> 确认连上了。</li>
 <li>调用付费工具前，先调 <code>estimate_cost</code>，告诉用户要花多少积分。</li>
@@ -114,7 +114,7 @@ code.inline{padding:1px 6px;border-radius:6px;font-size:.9em}
 url = &quot;https://www.analook.com/mcp/&quot;
 bearer_token_env_var = &quot;ANALOOK_MCP_KEY&quot;
 </code></pre>
-<p>再在终端里设置密钥，例如 <code>export ANALOOK_MCP_KEY=anl_mcp_YOUR_KEY</code>。</p>
+<p>再在终端里设置密钥，例如 <code>export ANALOOK_MCP_KEY=anl_mcp_YOUR_KEY</code>。这一行不要写进 <code>config.toml</code>。</p>
 <h3 id="claude-desktop">Claude Desktop</h3>
 <p>Claude Desktop 的配置文件只能启动本地服务器，所以要通过 <code>mcp-remote</code> 中转（需要 Node.js 18+）。编辑 <code>~/Library/Application Support/Claude/claude_desktop_config.json</code>（macOS）或 <code>%APPDATA%\Claude\claude_desktop_config.json</code>（Windows）：</p>
 <pre><code class="language-json">{
@@ -129,13 +129,16 @@ bearer_token_env_var = &quot;ANALOOK_MCP_KEY&quot;
 </code></pre>
 <p>完全退出再重新打开 Claude Desktop。</p>
 <h3 id="vs-code-github-copilot">VS Code（GitHub Copilot）</h3>
-<p>点接入页上的「添加到 VS Code」按钮，或者加到 <code>.vscode/mcp.json</code>：</p>
+<p>点接入页上的「添加到 VS Code」按钮，或者加到 <code>.vscode/mcp.json</code>。VS Code 首次启动时会让你输入密钥，并存在文件之外，所以这个文件可以放心提交：</p>
 <pre><code class="language-json">{
+  &quot;inputs&quot;: [
+    { &quot;type&quot;: &quot;promptString&quot;, &quot;id&quot;: &quot;analook-key&quot;, &quot;description&quot;: &quot;Analook MCP key&quot;, &quot;password&quot;: true }
+  ],
   &quot;servers&quot;: {
     &quot;analook&quot;: {
       &quot;type&quot;: &quot;http&quot;,
       &quot;url&quot;: &quot;https://www.analook.com/mcp/&quot;,
-      &quot;headers&quot;: { &quot;Authorization&quot;: &quot;Bearer anl_mcp_YOUR_KEY&quot; }
+      &quot;headers&quot;: { &quot;Authorization&quot;: &quot;Bearer ${input:analook-key}&quot; }
     }
   }
 }

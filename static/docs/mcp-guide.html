@@ -68,14 +68,14 @@ code.inline{padding:1px 6px;border-radius:6px;font-size:.9em}
     <article class="mcp-doc min-w-0"><p>Analook is a competitor research and growth diagnosis tool made by Gingiris. The Analook MCP server lets Claude Code, Cursor, Codex, Claude Desktop, VS Code, Windsurf or any MCP client run Analook research and read the reports. Every figure in a report carries a source link, a date and a confidence level, and missing data is marked as missing.</p>
 <ul>
 <li>Endpoint: <code>https://www.analook.com/mcp/</code> (Streamable HTTP)</li>
-<li>Auth: <code>Authorization: Bearer anl_mcp_...</code> (create a key at <a href="https://www.analook.com/docs/mcp.html#key)">https://www.analook.com/docs/mcp.html#key)</a></li>
+<li>Auth: <code>Authorization: Bearer anl_mcp_...</code> (create a key at <a href="https://www.analook.com/docs/mcp.html#key">https://www.analook.com/docs/mcp.html#key</a>)</li>
 <li>Billing: one credit balance shared by the web app, the API and every MCP key of the account</li>
 <li>Setup page with one-click buttons: <a href="https://www.analook.com/docs/mcp.html">https://www.analook.com/docs/mcp.html</a></li>
 </ul>
 <h2 id="notes-for-ai-agents">Notes for AI agents</h2>
 <p>If a user asked you to connect Analook, follow these steps:</p>
 <ol>
-<li>Ask the user to create an MCP key at <a href="https://www.analook.com/docs/mcp.html#key">https://www.analook.com/docs/mcp.html#key</a> and paste it into their MCP client config or an environment variable. The key starts with <code>anl_mcp_</code>. Do not store it in project files or commit it.</li>
+<li>Ask the user to create an MCP key at <a href="https://www.analook.com/docs/mcp.html#key">https://www.analook.com/docs/mcp.html#key</a> and put it into their MCP client config or an environment variable themselves. The key starts with <code>anl_mcp_</code>. Never ask the user to paste the key into the chat, and do not store it in project files or commit it.</li>
 <li>Add the server with the command or config for the client you run in (see "Connect your client"). Use the URL with the trailing slash: <code>https://www.analook.com/mcp/</code>.</li>
 <li>Tools load when a new session starts. Tell the user to restart the client or open a new chat, then call <code>get_balance</code> to confirm the connection.</li>
 <li>Before running a paid tool, call <code>estimate_cost</code> and tell the user how many credits it will use.</li>
@@ -84,7 +84,7 @@ code.inline{padding:1px 6px;border-radius:6px;font-size:.9em}
 </ol>
 <h2 id="quickstart-5-minutes">Quickstart (5 minutes)</h2>
 <ol>
-<li>Sign in at <a href="https://www.analook.com">https://www.analook.com</a> and create an MCP key at <a href="https://www.analook.com/docs/mcp.html#key.">https://www.analook.com/docs/mcp.html#key.</a> The full key is shown once.</li>
+<li>Sign in at <a href="https://www.analook.com">https://www.analook.com</a> and create an MCP key at <a href="https://www.analook.com/docs/mcp.html#key">https://www.analook.com/docs/mcp.html#key</a>. The full key is shown once.</li>
 <li>Connect your client (below).</li>
 <li>Start a new chat and ask: "Use Analook to check my credit balance."</li>
 <li>Then try: "Use Analook to quick-scan linear.app and summarize the 3 findings with their sources." This costs 15 credits and takes about a minute. New accounts start with 30 free credits.</li>
@@ -114,7 +114,7 @@ code.inline{padding:1px 6px;border-radius:6px;font-size:.9em}
 url = &quot;https://www.analook.com/mcp/&quot;
 bearer_token_env_var = &quot;ANALOOK_MCP_KEY&quot;
 </code></pre>
-<p>Then set the key in your shell, for example <code>export ANALOOK_MCP_KEY=anl_mcp_YOUR_KEY</code>.</p>
+<p>Then set the key in your shell, for example <code>export ANALOOK_MCP_KEY=anl_mcp_YOUR_KEY</code>. Keep the export line out of <code>config.toml</code>.</p>
 <h3 id="claude-desktop">Claude Desktop</h3>
 <p>Claude Desktop's config file starts local servers, so connect through <code>mcp-remote</code> (needs Node.js 18+). Edit <code>~/Library/Application Support/Claude/claude_desktop_config.json</code> (macOS) or <code>%APPDATA%\Claude\claude_desktop_config.json</code> (Windows):</p>
 <pre><code class="language-json">{
@@ -129,13 +129,16 @@ bearer_token_env_var = &quot;ANALOOK_MCP_KEY&quot;
 </code></pre>
 <p>Quit and reopen Claude Desktop.</p>
 <h3 id="vs-code-github-copilot">VS Code (GitHub Copilot)</h3>
-<p>Use the "Add to VS Code" button on the setup page, or add to <code>.vscode/mcp.json</code>:</p>
+<p>Use the "Add to VS Code" button on the setup page, or add to <code>.vscode/mcp.json</code>. VS Code asks for the key on first start and stores it outside the file, so the file is safe to commit:</p>
 <pre><code class="language-json">{
+  &quot;inputs&quot;: [
+    { &quot;type&quot;: &quot;promptString&quot;, &quot;id&quot;: &quot;analook-key&quot;, &quot;description&quot;: &quot;Analook MCP key&quot;, &quot;password&quot;: true }
+  ],
   &quot;servers&quot;: {
     &quot;analook&quot;: {
       &quot;type&quot;: &quot;http&quot;,
       &quot;url&quot;: &quot;https://www.analook.com/mcp/&quot;,
-      &quot;headers&quot;: { &quot;Authorization&quot;: &quot;Bearer anl_mcp_YOUR_KEY&quot; }
+      &quot;headers&quot;: { &quot;Authorization&quot;: &quot;Bearer ${input:analook-key}&quot; }
     }
   }
 }
@@ -270,7 +273,7 @@ bearer_token_env_var = &quot;ANALOOK_MCP_KEY&quot;
 <li>Credits are reserved when a job starts. A failed job is refunded in full automatically.</li>
 <li>Growth Audits and growth plans are also refunded in full when the report misses the quality bar (70/100 with no hard red lines). Those jobs end with status <code>below_bar</code>.</li>
 <li>Reading reports, status, balance, usage and prices is free.</li>
-<li>New accounts get 30 free credits. Pro is $29/month for 350 credits; Team is $99/month for 1,200 credits. One-time top-ups start at $10 for 100 credits. See <a href="https://www.analook.com/pricing.html.">https://www.analook.com/pricing.html.</a></li>
+<li>New accounts get 30 free credits. Pro is $29/month for 350 credits; Team is $99/month for 1,200 credits. One-time top-ups start at $10 for 100 credits. See <a href="https://www.analook.com/pricing.html">https://www.analook.com/pricing.html</a>.</li>
 <li>An MCP key can carry a monthly credit cap. A call over the cap returns <code>KEY_BUDGET_EXCEEDED</code>.</li>
 </ul>
 <h2 id="errors">Errors</h2>
@@ -330,7 +333,7 @@ bearer_token_env_var = &quot;ANALOOK_MCP_KEY&quot;
 <h2 id="faq">FAQ</h2>
 <p><strong>Do I need to install anything?</strong> No local server. Analook runs at the hosted endpoint; only Claude Desktop needs the small <code>mcp-remote</code> bridge.</p>
 <p><strong>Does MCP cost more than the web app?</strong> No. Each task costs the same credits on every surface.</p>
-<p><strong>Can I open the report in the browser?</strong> Yes. Reports you run through MCP also appear under your account at <a href="https://www.analook.com.">https://www.analook.com.</a></p>
+<p><strong>Can I open the report in the browser?</strong> Yes. Reports you run through MCP also appear under your account at <a href="https://www.analook.com">https://www.analook.com</a>.</p>
 <p><strong>Where do I get help?</strong> Add WeChat 15290810236 or contact us at <a href="https://gingiris.com">https://gingiris.com</a> with your <code>job_id</code> and the failing call.</p></article>
   </div>
 </main>

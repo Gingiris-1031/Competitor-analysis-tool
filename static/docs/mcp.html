@@ -68,8 +68,8 @@ code.inline{padding:1px 6px;border-radius:6px;font-size:.9em}
 
   <section class="card-subtle rounded-xl p-5 mb-12">
     <h2 class="text-lg font-semibold mb-1">Fastest: let your agent set it up</h2>
-    <p class="text-sm text-[color:var(--ink-muted)] mb-3">Paste this into Claude Code, Cursor or Codex. It reads our setup guide, adds the server and asks you for your key.</p>
-    <div class="relative"><pre id="cfg-agent" class="rounded-lg border border-[color:var(--border)] p-4 pr-20 whitespace-pre-wrap"><code>Read https://www.analook.com/docs/mcp.md and connect the Analook MCP server for me. Ask me for my API key, and do not save it in project files.</code></pre>
+    <p class="text-sm text-[color:var(--ink-muted)] mb-3">Paste this into Claude Code, Cursor or Codex. It reads our setup guide, adds the server and tells you where to put your key.</p>
+    <div class="relative"><pre id="cfg-agent" class="rounded-lg border border-[color:var(--border)] p-4 pr-20 whitespace-pre-wrap"><code>Read https://www.analook.com/docs/mcp.md and connect the Analook MCP server for me. Don&#x27;t ask me to paste my API key in this chat; tell me which file or environment variable to put it in.</code></pre>
     <button class="copy-btn absolute top-3 right-3 text-xs btn-primary px-3 py-1 rounded" data-copy="cfg-agent">Copy</button></div>
   </section>
 
@@ -120,13 +120,10 @@ code.inline{padding:1px 6px;border-radius:6px;font-size:.9em}
     }
   }
 }</code></pre>
-<button class="copy-btn absolute top-3 right-3 text-xs btn-primary px-3 py-1 rounded" data-copy="cfg-cursor">Copy</button></div></div><div class="mcp-panel hidden" data-panel="codex"><p class="text-sm text-[color:var(--ink-muted)] mb-3">Add to <code class='inline'>~/.codex/config.toml</code> and set the key as an environment variable.</p>
+<button class="copy-btn absolute top-3 right-3 text-xs btn-primary px-3 py-1 rounded" data-copy="cfg-cursor">Copy</button></div></div><div class="mcp-panel hidden" data-panel="codex"><p class="text-sm text-[color:var(--ink-muted)] mb-3">Add to <code class='inline'>~/.codex/config.toml</code>, then set the key in your shell: <code class='inline'>export ANALOOK_MCP_KEY=<span class="mcp-key">anl_mcp_YOUR_KEY</span></code></p>
 <div class="relative"><pre id="cfg-codex" class="card-subtle rounded-lg p-4 overflow-x-auto"><code>[mcp_servers.analook]
 url = "https://www.analook.com/mcp/"
-bearer_token_env_var = "ANALOOK_MCP_KEY"
-
-# then, in your shell:
-export ANALOOK_MCP_KEY=<span class="mcp-key">anl_mcp_YOUR_KEY</span></code></pre>
+bearer_token_env_var = "ANALOOK_MCP_KEY"</code></pre>
 <button class="copy-btn absolute top-3 right-3 text-xs btn-primary px-3 py-1 rounded" data-copy="cfg-codex">Copy</button></div></div><div class="mcp-panel hidden" data-panel="claude-desktop"><p class="text-sm text-[color:var(--ink-muted)] mb-3">Claude Desktop starts local servers from its config, so connect through <code class='inline'>mcp-remote</code> (Node.js 18+). Edit <code class='inline'>claude_desktop_config.json</code>, then quit and reopen the app.</p>
 <div class="relative"><pre id="cfg-claude-desktop" class="card-subtle rounded-lg p-4 overflow-x-auto"><code>{
   "mcpServers": {
@@ -137,13 +134,16 @@ export ANALOOK_MCP_KEY=<span class="mcp-key">anl_mcp_YOUR_KEY</span></code></pre
     }
   }
 }</code></pre>
-<button class="copy-btn absolute top-3 right-3 text-xs btn-primary px-3 py-1 rounded" data-copy="cfg-claude-desktop">Copy</button></div></div><div class="mcp-panel hidden" data-panel="vscode"><p class="text-sm text-[color:var(--ink-muted)] mb-3">Use the button above, or add to <code class='inline'>.vscode/mcp.json</code>.</p>
+<button class="copy-btn absolute top-3 right-3 text-xs btn-primary px-3 py-1 rounded" data-copy="cfg-claude-desktop">Copy</button></div></div><div class="mcp-panel hidden" data-panel="vscode"><p class="text-sm text-[color:var(--ink-muted)] mb-3">Use the button above, or add to <code class='inline'>.vscode/mcp.json</code>. VS Code asks for the key on first start and stores it outside the file, so the file is safe to commit.</p>
 <div class="relative"><pre id="cfg-vscode" class="card-subtle rounded-lg p-4 overflow-x-auto"><code>{
+  "inputs": [
+    { "type": "promptString", "id": "analook-key", "description": "Analook MCP key", "password": true }
+  ],
   "servers": {
     "analook": {
       "type": "http",
       "url": "https://www.analook.com/mcp/",
-      "headers": { "Authorization": "Bearer <span class="mcp-key">anl_mcp_YOUR_KEY</span>" }
+      "headers": { "Authorization": "Bearer ${input:analook-key}" }
     }
   }
 }</code></pre>
@@ -262,7 +262,7 @@ document.querySelectorAll('.copy-btn').forEach(btn => {
         catch (error) { setStatus(error.message || 'Unable to revoke key.'); }
     }
     async function refresh() {
-        if (!token()) { raw.textContent = ''; once.classList.add('hidden'); controls.classList.add('hidden'); signIn.classList.remove('hidden'); setStatus('Sign in to create and manage revocable keys.'); return; }
+        if (!token()) { raw.textContent = ''; once.classList.add('hidden'); document.getElementById('mcp-key-paste').value = ''; window._mcpFillKey?.(''); controls.classList.add('hidden'); signIn.classList.remove('hidden'); setStatus('Sign in to create and manage revocable keys.'); return; }
         signIn.classList.add('hidden'); controls.classList.remove('hidden'); await loadKeys();
     }
     signIn.onclick = () => window._analookAuth?.showModal?.();
@@ -296,11 +296,13 @@ document.querySelectorAll('.copy-btn').forEach(btn => {
   }));
   const tab = new URLSearchParams(location.search).get('client');
   if (tab) document.querySelector(`.mcp-tabs button[data-tab="${CSS.escape(tab)}"]`)?.click();
+  function disable(a) { a.removeAttribute('href'); a.classList.add('opacity-50', 'pointer-events-none'); a.setAttribute('aria-disabled', 'true'); }
   function enable(a, href) { a.href = href; a.classList.remove('opacity-50', 'pointer-events-none'); a.removeAttribute('aria-disabled'); a.removeAttribute('title'); }
   window._mcpFillKey = key => {
     key = (key || '').trim();
-    if (!/^anl_mcp_[A-Za-z0-9_-]+$/.test(key)) return;
-    document.querySelectorAll('.mcp-key').forEach(s => { s.textContent = key; });
+    const valid = /^anl_mcp_[A-Za-z0-9_-]+$/.test(key);
+    document.querySelectorAll('.mcp-key').forEach(s => { s.textContent = valid ? key : 'anl_mcp_YOUR_KEY'; });
+    if (!valid) { ['add-cursor', 'add-vscode'].forEach(id => disable(document.getElementById(id))); return; }
     const auth = { Authorization: 'Bearer ' + key };
     enable(document.getElementById('add-cursor'), 'cursor://anysphere.cursor-deeplink/mcp/install?name=analook&config=' + encodeURIComponent(btoa(JSON.stringify({ url: EP, headers: auth }))));
     enable(document.getElementById('add-vscode'), 'vscode:mcp/install?' + encodeURIComponent(JSON.stringify({ name: 'analook', type: 'http', url: EP, headers: auth })));

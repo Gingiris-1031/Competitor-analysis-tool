@@ -68,8 +68,8 @@ code.inline{padding:1px 6px;border-radius:6px;font-size:.9em}
 
   <section class="card-subtle rounded-xl p-5 mb-12">
     <h2 class="text-lg font-semibold mb-1">最快：让智能体自己装</h2>
-    <p class="text-sm text-[color:var(--ink-muted)] mb-3">把下面这段话粘贴到 Claude Code、Cursor 或 Codex。它会读我们的接入指南、添加服务器，再向你要密钥。</p>
-    <div class="relative"><pre id="cfg-agent" class="rounded-lg border border-[color:var(--border)] p-4 pr-20 whitespace-pre-wrap"><code>阅读 https://www.analook.com/zh/docs/mcp.md ，帮我接入 Analook MCP。需要密钥时问我，不要把密钥存进项目文件。</code></pre>
+    <p class="text-sm text-[color:var(--ink-muted)] mb-3">把下面这段话粘贴到 Claude Code、Cursor 或 Codex。它会读我们的接入指南、添加服务器，再告诉你密钥填在哪里。</p>
+    <div class="relative"><pre id="cfg-agent" class="rounded-lg border border-[color:var(--border)] p-4 pr-20 whitespace-pre-wrap"><code>阅读 https://www.analook.com/zh/docs/mcp.md ，帮我接入 Analook MCP。不要让我把密钥贴在对话里，告诉我该填到哪个文件或环境变量。</code></pre>
     <button class="copy-btn absolute top-3 right-3 text-xs btn-primary px-3 py-1 rounded" data-copy="cfg-agent">复制</button></div>
   </section>
 
@@ -120,13 +120,10 @@ code.inline{padding:1px 6px;border-radius:6px;font-size:.9em}
     }
   }
 }</code></pre>
-<button class="copy-btn absolute top-3 right-3 text-xs btn-primary px-3 py-1 rounded" data-copy="cfg-cursor">复制</button></div></div><div class="mcp-panel hidden" data-panel="codex"><p class="text-sm text-[color:var(--ink-muted)] mb-3">加到 <code class='inline'>~/.codex/config.toml</code>，并把密钥设成环境变量。</p>
+<button class="copy-btn absolute top-3 right-3 text-xs btn-primary px-3 py-1 rounded" data-copy="cfg-cursor">复制</button></div></div><div class="mcp-panel hidden" data-panel="codex"><p class="text-sm text-[color:var(--ink-muted)] mb-3">加到 <code class='inline'>~/.codex/config.toml</code>，再在终端里设置密钥：<code class='inline'>export ANALOOK_MCP_KEY=<span class="mcp-key">anl_mcp_YOUR_KEY</span></code></p>
 <div class="relative"><pre id="cfg-codex" class="card-subtle rounded-lg p-4 overflow-x-auto"><code>[mcp_servers.analook]
 url = "https://www.analook.com/mcp/"
-bearer_token_env_var = "ANALOOK_MCP_KEY"
-
-# then, in your shell:
-export ANALOOK_MCP_KEY=<span class="mcp-key">anl_mcp_YOUR_KEY</span></code></pre>
+bearer_token_env_var = "ANALOOK_MCP_KEY"</code></pre>
 <button class="copy-btn absolute top-3 right-3 text-xs btn-primary px-3 py-1 rounded" data-copy="cfg-codex">复制</button></div></div><div class="mcp-panel hidden" data-panel="claude-desktop"><p class="text-sm text-[color:var(--ink-muted)] mb-3">Claude Desktop 的配置只能启动本地服务器，所以通过 <code class='inline'>mcp-remote</code> 中转（需要 Node.js 18+）。编辑 <code class='inline'>claude_desktop_config.json</code>，然后完全退出再打开。</p>
 <div class="relative"><pre id="cfg-claude-desktop" class="card-subtle rounded-lg p-4 overflow-x-auto"><code>{
   "mcpServers": {
@@ -137,13 +134,16 @@ export ANALOOK_MCP_KEY=<span class="mcp-key">anl_mcp_YOUR_KEY</span></code></pre
     }
   }
 }</code></pre>
-<button class="copy-btn absolute top-3 right-3 text-xs btn-primary px-3 py-1 rounded" data-copy="cfg-claude-desktop">复制</button></div></div><div class="mcp-panel hidden" data-panel="vscode"><p class="text-sm text-[color:var(--ink-muted)] mb-3">点上面的按钮，或加到 <code class='inline'>.vscode/mcp.json</code>。</p>
+<button class="copy-btn absolute top-3 right-3 text-xs btn-primary px-3 py-1 rounded" data-copy="cfg-claude-desktop">复制</button></div></div><div class="mcp-panel hidden" data-panel="vscode"><p class="text-sm text-[color:var(--ink-muted)] mb-3">点上面的按钮，或加到 <code class='inline'>.vscode/mcp.json</code>。VS Code 首次启动时会让你输入密钥，并存在文件之外，所以这个文件可以放心提交。</p>
 <div class="relative"><pre id="cfg-vscode" class="card-subtle rounded-lg p-4 overflow-x-auto"><code>{
+  "inputs": [
+    { "type": "promptString", "id": "analook-key", "description": "Analook MCP key", "password": true }
+  ],
   "servers": {
     "analook": {
       "type": "http",
       "url": "https://www.analook.com/mcp/",
-      "headers": { "Authorization": "Bearer <span class="mcp-key">anl_mcp_YOUR_KEY</span>" }
+      "headers": { "Authorization": "Bearer ${input:analook-key}" }
     }
   }
 }</code></pre>
@@ -262,7 +262,7 @@ document.querySelectorAll('.copy-btn').forEach(btn => {
         catch (error) { setStatus(error.message || '无法撤销密钥。'); }
     }
     async function refresh() {
-        if (!token()) { raw.textContent = ''; once.classList.add('hidden'); controls.classList.add('hidden'); signIn.classList.remove('hidden'); setStatus('请登录以创建和管理可撤销的密钥。'); return; }
+        if (!token()) { raw.textContent = ''; once.classList.add('hidden'); document.getElementById('mcp-key-paste').value = ''; window._mcpFillKey?.(''); controls.classList.add('hidden'); signIn.classList.remove('hidden'); setStatus('请登录以创建和管理可撤销的密钥。'); return; }
         signIn.classList.add('hidden'); controls.classList.remove('hidden'); await loadKeys();
     }
     signIn.onclick = () => window._analookAuth?.showModal?.();
@@ -296,11 +296,13 @@ document.querySelectorAll('.copy-btn').forEach(btn => {
   }));
   const tab = new URLSearchParams(location.search).get('client');
   if (tab) document.querySelector(`.mcp-tabs button[data-tab="${CSS.escape(tab)}"]`)?.click();
+  function disable(a) { a.removeAttribute('href'); a.classList.add('opacity-50', 'pointer-events-none'); a.setAttribute('aria-disabled', 'true'); }
   function enable(a, href) { a.href = href; a.classList.remove('opacity-50', 'pointer-events-none'); a.removeAttribute('aria-disabled'); a.removeAttribute('title'); }
   window._mcpFillKey = key => {
     key = (key || '').trim();
-    if (!/^anl_mcp_[A-Za-z0-9_-]+$/.test(key)) return;
-    document.querySelectorAll('.mcp-key').forEach(s => { s.textContent = key; });
+    const valid = /^anl_mcp_[A-Za-z0-9_-]+$/.test(key);
+    document.querySelectorAll('.mcp-key').forEach(s => { s.textContent = valid ? key : 'anl_mcp_YOUR_KEY'; });
+    if (!valid) { ['add-cursor', 'add-vscode'].forEach(id => disable(document.getElementById(id))); return; }
     const auth = { Authorization: 'Bearer ' + key };
     enable(document.getElementById('add-cursor'), 'cursor://anysphere.cursor-deeplink/mcp/install?name=analook&config=' + encodeURIComponent(btoa(JSON.stringify({ url: EP, headers: auth }))));
     enable(document.getElementById('add-vscode'), 'vscode:mcp/install?' + encodeURIComponent(JSON.stringify({ name: 'analook', type: 'http', url: EP, headers: auth })));

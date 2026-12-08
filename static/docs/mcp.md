@@ -11,7 +11,7 @@ Analook is a competitor research and growth diagnosis tool made by Gingiris. The
 
 If a user asked you to connect Analook, follow these steps:
 
-1. Ask the user to create an MCP key at https://www.analook.com/docs/mcp.html#key and paste it into their MCP client config or an environment variable. The key starts with `anl_mcp_`. Do not store it in project files or commit it.
+1. Ask the user to create an MCP key at https://www.analook.com/docs/mcp.html#key and put it into their MCP client config or an environment variable themselves. The key starts with `anl_mcp_`. Never ask the user to paste the key into the chat, and do not store it in project files or commit it.
 2. Add the server with the command or config for the client you run in (see "Connect your client"). Use the URL with the trailing slash: `https://www.analook.com/mcp/`.
 3. Tools load when a new session starts. Tell the user to restart the client or open a new chat, then call `get_balance` to confirm the connection.
 4. Before running a paid tool, call `estimate_cost` and tell the user how many credits it will use.
@@ -65,7 +65,7 @@ url = "https://www.analook.com/mcp/"
 bearer_token_env_var = "ANALOOK_MCP_KEY"
 ```
 
-Then set the key in your shell, for example `export ANALOOK_MCP_KEY=anl_mcp_YOUR_KEY`.
+Then set the key in your shell, for example `export ANALOOK_MCP_KEY=anl_mcp_YOUR_KEY`. Keep the export line out of `config.toml`.
 
 ### Claude Desktop
 
@@ -87,15 +87,18 @@ Quit and reopen Claude Desktop.
 
 ### VS Code (GitHub Copilot)
 
-Use the "Add to VS Code" button on the setup page, or add to `.vscode/mcp.json`:
+Use the "Add to VS Code" button on the setup page, or add to `.vscode/mcp.json`. VS Code asks for the key on first start and stores it outside the file, so the file is safe to commit:
 
 ```json
 {
+  "inputs": [
+    { "type": "promptString", "id": "analook-key", "description": "Analook MCP key", "password": true }
+  ],
   "servers": {
     "analook": {
       "type": "http",
       "url": "https://www.analook.com/mcp/",
-      "headers": { "Authorization": "Bearer anl_mcp_YOUR_KEY" }
+      "headers": { "Authorization": "Bearer ${input:analook-key}" }
     }
   }
 }
