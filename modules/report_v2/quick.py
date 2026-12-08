@@ -115,7 +115,13 @@ def validate(raw: dict, items: list[dict], lang: str = "zh") -> dict | None:
     headline = str(raw.get("headline") or "").strip()
     if not _numbers_sourced(headline, items):
         headline = ""
-    headline = headline or next((p["so_what"] for p in points if p["so_what"]), "")
+    if not headline:
+        lead = next((p for p in points if p["so_what"]), None)
+        if lead:
+            headline, lead["so_what"] = lead["so_what"], ""
+    for p in points:
+        if p["so_what"] and p["so_what"].strip(" .。") == headline.strip(" .。"):
+            p["so_what"] = ""
     return {"headline": headline, "points": points}
 
 
