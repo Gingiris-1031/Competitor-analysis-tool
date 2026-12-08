@@ -118,7 +118,7 @@ def get_supabase():
 
 
 def normalize_new_free_tier_credits(user_id: str) -> bool:
-    """Atomically cap an untouched post-cutover Free account at 2 starter credits.
+    """Atomically set an untouched post-cutover Free account to its starter credits (2 legacy, 30 under v2 pricing).
 
     The legacy Supabase signup trigger still creates three credits.  The
     predicates intentionally include the exact initial balance: a promo,
@@ -129,12 +129,14 @@ def normalize_new_free_tier_credits(user_id: str) -> bool:
     if not sb:
         return False
     try:
-        from modules.polar_payment import FREE_TIER_CUTOVER_ISO, PLAN_CREDITS
+        from modules.clink_payment import plan_credits
+        from modules.polar_payment import FREE_TIER_CUTOVER_ISO
+        starter = plan_credits("free")
         result = (
             sb.table("profiles")
             .update({
-                "credits_balance": PLAN_CREDITS["free"],
-                "credits_monthly_quota": PLAN_CREDITS["free"],
+                "credits_balance": starter,
+                "credits_monthly_quota": starter,
             })
             .eq("id", user_id)
             .eq("plan_type", "free")

@@ -12,7 +12,7 @@ SKIP = {"auth-canary.html", "unsubscribe.html", "growth-plan.html", "zh/growth-p
 PAIRS = {
     "index.html": "zh/index.html", "workspace.html": "zh/workspace.html", "growth-audit.html": "zh/growth-audit.html",
     "open-source-growth-attribution.html": "zh/open-source-growth-attribution.html", "pricing.html": "zh/pricing.html",
-    "contact.html": "zh/contact.html", "reports/index.html": "zh/reports/index.html",
+    "contact.html": "zh/contact.html", "partners.html": "zh/partners.html", "reports/index.html": "zh/reports/index.html",
     "docs/mcp.html": "zh/docs/mcp.html", "privacy.html": "zh/privacy.html", "terms.html": "zh/terms.html",
     "comparison.html": "zh/comparison.html", "autopilot.html": "zh/autopilot.html", "blog/index.html": "zh/blog/index.html",
 }
@@ -72,7 +72,7 @@ FOOTER = [
         ("/blog/how-to-find-competitor-traffic-sources.html", "Find competitor traffic sources", "查竞品流量来源"),
         ("/blog/product-hunt-launch-strategy.html", "Product Hunt launch strategy", "Product Hunt 发布策略"),
         ("https://gingiris.tools/", "Gingiris growth playbooks", "Gingiris 增长手册"), ("/llms.txt", "llms.txt", "llms.txt")]),
-    (("Company", "公司"), [("https://gingiris.com/", "Gingiris", "Gingiris"), ("/contact.html", "Contact", "联系我们"),
+    (("Company", "公司"), [("https://gingiris.com/", "Gingiris", "Gingiris"), ("/contact.html", "Contact", "联系我们"), ("/partners.html", "Partners", "合作伙伴"),
         ("/terms.html", "Terms", "服务条款"), ("/privacy.html", "Privacy", "隐私政策")]),
 ]
 ABOUT = ("Analook is an evidence-led competitor research and growth diagnosis tool by Gingiris, the growth team behind "

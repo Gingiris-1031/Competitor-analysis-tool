@@ -8,17 +8,21 @@ _SYSTEM = {
     "zh": (
         "你是增长分析师。数据刚采集完，完整报告还在写。只根据下面证据表里的事实，给出 3 条最值得先知道的初步判断，"
         "比较 {brand} 和 {competitors}。每条判断一两句话，必须引用证据编号（如 E3），不许出现证据表里没有的数字或事实；"
-        "数字必须原样照抄证据表，不要自己计算倍数、差值或百分比；"
-        "数据不足时直说，并把置信度标 low。只输出 JSON："
-        '{{"headline":"一句话总判断","points":[{{"text":"判断","evidence":["E1"],"confidence":"low|medium"}}]}}'
+        "数字必须原样照抄证据表；可以写两家同一指标的倍数（如「约 19.8 倍」），系统会核对，但不要自己算差值或百分比；"
+        "数据不足时直说，并把置信度标 low。"
+        "headline 用一句大白话下结论：谁领先、主要靠什么、{brand} 最该先做什么，不写数字。"
+        "每条判断再配一句 so_what：这对 {brand} 意味着什么、该怎么做，不写数字。只输出 JSON："
+        '{{"headline":"一句话总判断","points":[{{"text":"判断","so_what":"对我方意味着什么","evidence":["E1"],"confidence":"low|medium"}}]}}'
     ),
     "en": (
         "You are a growth analyst. Data collection just finished and the full report is still being written. "
         "Using only facts in the evidence table below, give the 3 preliminary findings most worth knowing first, "
         "comparing {brand} with {competitors}. Keep each finding to one or two sentences, cite evidence IDs (like E3), "
         "and never use a number or fact that is not in the table; "
-        "copy numbers exactly as written and do not compute ratios, differences or percentages; say so when data is thin and mark it low. Output JSON only: "
-        '{{"headline":"one-sentence overall take","points":[{{"text":"finding","evidence":["E1"],"confidence":"low|medium"}}]}}'
+        "copy numbers exactly as written; you may state a ratio between two numbers in the table (like 19.8x), which is checked, but do not compute differences or percentages; say so when data is thin and mark it low. "
+        "Make the headline a plain-language verdict with no numbers: who is ahead, mainly why, and what {brand} should do first. "
+        "Give each finding a so_what with no numbers: what it means for {brand} and what to do about it. Output JSON only: "
+        '{{"headline":"one-sentence verdict","points":[{{"text":"finding","so_what":"what it means for us","evidence":["E1"],"confidence":"low|medium"}}]}}'
     ),
 }
 
@@ -29,24 +33,60 @@ def _parse(text: str) -> dict:
 
 
 _NUM = re.compile(r"\d[\d,]*(?:\.\d+)?")
-_RATIO = re.compile(r"\d(?:\.\d+)?\s*(?:x\b|×|倍)", re.I)
+_RATIO = re.compile(r"(\d+(?:\.\d+)?)\s*(?:x\b|×|倍)", re.I)
 
 
 def _nums(text: str) -> set[str]:
     return {n.replace(",", "").rstrip(".") for n in _NUM.findall(re.sub(r"E\d+", "", text))}
 
 
+def _near_values(text: str, m: re.Match, allowed: set[str]) -> list[float]:
+    """The two sourced numbers a ratio compares: right after it (e.g. "19.8x (358,010 vs 18,095)"), else right before."""
+    def pick(chunk: str) -> list[float]:
+        return [float(n) for n in (x.replace(",", "").rstrip(".") for x in _NUM.findall(re.sub(r"E\d+", "", chunk)))
+                if n in allowed]
+    after = pick(text[m.end():m.end() + 120])
+    return after[:2] if len(after) >= 2 else pick(text[max(0, m.start() - 120):m.start()])[-2:]
+
+
 def _numbers_sourced(text: str, cited: list[dict]) -> bool:
-    """Every number must appear verbatim in a cited evidence claim; computed ratios are rejected."""
-    if _RATIO.search(text):
-        return False
+    """Every number must appear verbatim in a cited evidence claim; a ratio must match the two numbers it compares."""
     allowed = set()
     for c in cited:
         allowed |= _nums(f"{c['claim']} {c.get('date', '')}")
-    return _nums(text) <= allowed
+    ratios = set()
+    for m in _RATIO.finditer(text):
+        r, pair = float(m.group(1)), _near_values(text, m, allowed)
+        if len(pair) < 2 or pair[1] <= 0 or abs(pair[0] / pair[1] - r) > 0.05 * r + 0.05:
+            return False
+        ratios.add(m.group(1))
+    return _nums(text) - ratios <= allowed
 
 
-def validate(raw: dict, items: list[dict]) -> dict | None:
+_SOURCE_EN = [
+    (re.compile(r"（经 AIsa，全球，第三方估算）"), " (via AIsa, global, third-party estimate)"),
+    (re.compile(r"（经 AIsa，(\w+) 库，第三方估算）"), r" (via AIsa, \1 database, third-party estimate)"),
+    (re.compile(r"X 资料（经 AIsa）"), "X profile (via AIsa)"),
+    (re.compile(r"X 帖子（经 AIsa）"), "X posts (via AIsa)"),
+    (re.compile(r"官网页脚/导航链接"), "Site footer/nav links"),
+    (re.compile(r"定价页实抓"), "Pricing page (fetched live)"),
+    (re.compile(r"官网实抓"), "Website (fetched live)"),
+    (re.compile(r"Wayback 存档"), "Wayback snapshot"),
+    (re.compile(r"Wayback 索引"), "Wayback index"),
+    (re.compile(r"网页搜索结果（第三方页面摘要）"), "Web search result (third-party snippet)"),
+    (re.compile(r"客户提供（未经核实）"), "Provided by customer (unverified)"),
+]
+
+
+def source_label(source: str, lang: str) -> str:
+    if lang != "en":
+        return source
+    for pat, rep in _SOURCE_EN:
+        source = pat.sub(rep, source)
+    return source
+
+
+def validate(raw: dict, items: list[dict], lang: str = "zh") -> dict | None:
     """Keep points whose evidence IDs all exist; attach each cited source so the page can show it."""
     by_id = {i["id"]: i for i in items}
     points = []
@@ -60,16 +100,28 @@ def validate(raw: dict, items: list[dict]) -> dict | None:
             continue
         if not _numbers_sourced(text, [by_id[e] for e in set(ids) | set(cited)]):
             continue
+        so_what = str(p.get("so_what") or "").strip()
+        if so_what and not _numbers_sourced(so_what, items):
+            so_what = ""
         points.append({
             "text": text,
+            "so_what": so_what,
             "confidence": "medium" if p.get("confidence") == "medium" else "low",
-            "evidence": [{k: by_id[e][k] for k in ("id", "entity", "source", "date", "url")} for e in ids[:3]],
+            "evidence": [{**{k: by_id[e][k] for k in ("id", "entity", "date", "url")},
+                          "source": source_label(by_id[e]["source"], lang)} for e in ids[:3]],
         })
     if not points:
         return None
     headline = str(raw.get("headline") or "").strip()
     if not _numbers_sourced(headline, items):
         headline = ""
+    if not headline:
+        lead = next((p for p in points if p["so_what"]), None)
+        if lead:
+            headline, lead["so_what"] = lead["so_what"], ""
+    for p in points:
+        if p["so_what"] and p["so_what"].strip(" .。") == headline.strip(" .。"):
+            p["so_what"] = ""
     return {"headline": headline, "points": points}
 
 
@@ -81,7 +133,7 @@ async def take(llm, registry, brand: str, competitors: list[str], lang: str) -> 
         llm.chat(system, "证据表 / Evidence table:\n" + registry.render(), role="quick", max_tokens=900, retries=1),
         timeout=QUICK_TIMEOUT_S,
     )
-    return validate(_parse(text), registry.items)
+    return validate(_parse(text), registry.items, lang)
 
 
 def scan_markdown(brand: str, quick: dict, items: list[dict], audit_date: str, lang: str) -> str:
@@ -93,10 +145,12 @@ def scan_markdown(brand: str, quick: dict, items: list[dict], audit_date: str, l
              else f"采集日期：{audit_date}。以下是初步判断，未经完整质检。"]
     if quick.get("headline"):
         prose.append(f"**{quick['headline']}**")
+    means = "What it means: " if en else "意味着："
     prose += [f"{n}. {p['text']}（{conf}：{label[p['confidence']]}｜{','.join(e['id'] for e in p['evidence'])}）"
+              + (f"\n   {means}{p['so_what']}" if p.get("so_what") else "")
               for n, p in enumerate(quick.get("points") or [], 1)]
     prose.append("## Evidence" if en else "## 证据表")
     table = ["| ID | Entity | Source | Date | Claim | Link |", "|---|---|---|---|---|---|"]
-    table += [f"| {i['id']} | {i['entity']} | {i['source']} | {i['date']} | {i['claim'][:140].replace('|', '/')} | {i['url']} |"
+    table += [f"| {i['id']} | {i['entity']} | {source_label(i['source'], lang)} | {i['date']} | {i['claim'][:140].replace('|', '/')} | {i['url']} |"
               for i in items]
     return "\n\n".join(prose) + "\n\n" + "\n".join(table)

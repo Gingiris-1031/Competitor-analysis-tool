@@ -451,38 +451,6 @@ async def test_llm_full():
 # Payment endpoints — Polar.sh
 # =========================================================================
 
-@app.get("/api/pricing")
-async def get_pricing():
-    """Return pricing plans for the frontend."""
-    return {
-        "plans": [
-            {"key": "free", "name": "Free", "price": 0, "period": "once", "credits": 2, "features": ["2 free reports", "Basic analysis"]},
-            {"key": "pro", "name": "Pro", "price": 19, "period": "month", "credits": 30, "features": ["30 reports/month", "Full analysis", "AI insights", "Export"]},
-            {"key": "team", "name": "Team", "price": 79, "period": "month", "credits": 100, "features": ["100 reports/month", "Full analysis", "AI insights", "Export", "Priority support"]},
-            {"key": "single_report", "name": "Single Report", "price": 5, "period": "once", "credits": 1, "features": ["1 full analysis report"]},
-            # Growth Audit is a CREDIT-PRICED tool (10 credits / use). It's not a
-            # standalone purchase tier — to run it you buy Pro ($19/mo → 3 audits/mo)
-            # or Team. No standalone Polar product exists for it; if a one-time
-            # tier is re-added later, also wire POLAR_PRODUCT_GROWTH + the
-            # add_credits branch in modules/polar_payment.py.
-            {"key": "autopilot", "name": "Growth Autopilot", "price": 49, "period": "month", "credits": 30, "features": [
-                "10 tracked products (weekly audit + diff)",
-                "Competitive Lens: 3 competitors as benchmark per product",
-                "Weekly email digest with progress timeline",
-                "30 audit credits (covers Pro audit usage too)",
-                "Full /api/autopilot access",
-            ]},
-            {"key": "autopilot_team", "name": "Autopilot Team", "price": 149, "period": "month", "credits": 100, "features": [
-                "30 tracked products (daily audit + diff)",
-                "20 competitors / product",
-                "Daily digest + Slack/Discord webhook",
-                "PDF history export",
-                "Priority support",
-            ]},
-        ],
-    }
-
-
 @app.post("/api/checkout")
 async def create_checkout_session(request: Request):
     """Create a checkout session (Clink by default, Polar as legacy fallback)."""
@@ -1089,16 +1057,24 @@ def _persist_report_v2(job_id: str, job: dict):
     from modules.report_v2 import service as report_v2
 
     view = report_v2.public_view(job_id, job)
-    record = {"job_id": job_id, "user_id": job["user_id"], "report_v2": view}
+    if job["status"] in ("completed", "below_bar"):
+        view["quality"] = report_v2.quality_summary(job.get("result"))
+    elif job["status"] == "failed":
+        view["error_detail"] = job.get("error_detail")
+    _write_report_v2(job_id, job["user_id"], view)
+
+
+def _write_report_v2(job_id: str, user_id, view: dict):
+    record = {"job_id": job_id, "user_id": user_id, "report_v2": view}
     try:
         os.makedirs(os.path.join(REPORTS_DIR, "v2"), exist_ok=True)
         with open(os.path.join(REPORTS_DIR, "v2", f"{job_id}.json"), "w", encoding="utf-8") as f:
             _json.dump(record, f, ensure_ascii=False, default=str)
     except Exception:
         pass
-    if job["status"] in ("completed", "below_bar"):
+    if view["status"] in ("completed", "below_bar", "locked"):
         asyncio.create_task(save_report_to_db(
-            job_id=job_id, user_id=job["user_id"], url=view["product"]["url"],
+            job_id=job_id, user_id=user_id, url=view["product"]["url"],
             product_name=view["product"]["name"], report={"report_v2": view},
             markdown=view.get("markdown") or "", is_public=False,
         ))
@@ -1114,6 +1090,7 @@ async def _snapshot_report_v2(job_id: str, job: dict):
     view = report_v2.public_view(job_id, job)
     url, name = view["product"]["url"], view["product"].get("name") or ""
     if job["status"] == "failed":
+        view["error_detail"] = job.get("error_detail")
         return await insforge_client.save_report(
             job_id, job["user_id"], url, name, {"report_v2": view, "snapshot_at": time.time()}, "", False, "failed")
     report = {"report_v2": view, "snapshot_at": time.time(), "owner": job["owner"],
@@ -1211,7 +1188,7 @@ _REPORT_V2_LABELS = {"plan": "完整增长方案", "audit": "增长诊断", "sca
 
 async def _start_report_v2(request: Request, kind: str):
     """Start a v2 job of ``kind``. Charges its task's credits; refunds them if the job fails
-    or (plan/audit) the report misses the 75-point, zero-redline bar."""
+    or (plan/audit) the report misses the 70-point, zero-redline bar."""
     from modules import credit_service
     from modules.credit_catalog import task_credits
     from modules.report_v2 import service as report_v2
@@ -1229,18 +1206,65 @@ async def _start_report_v2(request: Request, kind: str):
     if err:
         return JSONResponse({"error": err, "code": "INVALID_ARGUMENT"}, status_code=400)
     task = report_v2.KINDS[kind]["task"]
+    scan_credits = task_credits(report_v2.KINDS["scan"]["task"])
     required = task_credits(task)
+    preview_id = str(body.get("from_preview") or "") if kind == "plan" else ""
+    preview = None
+    if preview_id:
+        # Unlocking a locked preview: its quick-scan credits count toward the full plan, once.
+        if preview_id not in report_v2.jobs:
+            replay = _fly_replay_if_foreign(request)
+            if replay:
+                return replay
+        preview = await asyncio.to_thread(_load_report_v2, preview_id)
+        if (not preview or str(preview["user_id"]) != str(user["id"]) or preview_id in _claimed_previews
+                or not report_v2.unlockable(preview["view"], spec)):
+            return JSONResponse({"error": "预览已失效，请重新开始", "code": "PREVIEW_EXPIRED"}, status_code=409)
+        _claimed_previews.add(preview_id)
+        required -= scan_credits
+        _mark_preview(preview_id, preview, True)
+    cached = await report_v2.find_cached(spec, user.get("id"))
     charged = await credit_service.charge(user, required, reason=f"{task}_debit", surface="web")
+    if not charged["ok"] and preview:
+        _mark_preview(preview_id, preview, False)
+        _claimed_previews.discard(preview_id)
     if not charged["ok"]:
         if charged["error"] in ("SERVICE_DEGRADED", "CHARGE_FAILED"):
             return JSONResponse({"error": "积分服务暂时不可用，请稍后重试", "code": charged["error"]}, status_code=503)
+        if kind == "plan" and not preview:
+            # Not enough for the full plan: run the quick-scan part now and offer to unlock the rest.
+            pre = await credit_service.charge(user, scan_credits, reason="run_growth_plan_preview_debit", surface="web")
+            if pre["ok"]:
+                job_id = report_v2.start(user, spec, pre["charge"], _persist_report_v2, surface="web", preview=True)
+                return {"job_id": job_id, "status": "running", "credits": scan_credits, "kind": kind, "preview": True,
+                        "unlock_credits": required - scan_credits, "poll_url": f"/api/v2/report/{job_id}"}
         return JSONResponse({
             "error": f"积分不足（{_REPORT_V2_LABELS[kind]}需要 {required} 积分）", "code": "CREDITS_EXHAUSTED",
             "required_credits": required, "upgrade_url": "https://www.analook.com/pricing.html",
         }, status_code=402)
-    job_id = report_v2.start(user, spec, charged["charge"], _persist_report_v2, surface="web")
-    return {"job_id": job_id, "status": "running", "credits": required, "kind": kind,
+    if cached:
+        job_id = report_v2.start_cached(user, spec, charged["charge"], cached, _persist_report_v2, surface="web")
+    else:
+        job_id = report_v2.start(user, spec, charged["charge"], _persist_report_v2, surface="web")
+    return {"job_id": job_id, "status": "completed" if cached else "running", "credits": required, "kind": kind,
             "poll_url": f"/api/v2/report/{job_id}"}
+
+
+# Previews being unlocked in this process: two quick clicks must not both pass the snapshot check.
+_claimed_previews: set[str] = set()
+
+
+def _mark_preview(job_id: str, found: dict, converted: bool):
+    """Record that a locked preview was turned into a full plan, so its credits are counted only once."""
+    from modules.report_v2 import service as report_v2
+
+    job = report_v2.jobs.get(job_id)
+    if job:
+        job["converted"] = converted
+        _persist_report_v2(job_id, job)
+    else:
+        found["view"] = {**found["view"], "converted": converted}
+        _write_report_v2(job_id, found["user_id"], found["view"])
 
 
 @app.post("/api/v2/growth-plan")
@@ -2198,7 +2222,8 @@ async def get_me(request: Request):
     # at the DB level, we silently downgrade brand-new free users here on
     # first /api/me hit. Grandfathered for users created BEFORE the cutover.
     try:
-        from modules.polar_payment import FREE_TIER_CUTOVER_ISO, PLAN_CREDITS
+        from modules.clink_payment import plan_credits
+        from modules.polar_payment import FREE_TIER_CUTOVER_ISO
         from modules.supabase_client import normalize_new_free_tier_credits
         if (
             profile.get("plan_type") == "free"
@@ -2207,7 +2232,7 @@ async def get_me(request: Request):
             and profile.get("created_at", "") > FREE_TIER_CUTOVER_ISO
         ):
             if normalize_new_free_tier_credits(user["id"]):
-                new_quota = PLAN_CREDITS["free"]  # 2
+                new_quota = plan_credits("free")
                 profile["credits_balance"] = new_quota
                 profile["credits_monthly_quota"] = new_quota
     except Exception as e:
@@ -2226,6 +2251,27 @@ async def get_me(request: Request):
 _REFERRAL_SOURCES_ALLOWED = {
     "twitter", "linkedin", "google_search", "geo", "referral", "other",
 }
+
+
+@app.post("/api/partners/apply")
+async def partner_apply(request: Request):
+    """Public partner-program application; reviewed by hand."""
+    from modules import partner_program
+    ip = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "") or "").split(",")[0].strip()
+    try:
+        body = await request.json()
+    except Exception:
+        return JSONResponse({"error": "INVALID_BODY"}, status_code=400)
+    if isinstance(body, dict) and body.get("company_url"):
+        return {"ok": True}
+    app_row, err = partner_program.validate(body)
+    if err:
+        return JSONResponse({"error": err}, status_code=400)
+    if partner_program.rate_limited(ip):
+        return JSONResponse({"error": "RATE_LIMITED"}, status_code=429)
+    if not await partner_program.submit(app_row):
+        return JSONResponse({"error": "UNAVAILABLE"}, status_code=503)
+    return {"ok": True}
 
 
 @app.post("/api/profile/referral")
@@ -2323,8 +2369,17 @@ async def submit_first_touch_attribution(request: Request):
     if not any(payload.values()):
         return {"ok": True, "written": False}
 
-    from datetime import datetime, timezone
-    payload["first_touch_at"] = datetime.now(timezone.utc).isoformat()
+    from datetime import datetime, timedelta, timezone
+    now = datetime.now(timezone.utc)
+    # Keep the browser's first-visit time (partner commissions use a 60-day window);
+    # fall back to now when it is missing, malformed or implausible.
+    try:
+        first_seen = datetime.fromisoformat(str(body.get("ts")).replace("Z", "+00:00"))
+        if first_seen.tzinfo is None or not (now - timedelta(days=730) <= first_seen <= now + timedelta(minutes=5)):
+            raise ValueError
+    except (TypeError, ValueError):
+        first_seen = now
+    payload["first_touch_at"] = min(first_seen, now).isoformat()
 
     from modules.supabase_client import get_supabase
     sb = get_supabase()

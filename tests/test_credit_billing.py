@@ -345,3 +345,155 @@ class PlanCreditsByPricingVersion(unittest.TestCase):
             asyncio.run(cp.create_checkout("pro"))
         self.assertEqual(sent["originalAmount"], 29)
         self.assertEqual(sent["priceDataList"][0]["unitAmount"], 29)
+
+
+class ClinkWebhookTests(unittest.IsolatedAsyncioTestCase):
+    """One credit grant per payment, whichever Clink events arrive."""
+
+    def setUp(self):
+        from modules import clink_payment as cp
+        self.cp = cp
+        cp._seen_events.clear()
+        self.balance = {"u1": 0}
+        self.plan = {}
+        self.ledger = set()
+        test = self
+
+        class Query:
+            def __init__(self): self.update_row = None
+            def select(self, *_): return self
+            def update(self, row): self.update_row = row; return self
+            def eq(self, *_): return self
+            def single(self): return self
+            def execute(self):
+                if self.update_row is None:
+                    return SimpleNamespace(data={"credits_balance": test.balance["u1"]})
+                if "credits_balance" in self.update_row:
+                    test.balance["u1"] = self.update_row["credits_balance"]
+                if "plan_type" in self.update_row:
+                    test.plan["u1"] = self.update_row["plan_type"]
+                return SimpleNamespace(data=None)
+
+        class Sb:
+            def table(self, _): return Query()
+
+        async def insert(profile, delta, reason, *, source_event_id=None, metadata=None):
+            if source_event_id in self.ledger:
+                return "duplicate"
+            self.ledger.add(source_event_id)
+            return "inserted"
+
+        self.patches = [
+            patch.dict(os.environ, {"ANALOOK_CREDIT_PRICING": "v2"}),
+            patch("modules.supabase_client.get_supabase", return_value=Sb()),
+            patch("modules.supabase_client.ensure_data_profile", return_value=True),
+            patch("modules.supabase_client.get_user_profile", AsyncMock(return_value={"id": "u1", "email": "a@b.c"})),
+            patch("modules.insforge_client.insert_account_credit_event", insert),
+        ]
+        for p in self.patches:
+            p.start()
+
+    def tearDown(self):
+        for p in reversed(self.patches):
+            p.stop()
+
+    def ev(self, etype, **obj):
+        obj.setdefault("metadata", {"user_id": "u1", "product_key": obj.pop("plan", "topup_10")})
+        return {"id": f"evt_{len(self.ledger)}_{etype}", "type": etype, "data": {"object": obj}}
+
+    async def test_topup_session_and_order_grant_once(self):
+        await self.cp.handle_webhook_event(self.ev("session.complete", sessionId="s1", status="complete"))
+        await self.cp.handle_webhook_event(self.ev("order.succeeded", sessionId="s1", orderId="o1"))
+        self.cp._seen_events.clear()  # another machine / restart
+        await self.cp.handle_webhook_event(self.ev("order.succeeded", sessionId="s1", orderId="o1"))
+        self.assertEqual(100, self.balance["u1"])
+
+    async def test_subscription_grants_per_paid_invoice_only(self):
+        await self.cp.handle_webhook_event(self.ev("session.complete", plan="pro", sessionId="s2"))
+        await self.cp.handle_webhook_event(self.ev("subscription.activated", plan="pro", subscriptionId="sub"))
+        self.assertEqual(0, self.balance["u1"])
+        self.assertEqual("pro", self.plan["u1"])
+        await self.cp.handle_webhook_event(self.ev("order.succeeded", plan="pro", sessionId="s2", invoiceId="i1"))
+        await self.cp.handle_webhook_event(self.ev("order.succeeded", plan="pro", sessionId="s2", invoiceId="i1"))
+        self.assertEqual(350, self.balance["u1"])
+        await self.cp.handle_webhook_event(self.ev("order.succeeded", plan="pro", sessionId="s2", invoiceId="i2"))
+        self.assertEqual(700, self.balance["u1"])
+
+    async def test_cancel_keeps_balance(self):
+        self.balance["u1"] = 120
+        await self.cp.handle_webhook_event(self.ev("subscription.cancelled", plan="pro"))
+        self.assertEqual(120, self.balance["u1"])
+        self.assertEqual("free", self.plan["u1"])
+
+    async def test_legacy_shape_and_failed_order(self):
+        await self.cp.handle_webhook_event({"order": {"status": "FAILED", "sessionId": "s3",
+                                                      "metadata": {"user_id": "u1", "product_key": "topup_10"}}})
+        self.assertEqual(0, self.balance["u1"])
+        await self.cp.handle_webhook_event({"order": {"status": "SUCCEEDED", "sessionId": "s3",
+                                                      "metadata": {"user_id": "u1", "product_key": "topup_10"}}})
+        self.assertEqual(100, self.balance["u1"])
+
+    async def test_failed_balance_write_releases_claim(self):
+        released = []
+
+        async def release(key):
+            released.append(key)
+            self.ledger.discard(key)
+            return True
+
+        boom = MagicMock()
+        boom.table.side_effect = RuntimeError("supabase down")
+        with patch("modules.insforge_client.delete_account_credit_event", release), \
+             patch("modules.supabase_client.get_supabase", return_value=boom):
+            await self.cp.handle_webhook_event(self.ev("order.succeeded", sessionId="s9", orderId="o9"))
+        self.assertEqual(["clink:checkout:s9"], released)
+        await self.cp.handle_webhook_event(self.ev("session.complete", sessionId="s9"))
+        self.assertEqual(100, self.balance["u1"])
+
+    async def test_guest_checkout_resolves_by_email(self):
+        with patch.object(self.cp, "_find_user_by_email", AsyncMock(return_value="u1")):
+            await self.cp.handle_webhook_event({"type": "order.succeeded", "data": {"object": {
+                "sessionId": "s10", "referenceCustomerId": "anon-topup_10-1", "customerEmail": "a@b.c",
+                "metadata": {"product_key": "topup_10"}}}})
+        self.assertEqual(100, self.balance["u1"])
+
+
+class AccountMirrorRaceTest(unittest.IsolatedAsyncioTestCase):
+    async def test_concurrent_create_falls_back_to_update(self):
+        from modules import insforge_client
+        calls = []
+
+        class Resp:
+            def __init__(self, code, data=None): self.status_code, self._d = code, data
+            def json(self): return self._d
+
+        class Client:
+            async def __aenter__(self): return self
+            async def __aexit__(self, *a): return False
+            async def get(self, *a, **k): calls.append("get"); return Resp(200, [])
+            async def post(self, *a, **k): calls.append("post"); return Resp(409)
+            async def patch(self, *a, **k): calls.append("patch"); return Resp(204)
+
+        with patch.object(insforge_client, "enabled", return_value=True), \
+             patch.object(insforge_client.httpx, "AsyncClient", lambda **k: Client()):
+            ok = await insforge_client.save_account_profile({"id": "u1", "email": "a@b.c"})
+        self.assertTrue(ok)
+        self.assertEqual(["get", "post", "patch"], calls)
+
+
+def test_new_free_account_gets_v2_starter_credits(monkeypatch):
+    from unittest.mock import MagicMock
+    from modules import supabase_client
+
+    sb = MagicMock()
+    query = sb.table.return_value.update.return_value
+    for name in ("eq", "gt"):
+        getattr(query, name).return_value = query
+    query.execute.return_value = MagicMock(data=[{"id": "u1"}])
+    monkeypatch.setattr(supabase_client, "get_supabase", lambda: sb)
+    monkeypatch.setenv("ANALOOK_CREDIT_PRICING", "v2")
+    assert supabase_client.normalize_new_free_tier_credits("u1")
+    sb.table.return_value.update.assert_called_with({"credits_balance": 30, "credits_monthly_quota": 30})
+    monkeypatch.setenv("ANALOOK_CREDIT_PRICING", "legacy")
+    supabase_client.normalize_new_free_tier_credits("u1")
+    sb.table.return_value.update.assert_called_with({"credits_balance": 2, "credits_monthly_quota": 2})

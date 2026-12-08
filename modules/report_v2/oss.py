@@ -268,6 +268,7 @@ async def _github(owner: str, repo: str, *, deep: bool = True) -> dict:
         if not deep:
             return out
         full, today = info.get("full_name") or f"{owner}/{repo}", datetime.now(timezone.utc).date()
+        out["full_name"] = full
         since = (today - timedelta(days=31 * WAYBACK_MONTHS)).isoformat()
         releases, readme, contrib, forks, daily, points = await asyncio.gather(
             _get(client, f"/repos/{owner}/{repo}/releases", per_page=30),
@@ -326,7 +327,8 @@ def _links_repo(text: str, owner: str, repo: str) -> bool:
 
 def _about(text: str, owner: str, repo: str) -> bool:
     """Links the repo, or names it as a whole word (`tool` does not match `toolkit` or `tool-lite`)."""
-    name = r"[\s_.-]?".join(re.escape(part) for part in re.split(r"[_.-]+", repo) if part)
+    name = (r"\." if repo.startswith(".") else "") + r"[\s_.-]?".join(
+        re.escape(part) for part in re.split(r"[_.-]+", repo) if part)
     return _links_repo(text, owner, repo) or bool(re.search(rf"(?<![A-Za-z0-9_-]){name}(?![A-Za-z0-9_-])", text, re.I))
 
 
@@ -378,7 +380,7 @@ async def collect_oss(target: dict, mine: dict, *, data_budget_usd: float = 1.0)
         if len(gh["points"]) > 1:
             pts = "；".join(f"{d} {n:,}" for d, n in gh["points"])
             reg.add(name, "star_history", f"Star 累计数（Wayback Machine 每月一份仓库页面存档，最后一个点是今天的 GitHub API 实时值）：{pts}",
-                    f"https://web.archive.org/web/*/github.com/{owner}/{repo}", source=SRC_WB, confidence="medium")
+                    f"https://web.archive.org/web/*/github.com/{gh.get('full_name') or f'{owner}/{repo}'}", source=SRC_WB, confidence="medium")
         if not gh["daily"] and len(gh["points"]) < 4:
             reg.gap(name, "star_history", "GH Archive 没有该仓库的 star 事件，Wayback 存档也不足 3 个月", "拐点无法定位")
         reg.gap(name, "star_history", f"GitHub 自 2026 年 7 月起只向仓库管理员开放 stargazer 列表，GH Archive 的 star 事件在 "

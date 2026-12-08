@@ -185,9 +185,13 @@ async def _start_report_v2(user: dict, kind: str, body: dict, hint: str) -> dict
     spec, err = report_v2.validate(body, kind)
     if err:
         return {"error": "INVALID_ARGUMENT", "hint": err}
+    cached = await report_v2.find_cached(spec, user.get("id"))
     charge, charge_error = await _charge_task(user, report_v2.KINDS[kind]["task"])
     if charge_error:
         return charge_error
+    if cached:
+        job_id = report_v2.start_cached(user, spec, charge, cached, _persist_report_v2, surface="mcp")
+        return {"job_id": job_id, "status": "completed", "hint": hint}
     job_id = report_v2.start(user, spec, charge, _persist_report_v2, surface="mcp")
     return {"job_id": job_id, "status": "started", "hint": hint}
 
@@ -462,7 +466,7 @@ async def run_growth_audit(
     Every claim carries evidence IDs and a confidence level. Benchmarks are
     picked automatically when none are given. Takes ~10 minutes. Charges the
     run_growth_audit price (see estimate_cost); refunded in full if the job
-    fails or the report misses the quality bar (75/100, no hard redlines).
+    fails or the report misses the quality bar (70/100, no hard redlines).
     Poll get_growth_audit(job_id) until status is 'completed' or 'below_bar'.
 
     Args:
@@ -517,7 +521,7 @@ async def run_growth_plan(
 
     Every figure carries a source, date and confidence. Charges run_growth_plan
     credits (see estimate_cost); refunded in full if the job fails or the report
-    misses the quality bar (75/100 and no hard redlines). Takes ~10-20 minutes.
+    misses the quality bar (70/100 and no hard redlines). Takes ~10-20 minutes.
     Poll get_growth_plan(job_id); the conclusion card appears before the full report.
 
     Args:

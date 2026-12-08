@@ -41,7 +41,8 @@
   .gp-quick { margin:28px 0 0; padding:20px 22px; border:1px solid #111; border-radius:24px; background:#f7f7f0; }
 .gp-quick h2 { font-family:"Josefin Slab","LXGW WenKai",serif; font-weight:400; font-size:22px; margin:0 0 4px; }
 .gp-quick .gp-quick-tag { color:#555; font-size:13px; margin:0 0 12px; }
-.gp-quick .gp-quick-head { font-weight:600; margin:0 0 10px; }
+.gp-quick .gp-quick-head { font-weight:600; font-size:20px; line-height:1.45; margin:0 0 14px; }
+.gp-quick .gp-quick-so { display:block; color:#355446; margin-top:4px; }
 .gp-quick ol { margin:0; padding-left:20px; display:grid; gap:10px; }
 .gp-quick .gp-quick-src { display:block; color:#555; font-size:12px; margin-top:2px; }
 .gp-quick .gp-quick-src a { color:#355446; }
@@ -67,6 +68,15 @@
   .gp-report { line-height:1.75; }
   .gp-report table { border-collapse:collapse; font-size:14px; display:block; overflow-x:auto; }
   .gp-report th, .gp-report td { border:1px solid #ddd; padding:6px 8px; }
+  .gp-lock { margin:28px 0 12px; padding:24px; border:1px solid #111; border-radius:24px; background:#fff; }
+  .gp-lock h2 { font-family:"Josefin Slab","LXGW WenKai",serif; font-weight:400; font-size:26px; margin:0 0 8px; }
+  .gp-outline { display:grid; gap:14px; margin:14px 0 18px; }
+  .gp-outline h3 { font-size:15px; margin:0 0 6px; }
+  .gp-outline ul { margin:0; padding-left:18px; display:grid; gap:4px; font-size:14px; }
+  .gp-outline .gp-blur { display:block; filter:blur(4px); user-select:none; color:#555; font-size:13px; }
+  .gp-lock-cta { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-top:14px; }
+  .gp-btn.gp-alt { background:#C0D696; color:#111; border:1px solid #111; }
+  .gp-lock-msg { color:#a40000; min-height:1em; margin:10px 0 0; }
   .gp-hidden { display:none; }
 </style>
 </head>
@@ -84,13 +94,14 @@
     <div><label for="gp-name">Product name (optional)</label><input id="gp-name" placeholder="Defaults to the domain"/></div>
     <div><label for="gp-comps">Competitor URLs (1–3, separated by commas or new lines)</label><textarea id="gp-comps" rows="3" placeholder="creem.io" required></textarea></div>
     <button class="gp-btn" id="gp-submit" type="submit">Generate plan (<span id="gp-credits">250</span> credits)</button>
-    <div class="gp-note">Takes about 10–20 minutes. If the job fails, or the report misses our quality bar (75 points and zero red lines), your credits are refunded in full.</div>
+    <div class="gp-note">Takes about 10–20 minutes. If the job fails, or the report misses our quality bar (70 points and zero red lines), your credits are refunded in full.</div>
     <div class="gp-err" id="gp-err"></div>
   </form>
 
   <div id="gp-status" class="gp-status gp-hidden"></div>
   <div id="gp-quick" class="gp-quick gp-hidden" aria-live="polite"></div>
   <div id="gp-progress" class="gp-progress gp-hidden" aria-live="polite"></div>
+  <div id="gp-lock" class="gp-lock gp-hidden" aria-live="polite"></div>
   <div id="gp-card" class="gp-card gp-hidden"></div>
   <article id="gp-report" class="gp-report gp-hidden"></article>
 </div>
@@ -166,6 +177,7 @@
         if (e.url && /^https?:\/\//.test(e.url)) { const a = el('a', label); a.href = e.url; a.target = '_blank'; a.rel = 'noopener nofollow'; src.appendChild(a); }
         else src.appendChild(document.createTextNode(label));
       });
+      if (p.so_what) li.appendChild(el('span', 'What it means: ' + p.so_what, 'gp-quick-so'));
       li.appendChild(src); ol.appendChild(li);
     });
     box.appendChild(ol);
@@ -175,9 +187,9 @@
     const box = $('gp-progress');
     $('gp-status').classList.add('gp-hidden');
     const k = kindOf(d);
-    const steps = d.kind === 'scan' ? [['collect','Collect public data (SEO, search, social, site)'],['research',k.research]]
+    const steps = (d.kind === 'scan' || d.preview) ? [['collect','Collect public data (SEO, search, social, site)'],['research',k.research]]
       : [['collect',d.kind === 'oss' ? 'Collect GitHub stars, releases and launch posts' : 'Collect public data (traffic, SEO, pricing, social)'],['research',k.research],['plan',k.plan],['review','Quality check and scoring']];
-    if (d.lang === 'en' && d.kind !== 'scan') steps.push(['translate','Translate into English']);
+    if (d.lang === 'en' && d.kind !== 'scan' && !d.preview) steps.push(['translate','Translate into English']);
     const idx = Math.max(0, steps.findIndex(s => s[0] === d.stage));
     box.replaceChildren(); box.classList.remove('gp-hidden');
     const top = el('div', null, 'gp-progress-top'); top.appendChild(el('strong', k.gen)); const pct = el('span', (d.progress || 0) + '%'); top.appendChild(pct); box.appendChild(top);
@@ -193,6 +205,59 @@
     const draw = () => { const el_ = base + Math.floor((Date.now() - at) / 1000); time_.textContent = el_ < (d.expected_s || 900) - 30 ? 'Elapsed ' + fmt(el_) + ' · about ' + Math.max(1, Math.round((d.expected_s - el_) / 60)) + ' min left' : 'Elapsed ' + fmt(el_) + ' · taking longer than usual: extra quality rounds are running'; };
     clearInterval(tick); draw(); tick = setInterval(draw, 1000);
   }
+  const T = {"outline": [["Verdict card", ["One-line verdict, competitor turning points and best channel", "3 next actions, each with budget, owner, metric and stop rule"]], ["Part A · Competitor research", ["A1 Product and business model", "A2 Benchmark map", "A3 Website evolution and turning points", "A4 Traffic and acquisition channels", "A5 SEO and GEO", "A6 Social media teardown", "A7 Growth flywheel and partnerships", "A8 User complaints and evidence audit"]], ["Part B · Execution plan", ["B1 Website change list", "B2 One-line positioning", "B3 Cold start plan ($1,000)", "B4 Scale plan ($10,000/month)", "B5 Keywords and page ownership", "B6 Ready-to-publish blog and social posts", "B7 Brand voice guide", "B8 30-day schedule and review"]]], "lock_h": "Your full growth plan is one step away", "lock_p": "The first take above uses the data we just collected. The full plan turns it into research you can trust and a plan you can run:", "price": "Unlock for {u} more credits. The {s} credits from this preview count toward the {p}-credit plan. About 10–15 minutes, full refund if it fails or misses our quality bar (70 points, zero red lines).", "unlock": "Unlock the full plan", "pro": "Get Pro · $29/month, 350 credits", "plans": "See all plans", "short": "You need {u} credits to unlock. Pro gives you 350 credits a month, enough for this plan.", "expired": "This preview has expired. Start a new plan from the workspace.", "converted": "Unlocked. The full plan is in your reports.", "waiting": "Payment received? Adding your credits…", "wait_h": "What is being written", "sample": "Every claim cites its source, date and confidence.", "failed": "Could not unlock right now ({c}). Please try again.", "ws": "/workspace.html", "gp": "/growth-plan.html", "pricing": "/pricing.html"};
+  const autoUnlock = new URLSearchParams(location.search).get('unlock') === '1';
+  function fill(s, d) { return s.replace('{u}', d.unlock_credits).replace('{s}', d.preview_credits).replace('{p}', d.plan_credits); }
+  function outline(blur) {
+    const wrap = el('div', null, 'gp-outline');
+    T.outline.forEach(([h, items]) => {
+      const sec = el('div'); sec.appendChild(el('h3', h)); const ul = el('ul');
+      items.forEach(i => { const li = el('li', i); if (blur) { const b = el('span', T.sample, 'gp-blur'); b.setAttribute('aria-hidden', 'true'); li.appendChild(b); } ul.appendChild(li); });
+      sec.appendChild(ul); wrap.appendChild(sec);
+    });
+    return wrap;
+  }
+  function renderOutline(d) {
+    const box = $('gp-lock');
+    if (d.preview || d.kind !== 'plan') { box.classList.add('gp-hidden'); return; }
+    if (box.dataset.mode === 'outline') return;
+    box.dataset.mode = 'outline'; box.replaceChildren(); box.classList.remove('gp-hidden');
+    box.appendChild(el('h2', T.wait_h)); box.appendChild(el('p', T.sample, 'gp-progress-foot')); box.appendChild(outline(false));
+  }
+  function spec(d) {
+    return { own_url: d.product.url, own_name: d.product.name, competitor_urls: (d.competitors || []).map(c => c.url).join(','), lang: d.lang, from_preview: d.job_id };
+  }
+  async function unlock(d, msg, tries) {
+    msg.textContent = '';
+    const r = await fetch('/api/v2/growth-plan', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() }, body: JSON.stringify(spec(d)) });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok && j.job_id) { window.analookTrack?.('preview_unlocked', { job_id: d.job_id }); location.href = T.gp + '?job=' + encodeURIComponent(j.job_id); return; }
+    if (r.status === 402 && tries > 0) { msg.textContent = T.waiting; setTimeout(() => unlock(d, msg, tries - 1), 5000); return; }
+    msg.textContent = r.status === 402 ? fill(T.short, d) : r.status === 409 ? T.expired : T.failed.replace('{c}', r.status);
+  }
+  async function buyPro(d, msg) {
+    window.analookTrack?.('checkout_started', { plan: 'pro', surface: 'growth_plan_preview' });
+    const back = location.origin + T.gp + '?job=' + encodeURIComponent(d.job_id);
+    const r = await fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() },
+      body: JSON.stringify({ plan: 'pro', success_url: back + '&unlock=1', cancel_url: back }) });
+    const j = await r.json().catch(() => ({}));
+    if (j.url) location.href = j.url; else msg.textContent = T.failed.replace('{c}', r.status);
+  }
+  function renderLocked(d) {
+    const box = $('gp-lock'); box.dataset.mode = 'locked'; box.replaceChildren(); box.classList.remove('gp-hidden');
+    if (d.converted) { box.appendChild(el('p', T.converted)); return; }
+    d.plan_credits = Number($('gp-credits').textContent) || 250;
+    d.preview_credits = d.plan_credits - d.unlock_credits;
+    window.analookTrack?.('paywall_viewed', { surface: 'growth_plan_preview' });
+    box.appendChild(el('h2', T.lock_h)); box.appendChild(el('p', T.lock_p)); box.appendChild(outline(true));
+    box.appendChild(el('p', fill(T.price, d), 'gp-note'));
+    const cta = el('div', null, 'gp-lock-cta'), msg = el('p', '', 'gp-lock-msg');
+    const u = el('button', T.unlock, 'gp-btn'); u.type = 'button'; u.onclick = () => unlock(d, msg, 0);
+    const p = el('button', T.pro, 'gp-btn gp-alt'); p.type = 'button'; p.onclick = () => buyPro(d, msg);
+    const a = el('a', T.plans); a.href = T.pricing;
+    cta.append(u, p, a); box.append(cta, msg);
+    if (autoUnlock && !box.dataset.tried) { box.dataset.tried = '1'; unlock(d, msg, 12); }
+  }
   function hideProgress() { clearInterval(tick); $('gp-progress').classList.add('gp-hidden'); }
   async function poll(jobId) {
     const r = await fetch('/api/v2/report/' + encodeURIComponent(jobId), { headers: { Authorization: 'Bearer ' + token() } });
@@ -206,7 +271,9 @@
     const d = await r.json();
     setKind(d);
     if (d.card && d.card.verdict) renderCard(d.card);
-    if (d.status === 'running') { renderQuick(d.quick); renderProgress(d); return; }
+    if (d.status === 'running') { renderQuick(d.quick); renderProgress(d); renderOutline(d); return; }
+    $('gp-lock').classList.add('gp-hidden');
+    if (d.status === 'locked') { hideProgress(); clearInterval(timer); $('gp-status').classList.add('gp-hidden'); renderQuick(d.quick); renderLocked(d); return; }
     hideProgress(); renderQuick(null);
     clearInterval(timer);
     if (d.status === 'failed') { setStatus(d.error === 'ServerRestart' ? 'A server update interrupted this job and your credits were refunded. Please start it again from the workspace.' : 'Generation failed and your credits were refunded. Please try again later.'); return; }
