@@ -725,12 +725,17 @@ class QuickTakeTests(unittest.TestCase):
         from modules.report_v2.quick import validate
         bad = [
             {"text": "Creem 增长 40% [E1]", "evidence": ["E1"]},
-            {"text": "Paddle 流量是 Creem 的 2.1 倍 [E1][E2]", "evidence": ["E1", "E2"]},
+            {"text": "Paddle 流量是 Creem 的 3.1 倍 [E1][E2]", "evidence": ["E1", "E2"]},
             {"text": "Paddle commands 3x Creem's traffic", "evidence": ["E1", "E2"]},
             {"text": "Creem 直接流量高", "evidence": ["E9"]},
             {"text": "Creem 直接流量高 E9", "evidence": ["E1"]},
         ]
         self.assertIsNone(validate({"points": bad}, self.ITEMS))
+        ok = validate({"points": [{"text": "Paddle 流量约是 Creem 的 2.1 倍（769,679 vs 358,010）[E1][E2]",
+                                   "evidence": ["E1", "E2"]}]}, self.ITEMS)
+        self.assertEqual(len(ok["points"]), 1)
+        self.assertIsNone(validate({"points": [{"text": "Creem 直接流量 59.3% [E1]，Paddle 约是它的 2.1 倍", "evidence": ["E1", "E2"]}]},
+                                   self.ITEMS))
         q = validate({"headline": "Paddle 大 5 倍", "points": [{"text": "Creem 直接流量 59.3% [E1]", "evidence": ["E1"]}]},
                      self.ITEMS)
         self.assertEqual(q["headline"], "")

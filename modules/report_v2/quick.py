@@ -8,7 +8,7 @@ _SYSTEM = {
     "zh": (
         "你是增长分析师。数据刚采集完，完整报告还在写。只根据下面证据表里的事实，给出 3 条最值得先知道的初步判断，"
         "比较 {brand} 和 {competitors}。每条判断一两句话，必须引用证据编号（如 E3），不许出现证据表里没有的数字或事实；"
-        "数字必须原样照抄证据表，不要自己计算倍数、差值或百分比；"
+        "数字必须原样照抄证据表；可以写两家同一指标的倍数（如「约 19.8 倍」），系统会核对，但不要自己算差值或百分比；"
         "数据不足时直说，并把置信度标 low。"
         "headline 用一句大白话下结论：谁领先、主要靠什么、{brand} 最该先做什么，不写数字。"
         "每条判断再配一句 so_what：这对 {brand} 意味着什么、该怎么做，不写数字。只输出 JSON："
@@ -19,7 +19,7 @@ _SYSTEM = {
         "Using only facts in the evidence table below, give the 3 preliminary findings most worth knowing first, "
         "comparing {brand} with {competitors}. Keep each finding to one or two sentences, cite evidence IDs (like E3), "
         "and never use a number or fact that is not in the table; "
-        "copy numbers exactly as written and do not compute ratios, differences or percentages; say so when data is thin and mark it low. "
+        "copy numbers exactly as written; you may state a ratio between two numbers in the table (like 19.8x), which is checked, but do not compute differences or percentages; say so when data is thin and mark it low. "
         "Make the headline a plain-language verdict with no numbers: who is ahead, mainly why, and what {brand} should do first. "
         "Give each finding a so_what with no numbers: what it means for {brand} and what to do about it. Output JSON only: "
         '{{"headline":"one-sentence verdict","points":[{{"text":"finding","so_what":"what it means for us","evidence":["E1"],"confidence":"low|medium"}}]}}'
@@ -33,21 +33,34 @@ def _parse(text: str) -> dict:
 
 
 _NUM = re.compile(r"\d[\d,]*(?:\.\d+)?")
-_RATIO = re.compile(r"\d(?:\.\d+)?\s*(?:x\b|×|倍)", re.I)
+_RATIO = re.compile(r"(\d+(?:\.\d+)?)\s*(?:x\b|×|倍)", re.I)
 
 
 def _nums(text: str) -> set[str]:
     return {n.replace(",", "").rstrip(".") for n in _NUM.findall(re.sub(r"E\d+", "", text))}
 
 
+def _near_values(text: str, m: re.Match, allowed: set[str]) -> list[float]:
+    """The two sourced numbers a ratio compares: right after it (e.g. "19.8x (358,010 vs 18,095)"), else right before."""
+    def pick(chunk: str) -> list[float]:
+        return [float(n) for n in (x.replace(",", "").rstrip(".") for x in _NUM.findall(re.sub(r"E\d+", "", chunk)))
+                if n in allowed]
+    after = pick(text[m.end():m.end() + 120])
+    return after[:2] if len(after) >= 2 else pick(text[max(0, m.start() - 120):m.start()])[-2:]
+
+
 def _numbers_sourced(text: str, cited: list[dict]) -> bool:
-    """Every number must appear verbatim in a cited evidence claim; computed ratios are rejected."""
-    if _RATIO.search(text):
-        return False
+    """Every number must appear verbatim in a cited evidence claim; a ratio must match the two numbers it compares."""
     allowed = set()
     for c in cited:
         allowed |= _nums(f"{c['claim']} {c.get('date', '')}")
-    return _nums(text) <= allowed
+    ratios = set()
+    for m in _RATIO.finditer(text):
+        r, pair = float(m.group(1)), _near_values(text, m, allowed)
+        if len(pair) < 2 or min(pair) <= 0 or abs(max(pair) / min(pair) - r) > 0.05 * r + 0.05:
+            return False
+        ratios.add(m.group(1))
+    return _nums(text) - ratios <= allowed
 
 
 _SOURCE_EN = [
@@ -88,7 +101,7 @@ def validate(raw: dict, items: list[dict], lang: str = "zh") -> dict | None:
         if not _numbers_sourced(text, [by_id[e] for e in set(ids) | set(cited)]):
             continue
         so_what = str(p.get("so_what") or "").strip()
-        if so_what and not _numbers_sourced(so_what, [by_id[e] for e in set(ids) | set(cited)]):
+        if so_what and not _numbers_sourced(so_what, items):
             so_what = ""
         points.append({
             "text": text,
@@ -102,6 +115,7 @@ def validate(raw: dict, items: list[dict], lang: str = "zh") -> dict | None:
     headline = str(raw.get("headline") or "").strip()
     if not _numbers_sourced(headline, items):
         headline = ""
+    headline = headline or next((p["so_what"] for p in points if p["so_what"]), "")
     return {"headline": headline, "points": points}
 
 
