@@ -1239,6 +1239,11 @@ def test_last_redline_in_a_budget_table_stays_when_total_sits_below_it():
     with mock.patch.object(R, "check", return_value=[]):
         table._clear_last_redlines(final)
     assert final["redlines"] and "PH launch" in table.chapters["B3"]
+    plan = _stripper({"B3": "| Channel | Budget |\n|---|---|\n| Reddit | $200 |\n| PH launch | $800 |"})
+    final = {"score": 78.0, "redlines": [{"type": "unsourced_number", "chapter": "B3", "detail": "| PH launch | $800 |"}]}
+    with mock.patch.object(R, "check", return_value=[]):
+        plan._clear_last_redlines(final)
+    assert final["redlines"] and "PH launch" in plan.chapters["B3"]
 
 
 def test_english_price_named_as_plan_still_needs_a_source():

@@ -276,8 +276,9 @@ class Engine:
             head = (r.get("detail") or r.get("quote") or "").strip()[:60]
             for text in self.chapters.values():
                 for table in re.findall(r"(?:^[ \t]*\|.*\n?)+", text, re.M):
-                    # A row of a budget/total table cannot go: a total in or below the table would no longer add up.
-                    if squash(head) in squash(table) and (TOTAL_WORD.search(text) or "$" in table):
+                    # A budget row or a row under a total cannot go: the budget or total would no longer add up.
+                    rows = [ln for ln in table.splitlines() if squash(head) in squash(ln)]
+                    if squash(head) in squash(table) and (TOTAL_WORD.search(text) or not rows or any("$" in ln for ln in rows)):
                         return
         kept = dict(self.chapters)
         self._strip_units(final["redlines"])
