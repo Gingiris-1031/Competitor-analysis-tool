@@ -1066,3 +1066,16 @@ def test_last_redline_stays_when_below_bar_or_not_strippable():
             eng._clear_last_redlines(final)
         assert final["redlines"] == before
     assert "共享" in eng.chapters["A2"]
+
+
+def test_last_redline_stays_when_markdown_hides_the_quote_or_it_sits_in_a_table():
+    bold = _stripper({"A2": "**两家共享大量自然搜索词**（E5）。\n**所以我们该：** 做对比页。"})
+    final = {"score": 78.0, "redlines": [{"type": "conclusion_contradicts_data", "chapter": "A2", "quote": "两家共享大量自然搜索词（E5）"}]}
+    with mock.patch.object(R, "check", return_value=[]):
+        bold._clear_last_redlines(final)
+    assert final["redlines"] and "共享" in bold.chapters["A2"]
+    table = _stripper({"B3": "| 渠道 | 预算 |\n|---|---|\n| PH 发布 | $300 |\n| 合计 | $1,000 |"})
+    final = {"score": 78.0, "redlines": [{"type": "unsourced_number", "chapter": "B3", "detail": "| PH 发布 | $300 |"}]}
+    with mock.patch.object(R, "check", return_value=[]):
+        table._clear_last_redlines(final)
+    assert final["redlines"] and "PH 发布" in table.chapters["B3"]

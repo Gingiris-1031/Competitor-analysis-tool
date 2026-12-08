@@ -238,9 +238,14 @@ class Engine:
         sentences, then re-check. It stays blocked if any redline is still found or a flagged quote survives."""
         if final["score"] < SELL_SCORE or not final["redlines"] or any(r["type"] not in STRIPPABLE for r in final["redlines"]):
             return
+        squash = lambda t: re.sub(r"[\s*`_#>]+", "", str(t))
+        for r in final["redlines"]:
+            head = (r.get("detail") or r.get("quote") or "").strip()[:60]
+            if head.startswith("|") or any(ln.lstrip().startswith("|") and squash(head) in squash(ln)
+                                           for ln in "\n".join(self.chapters.values()).splitlines()):
+                return
         kept = dict(self.chapters)
         self._strip_units(final["redlines"])
-        squash = lambda t: re.sub(r"\s+", "", str(t))
         text = squash("\n".join(self._checkable().values()))
         left = R.redlines(R.check(self._checkable(), self.card, self.reg.ids(), self.lang, self.audit_date,
                                   evidence_text=self.reg.render(), limits=self._limits()))
@@ -389,10 +394,11 @@ class Engine:
                 self._strip_units(judge_red + R.redlines(R.check(self._checkable(), self.card, self.reg.ids(), self.lang,
                                                                  self.audit_date, evidence_text=self.reg.render(),
                                                                  limits=self._limits())))
+        self._clear_last_redlines(rounds[-1])
+        snapshots[-1] = (dict(self.chapters), snapshots[-1][1])
         pick = best_round(rounds)
         self.chapters, self.card = snapshots[pick]
         final = rounds[pick]
-        self._clear_last_redlines(final)
         sellable = final["score"] >= SELL_SCORE and not final["redlines"]
         md = self.markdown()
         a_chars = sum(R.word_count(v) for k, v in self.chapters.items() if k.startswith("A"))
