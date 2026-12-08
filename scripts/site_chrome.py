@@ -17,7 +17,7 @@ PAIRS = {
     "contact.html": "zh/contact.html", "partners.html": "zh/partners.html", "reports/index.html": "zh/reports/index.html",
     "docs/mcp.html": "zh/docs/mcp.html", "privacy.html": "zh/privacy.html", "terms.html": "zh/terms.html",
     "comparison.html": "zh/comparison.html", "autopilot.html": "zh/autopilot.html", "blog/index.html": "zh/blog/index.html",
-    "growth-plan.html": "zh/growth-plan.html",
+    "growth-plan.html": "zh/growth-plan.html", "docs/mcp-guide.html": "zh/docs/mcp-guide.html",
     # One file, served in Chinese by the /zh/scorecard and /zh/timeline routes.
     "scorecard.html": "zh/scorecard", "timeline.html": "zh/timeline",
 }
