@@ -1,9 +1,10 @@
 import asyncio
 import os
+import time
 import unittest
 from unittest import mock
 
-from modules.report_v2 import aisa, redlines as R
+from modules.report_v2 import aisa, redlines as R, service
 from modules.report_v2.engine import render_card
 from modules.report_v2.evidence import Registry, blocked_reason
 
@@ -199,6 +200,15 @@ def test_growth_plan_refunds_below_bar_and_failure(monkeypatch):
     assert refunds == ["run_growth_plan_below_bar_refund", "run_growth_plan_failed_refund"]
     view = service.public_view(below, service.jobs[below])
     assert view["refunded"] and view["sellable"] is False and "credit_charge" not in view
+
+
+def test_quality_summary_keeps_round_redlines():
+    res = {"rounds": [{"round": 0, "score": 81, "judge_flagged": 2, "items": [], "issues": [],
+                       "redlines": [{"type": "fabricated_number", "chapter": "A3", "detail": "x" * 500}]}]}
+    assert service.quality_summary(res) == [{"round": 0, "score": 81, "judge_flagged": 2,
+                                            "redlines": [{"type": "fabricated_number", "chapter": "A3"}]}]
+    assert service.quality_summary(res, details=True)[0]["redlines"][0]["detail"] == "x" * 200
+    assert service.quality_summary(None) == []
 
 
 def test_report_length_cap_is_a_redline_on_the_longest_chapter():
@@ -410,7 +420,37 @@ def test_score_skips_second_pass_far_from_gate():
             return {"items": [{"id": "R2", "score": 5}], "redlines": []}
 
     out = asyncio.run(scorer.score(FakeLLM(), "md", "ev"))
-    assert FakeLLM.calls == 1 and out["passes"] == 1
+    assert out["passes"] == 1 and out["total"] == 5
+
+
+def test_score_runs_border_passes_concurrently_and_cancels_on_failure():
+    from modules.report_v2 import scorer
+
+    class FakeLLM:
+        active = peak = 0
+
+        async def chat_json(self, *a, **k):
+            FakeLLM.active += 1
+            FakeLLM.peak = max(FakeLLM.peak, FakeLLM.active)
+            await asyncio.sleep(0.01)
+            FakeLLM.active -= 1
+            if getattr(FakeLLM, "fail", False):
+                raise RuntimeError("judge down")
+            full = [{"id": rid, "score": 10} for rid in ("R3", "R5", "R6", "R9", "R10")] + [{"id": "R1", "score": 15}]
+            return {"items": [{"id": "R2", "score": 6}] + full, "redlines": []}
+
+    out = asyncio.run(scorer.score(FakeLLM(), "md", "ev"))
+    assert out["passes"] == 2 and FakeLLM.peak == 2
+    FakeLLM.fail = True
+
+    async def go():
+        try:
+            await scorer.score(FakeLLM(), "md", "ev")
+        except RuntimeError:
+            await asyncio.sleep(0.02)
+            return [t for t in asyncio.all_tasks() if t is not asyncio.current_task()]
+
+    assert asyncio.run(go()) == []
 
 
 def test_strip_units_removes_judge_flagged_sentence_still_present_after_patch():
@@ -670,16 +710,32 @@ class QuickTakeTests(unittest.TestCase):
         self.assertEqual(q["points"][0]["confidence"], "low")
         self.assertEqual(q["points"][0]["evidence"][1]["url"], "https://x.test/2")
 
+    def test_keeps_number_free_so_what_and_labels_sources_in_english(self):
+        from modules.report_v2.quick import validate
+        items = [dict(self.ITEMS[0], source="Semrush（经 AIsa，US 库，第三方估算）")]
+        q = validate({"points": [
+            {"text": "Creem 358,010 [E1]", "so_what": "Lead with search content first", "evidence": ["E1"]}]}, items, "en")
+        self.assertEqual(q["points"][0]["so_what"], "Lead with search content first")
+        self.assertEqual(q["points"][0]["evidence"][0]["source"], "Semrush (via AIsa, US database, third-party estimate)")
+        q = validate({"points": [{"text": "Creem 358,010 [E1]", "so_what": "Grow 3x in 30 days", "evidence": ["E1"]}]}, items)
+        self.assertEqual(q["points"][0]["so_what"], "")
+        self.assertEqual(q["points"][0]["evidence"][0]["source"], "Semrush（经 AIsa，US 库，第三方估算）")
+
     def test_drops_unknown_ids_unsourced_numbers_and_ratios(self):
         from modules.report_v2.quick import validate
         bad = [
             {"text": "Creem 增长 40% [E1]", "evidence": ["E1"]},
-            {"text": "Paddle 流量是 Creem 的 2.1 倍 [E1][E2]", "evidence": ["E1", "E2"]},
+            {"text": "Paddle 流量是 Creem 的 3.1 倍 [E1][E2]", "evidence": ["E1", "E2"]},
             {"text": "Paddle commands 3x Creem's traffic", "evidence": ["E1", "E2"]},
             {"text": "Creem 直接流量高", "evidence": ["E9"]},
             {"text": "Creem 直接流量高 E9", "evidence": ["E1"]},
         ]
         self.assertIsNone(validate({"points": bad}, self.ITEMS))
+        ok = validate({"points": [{"text": "Paddle 流量约是 Creem 的 2.1 倍（769,679 vs 358,010）[E1][E2]",
+                                   "evidence": ["E1", "E2"]}]}, self.ITEMS)
+        self.assertEqual(len(ok["points"]), 1)
+        self.assertIsNone(validate({"points": [{"text": "Creem 直接流量 59.3% [E1]，Paddle 约是它的 2.1 倍", "evidence": ["E1", "E2"]}]},
+                                   self.ITEMS))
         q = validate({"headline": "Paddle 大 5 倍", "points": [{"text": "Creem 直接流量 59.3% [E1]", "evidence": ["E1"]}]},
                      self.ITEMS)
         self.assertEqual(q["headline"], "")
@@ -834,3 +890,192 @@ def test_finished_audit_emails_the_v2_report_link(monkeypatch):
     assert sent == [{"to_email": "a@b.co", "product_name": spec["brand"]["name"], "job_id": job_id, "lang": "zh",
                      "report_url": f"https://www.analook.com/zh/growth-plan.html?job={job_id}"}]
     assert "user_email" not in service.public_view(job_id, service.jobs[job_id])
+
+
+def test_cached_report_matches_only_the_same_spec():
+    spec = {"kind": "plan", "lang": "en", "brand": {"name": "A", "url": "https://a.com"},
+            "competitors": [{"name": "B", "url": "https://b.com"}, {"name": "C", "url": "https://c.com/"}]}
+    view = {"kind": "plan", "lang": "en", "sellable": True, "markdown": "# r",
+            "product": {"name": "a", "url": "https://A.com/"},
+            "competitors": [{"url": "https://c.com"}, {"url": "https://b.com"}]}
+    assert service.same_report(view, spec)
+    assert not service.same_report({**view, "product": {"name": "Other", "url": "https://a.com"}}, spec)
+    audit = {**spec, "kind": "audit", "competitors": []}
+    assert service.same_report({**view, "kind": "audit"}, audit)
+    assert not service.same_report({**view, "lang": "zh"}, spec)
+    assert not service.same_report({**view, "sellable": False}, spec)
+    assert not service.same_report({**view, "competitors": [{"url": "https://b.com"}]}, spec)
+    assert not service.same_report({**view, "kind": "audit"}, spec)
+
+
+def test_start_cached_hands_over_a_completed_copy():
+    spec = {"kind": "plan", "lang": "zh", "brand": {"name": "A", "url": "https://a.com"},
+            "competitors": [{"name": "B", "url": "https://b.com"}]}
+    cached = {"score": 80, "markdown": "# r", "evidence": [], "gaps": [], "timing": {"total_s": 600},
+              "card": {"verdict": "v"}, "cached_from": "gp-old", "cached_at": "2026-12-01T00:00:00Z"}
+    saved = {}
+    job_id = service.start_cached({"id": "u2"}, spec, {"id": "c"}, cached, lambda j, job: saved.update({j: job}))
+    view = service.public_view(job_id, saved[job_id])
+    assert view["status"] == "completed" and view["sellable"] and view["markdown"] == "# r"
+    assert view["cached_from"] == "gp-old" and saved[job_id]["user_id"] == "u2"
+    assert service.quality_summary(saved[job_id]["result"]) == []
+    service.jobs.pop(job_id, None)
+
+
+def test_find_cached_serves_only_trusted_owners_and_counts_age_from_the_original():
+    spec = {"kind": "plan", "lang": "zh", "brand": {"name": "A", "url": "https://a.com"},
+            "competitors": [{"name": "B", "url": "https://b.com"}]}
+    view = {"kind": "plan", "lang": "zh", "sellable": True, "markdown": "# r",
+            "product": {"name": "A", "url": "https://a.com"}, "competitors": [{"url": "https://b.com"}]}
+    now = time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime())
+    seen = {}
+
+    async def lookup(url, since, owners):
+        seen["owners"] = owners
+        return [{"id": "gp-copy", "created_at": now,
+                 "report": {"report_v2": {**view, "cached_from": "gp-old", "cached_at": "2020-01-01T00:00:00Z"}}},
+                {"id": "gp-fresh", "created_at": now, "report": {"report_v2": view}}]
+
+    with mock.patch.dict(os.environ, {"ANALOOK_REPORT_V2_CACHE_OWNERS": "pre"}), \
+            mock.patch("modules.insforge_client.find_report_v2", side_effect=lookup):
+        hit = asyncio.run(service.find_cached(spec, "u1"))
+    assert seen["owners"] == ["pre", "u1"]
+    assert hit["cached_from"] == "gp-fresh"
+    with mock.patch.dict(os.environ, {"ANALOOK_REPORT_V2_CACHE_OWNERS": ""}):
+        assert asyncio.run(service.find_cached(spec)) is None
+
+
+def test_find_cached_skips_scans_and_survives_lookup_errors():
+    spec = {"kind": "scan", "lang": "zh", "brand": {"url": "https://a.com"}, "competitors": []}
+    assert asyncio.run(service.find_cached(spec)) is None
+    with mock.patch("modules.insforge_client.find_report_v2", side_effect=RuntimeError("down")):
+        assert asyncio.run(service.find_cached({**spec, "kind": "plan"})) is None
+
+
+def test_aisa_get_retries_upstream_5xx_once_charged():
+    class Resp:
+        def __init__(self, code):
+            self.status_code, self.headers, self.text = code, {"content-type": "application/json"}, ""
+
+        def json(self):
+            return {"ok": 1}
+
+    codes = iter([503, 500, 200])
+
+    class Client:
+        def __init__(self, *a, **k):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+        async def get(self, *a, **k):
+            return Resp(next(codes))
+
+    c = aisa.AisaClient(budget_usd=1)
+    with mock.patch.object(aisa.httpx, "AsyncClient", Client), mock.patch.object(aisa, "RETRY_BACKOFF_S", 0), \
+            mock.patch.object(aisa, "_cache_read", return_value=None), mock.patch.object(aisa, "_cache_write"), \
+            mock.patch.object(aisa, "_key", return_value="k"):
+        data, err = asyncio.run(c.get("/x", {}))
+    assert data == {"ok": 1} and err is None and len(c.calls) == 1
+
+
+def test_web_search_falls_back_when_brave_is_down():
+    async def fake_get(path, params, method="GET"):
+        if path == "/brave/web/search":
+            return None, "http_503"
+        assert method == "POST"
+        return {"results": [{"title": "T", "link": "https://r.example/1", "snippet": "s", "date": "2026-11-01"}]}, None
+
+    c = aisa.AisaClient(budget_usd=1)
+    with mock.patch.object(c, "get", side_effect=fake_get):
+        rows, err = asyncio.run(c.web_search("q", 3))
+    assert err is None and rows == [{"title": "T", "url": "https://r.example/1", "snippet": "s", "age": "2026-11-01"}]
+
+
+
+def test_aisa_get_does_not_resend_after_a_read_timeout():
+    sent = []
+
+    class Client:
+        def __init__(self, *a, **k):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+        async def get(self, *a, **k):
+            sent.append(1)
+            raise aisa.httpx.ReadTimeout("slow")
+
+    c = aisa.AisaClient(budget_usd=1)
+    with mock.patch.object(aisa.httpx, "AsyncClient", Client), mock.patch.object(aisa, "RETRY_BACKOFF_S", 0), \
+            mock.patch.object(aisa, "_cache_read", return_value=None), mock.patch.object(aisa, "_key", return_value="k"):
+        data, err = asyncio.run(c.get("/x", {}))
+    assert data is None and err == "transport_error" and len(sent) == 1
+
+
+def test_uncited_competitor_cost_is_still_flagged():
+    from modules.report_v2 import redlines as R
+    text = "## A0. 决策摘要\n\nCreem 每月内容成本 $1,500，主要投在 X。"
+    issues = R.check({"A0": text}, {}, set(), "zh", "2026-12-08")
+    assert [i for i in issues if i["type"] == "unsourced_number"]
+
+
+def test_quick_ratio_must_follow_the_order_of_the_numbers():
+    from modules.report_v2.quick import _numbers_sourced
+    cited = [{"claim": "Paddle 月访问 769,679"}, {"claim": "Creem 月访问 358,010"}]
+    assert _numbers_sourced("Paddle 约是 Creem 的 2.1 倍（769,679 vs 358,010）", cited)
+    assert not _numbers_sourced("Creem 约是 Paddle 的 2.1 倍（358,010 vs 769,679）", cited)
+    assert _numbers_sourced("Creem 约是 Paddle 的 0.47 倍（358,010 vs 769,679）", cited)
+
+
+def _stripper(chapters):
+    from modules.report_v2.engine import Engine
+
+    eng = Engine.__new__(Engine)
+    eng.chapters, eng.card, eng.lang, eng.audit_date = chapters, {}, "zh", "2026-12-08"
+    eng.reg = mock.Mock(ids=lambda: set(), render=lambda: "")
+    eng._limits = lambda: {}
+    return eng
+
+
+def test_last_judge_redline_is_dropped_when_the_report_clears_the_bar():
+    eng = _stripper({"A2": "E5 显示两家共享大量自然搜索词（E5）。Bolt 是直接竞品（E11）。\n**所以我们该：** 做对比页。"})
+    final = {"score": 78.0, "redlines": [{"type": "conclusion_contradicts_data", "chapter": "A2",
+                                          "quote": "E5 显示两家共享大量自然搜索词（E5）。"}]}
+    with mock.patch.object(R, "check", return_value=[]):
+        eng._clear_last_redlines(final)
+    assert final["redlines"] == [] and final["stripped"]
+    assert "共享" not in eng.chapters["A2"]
+
+
+def test_last_redline_stays_when_below_bar_or_not_strippable():
+    eng = _stripper({"A2": "E5 显示两家共享大量自然搜索词（E5）。\n**所以我们该：** 做对比页。"})
+    low = {"score": 69.5, "redlines": [{"type": "conclusion_contradicts_data", "chapter": "A2", "quote": "E5 显示两家共享大量自然搜索词（E5）。"}]}
+    card = {"score": 80.0, "redlines": [{"type": "card_incomplete", "chapter": "card", "detail": "缺停止条件"}]}
+    for final in (low, card):
+        before = list(final["redlines"])
+        with mock.patch.object(R, "check", return_value=[]):
+            eng._clear_last_redlines(final)
+        assert final["redlines"] == before
+    assert "共享" in eng.chapters["A2"]
+
+
+def test_last_redline_stays_when_markdown_hides_the_quote_or_it_sits_in_a_table():
+    bold = _stripper({"A2": "**两家共享大量自然搜索词**（E5）。\n**所以我们该：** 做对比页。"})
+    final = {"score": 78.0, "redlines": [{"type": "conclusion_contradicts_data", "chapter": "A2", "quote": "两家共享大量自然搜索词（E5）"}]}
+    with mock.patch.object(R, "check", return_value=[]):
+        bold._clear_last_redlines(final)
+    assert final["redlines"] and "共享" in bold.chapters["A2"]
+    table = _stripper({"B3": "| 渠道 | 预算 |\n|---|---|\n| PH 发布 | $300 |\n| 合计 | $1,000 |"})
+    final = {"score": 78.0, "redlines": [{"type": "unsourced_number", "chapter": "B3", "detail": "| PH 发布 | $300 |"}]}
+    with mock.patch.object(R, "check", return_value=[]):
+        table._clear_last_redlines(final)
+    assert final["redlines"] and "PH 发布" in table.chapters["B3"]

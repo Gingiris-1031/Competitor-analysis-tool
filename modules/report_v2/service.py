@@ -47,6 +47,8 @@ jobs: dict[str, dict] = {}
 # sibling Fly machine (and MCP calls landing there) can still answer polls for it.
 snapshot_hook = None
 SNAPSHOT_EVERY_S = 10
+CACHE_DAYS = int(os.getenv("ANALOOK_REPORT_V2_CACHE_DAYS", "30"))
+CACHED_KINDS = ("plan", "audit")
 MAX_RESUMES = 2
 
 
@@ -289,7 +291,22 @@ def public_view(job_id: str, job: dict) -> dict:
         )
     if job["status"] == "failed":
         view["error"] = job.get("error")
+    if job.get("cached_from"):
+        view.update(cached_from=job["cached_from"], cached_at=job.get("cached_at"))
     return view
+
+
+def quality_summary(res: dict | None, *, details: bool = False) -> list:
+    """Per-round score and redline types, kept with the stored report so below-bar runs can be diagnosed.
+    Draft excerpts (``details``) go only to server logs, never to stored reports."""
+    def red(i):
+        out = {"type": i.get("type"), "chapter": i.get("chapter")}
+        if details:
+            out["detail"] = str(i.get("detail") or i.get("quote") or "")[:200]
+        return out
+    return [{"round": r.get("round"), "score": r.get("score"), "judge_flagged": r.get("judge_flagged"),
+             "redlines": [red(i) for i in r.get("redlines") or []]}
+            for r in (res or {}).get("rounds") or []]
 
 
 async def _refund(job: dict, reason: str) -> None:
@@ -390,7 +407,7 @@ async def _quick(job: dict, eng) -> None:
 
 async def _fail(job_id: str, job: dict, persist, hb, exc: BaseException) -> None:
     log.exception("report_v2 job %s failed", job_id, exc_info=exc)
-    job.update(status="failed", stage="done", error=type(exc).__name__)
+    job.update(status="failed", stage="done", error=type(exc).__name__, error_detail=str(exc)[:300])
     await _refund(job, f"{task_of(job)}_failed_refund")
     await _stop(hb)
     await _snapshot(job_id, job)
@@ -475,11 +492,15 @@ async def _run_job(job_id: str, persist, hb) -> None:
         res = await asyncio.wait_for(eng.run(), timeout=JOB_TIMEOUT_S)
         if spec["lang"] == "en":
             job["stage"] = "translate"
+            t_translate = time.time()
             res.update(await asyncio.wait_for(to_english(eng.llm, res["markdown"], res["card"]), timeout=900))
+            res.setdefault("timing", {})["translate_s"] = round(time.time() - t_translate)
     except Exception as exc:
         await _fail(job_id, job, persist, hb, exc)
         return
     job["result"] = res
+    log.info("report_v2 job %s finished status=%s score=%s quality=%s timing=%s", job_id, res["status"],
+             res.get("score"), quality_summary(res, details=True), res.get("timing"))
     job["card"] = res.get("card") or job.get("card")
     job["stage"] = "done"
     if res["status"] == "sellable":
@@ -515,6 +536,66 @@ def start(user: dict, spec: dict, charge: dict | None, persist, *, surface: str 
         "started_at": time.time(), "drafted": [], "round": 0, "owner": new_owner(), "resumes": 0,
     }
     jobs[job_id]["task"] = asyncio.create_task(_run(job_id, persist))
+    return job_id
+
+
+def _norm_url(url: str | None) -> str:
+    return (url or "").strip().rstrip("/").lower()
+
+
+def same_report(view: dict, spec: dict) -> bool:
+    """A stored sellable report answers this spec: same kind, language, product (URL and name) and competitor set.
+    An audit asked without benchmarks matches whatever benchmarks the engine picked last time."""
+    product = view.get("product") or {}
+    auto_benchmarks = (spec.get("kind") or "plan") == "audit" and not spec["competitors"]
+    return bool(
+        view.get("sellable") and view.get("markdown")
+        and (view.get("kind") or "plan") == (spec.get("kind") or "plan")
+        and view.get("lang") == spec["lang"]
+        and _norm_url(product.get("url")) == _norm_url(spec["brand"].get("url"))
+        and (product.get("name") or "").strip().lower() == (spec["brand"].get("name") or "").strip().lower()
+        and (auto_benchmarks or sorted(_norm_url(c.get("url")) for c in view.get("competitors") or [])
+             == sorted(_norm_url(c.get("url")) for c in spec["competitors"])))
+
+
+def cache_owners(user_id=None) -> list[str]:
+    """Accounts whose reports may be served: the precompute account(s) and the requester themself."""
+    owners = [o.strip() for o in os.getenv("ANALOOK_REPORT_V2_CACHE_OWNERS", "").split(",") if o.strip()]
+    return owners + ([str(user_id)] if user_id else [])
+
+
+async def find_cached(spec: dict, user_id=None) -> dict | None:
+    """A sellable report for the same spec from the last CACHE_DAYS days, served instead of a 15-minute run.
+    Age counts from the original report, so serving copies never extends it."""
+    owners = cache_owners(user_id)
+    if (spec.get("kind") or "plan") not in CACHED_KINDS or CACHE_DAYS <= 0 or not spec["brand"].get("url") or not owners:
+        return None
+    from modules import insforge_client
+
+    since = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() - CACHE_DAYS * 86400))
+    try:
+        rows = await asyncio.wait_for(insforge_client.find_report_v2(spec["brand"]["url"], since, owners), timeout=5)
+    except Exception:
+        return None
+    for row in rows:
+        view = (row.get("report") or {}).get("report_v2") or {}
+        born = str(view.get("cached_at") or row.get("created_at") or "")
+        if born[:19].replace(" ", "T") >= since and same_report(view, spec):
+            return {**view, "cached_from": view.get("cached_from") or row.get("id"), "cached_at": born}
+    return None
+
+
+def start_cached(user: dict, spec: dict, charge: dict | None, cached: dict, persist, *, surface: str = "web") -> str:
+    """Hand the caller their own completed copy of a cached report at once."""
+    job_id = f"{KINDS[spec.get('kind') or 'plan']['prefix']}-{uuid.uuid4().hex[:10]}"
+    res = {k: cached.get(k) for k in ("score", "markdown", "evidence", "gaps", "timing", "card")}
+    jobs[job_id] = {
+        "status": "completed", "stage": "done", "spec": spec, "user_id": str(user["id"]), "user_email": user.get("email"),
+        "surface": surface, "credit_charge": charge, "refunded": False, "started_at": time.time(), "drafted": [],
+        "round": 0, "owner": new_owner(), "resumes": 0, "result": {**res, "status": "sellable"},
+        "card": cached.get("card"), "cached_from": cached.get("cached_from"), "cached_at": cached.get("cached_at"),
+    }
+    persist(job_id, jobs[job_id])
     return job_id
 
 

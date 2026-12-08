@@ -49,16 +49,26 @@ def rubric_text(rubric=RUBRIC) -> str:
     return "\n".join(f"{rid} {name}（满分 {mx}，看 {','.join(ch)}）：{crit}" for rid, name, mx, ch, crit in rubric)
 
 
-BORDER = (71, 79)
+SELL_SCORE = 70
+BORDER = (SELL_SCORE - 4, SELL_SCORE + 4)
 
 
 async def score(llm, report_md: str, evidence_text: str, passes: int = 2, rubric=RUBRIC) -> dict:
-    """Judge once; only a score near the gate gets more passes, averaged, so one lenient or harsh read cannot decide it."""
-    ok = [await _score_once(llm, report_md, evidence_text, rubric)]
-    if passes > 1 and BORDER[0] <= ok[0]["total"] <= BORDER[1]:
-        more = await asyncio.gather(*(_score_once(llm, report_md, evidence_text, rubric) for _ in range(passes - 1)),
-                                    return_exceptions=True)
+    """Only a score near the gate is averaged over extra passes, so one lenient or harsh read cannot decide it.
+    The extra passes start alongside the first and are cancelled when it lands outside the border band."""
+    extra = [asyncio.create_task(_score_once(llm, report_md, evidence_text, rubric)) for _ in range(max(0, passes - 1))]
+    try:
+        ok = [await _score_once(llm, report_md, evidence_text, rubric)]
+    except BaseException:
+        for t in extra:
+            t.cancel()
+        raise
+    if BORDER[0] <= ok[0]["total"] <= BORDER[1]:
+        more = await asyncio.gather(*extra, return_exceptions=True)
         ok += [r for r in more if isinstance(r, dict)]
+    else:
+        for t in extra:
+            t.cancel()
     items = []
     for n, item in enumerate(ok[0]["items"]):
         item = dict(item, score=round(sum(r["items"][n]["score"] for r in ok) / len(ok), 1))
