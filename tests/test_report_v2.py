@@ -710,6 +710,17 @@ class QuickTakeTests(unittest.TestCase):
         self.assertEqual(q["points"][0]["confidence"], "low")
         self.assertEqual(q["points"][0]["evidence"][1]["url"], "https://x.test/2")
 
+    def test_keeps_number_free_so_what_and_labels_sources_in_english(self):
+        from modules.report_v2.quick import validate
+        items = [dict(self.ITEMS[0], source="Semrush（经 AIsa，US 库，第三方估算）")]
+        q = validate({"points": [
+            {"text": "Creem 358,010 [E1]", "so_what": "Lead with search content first", "evidence": ["E1"]}]}, items, "en")
+        self.assertEqual(q["points"][0]["so_what"], "Lead with search content first")
+        self.assertEqual(q["points"][0]["evidence"][0]["source"], "Semrush (via AIsa, US database, third-party estimate)")
+        q = validate({"points": [{"text": "Creem 358,010 [E1]", "so_what": "Grow 3x in 30 days", "evidence": ["E1"]}]}, items)
+        self.assertEqual(q["points"][0]["so_what"], "")
+        self.assertEqual(q["points"][0]["evidence"][0]["source"], "Semrush（经 AIsa，US 库，第三方估算）")
+
     def test_drops_unknown_ids_unsourced_numbers_and_ratios(self):
         from modules.report_v2.quick import validate
         bad = [

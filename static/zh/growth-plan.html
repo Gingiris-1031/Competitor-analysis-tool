@@ -41,7 +41,8 @@
   .gp-quick { margin:28px 0 0; padding:20px 22px; border:1px solid #111; border-radius:24px; background:#f7f7f0; }
 .gp-quick h2 { font-family:"Josefin Slab","LXGW WenKai",serif; font-weight:400; font-size:22px; margin:0 0 4px; }
 .gp-quick .gp-quick-tag { color:#555; font-size:13px; margin:0 0 12px; }
-.gp-quick .gp-quick-head { font-weight:600; margin:0 0 10px; }
+.gp-quick .gp-quick-head { font-weight:600; font-size:20px; line-height:1.45; margin:0 0 14px; }
+.gp-quick .gp-quick-so { display:block; color:#355446; margin-top:4px; }
 .gp-quick ol { margin:0; padding-left:20px; display:grid; gap:10px; }
 .gp-quick .gp-quick-src { display:block; color:#555; font-size:12px; margin-top:2px; }
 .gp-quick .gp-quick-src a { color:#355446; }
@@ -165,6 +166,7 @@
         if (e.url && /^https?:\/\//.test(e.url)) { const a = el('a', label); a.href = e.url; a.target = '_blank'; a.rel = 'noopener nofollow'; src.appendChild(a); }
         else src.appendChild(document.createTextNode(label));
       });
+      if (p.so_what) li.appendChild(el('span', '意味着：' + p.so_what, 'gp-quick-so'));
       li.appendChild(src); ol.appendChild(li);
     });
     box.appendChild(ol);
