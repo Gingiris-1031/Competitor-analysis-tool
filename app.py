@@ -1064,10 +1064,10 @@ async def _restore_growth_audit(job_id: str) -> dict | None:
         if row.get("status") != "running" or not state:
             return None
 
-        # Legacy audits can no longer be generated: close the interrupted job and refund it.
+        # Legacy audits can no longer be generated: close the interrupted job and refund its charge.
         job = {
             "status": "failed",
-            "error": "Growth audit was interrupted; credits refunded",
+            "error": "Growth audit was interrupted",
             "product_name": row.get("product_name") or row.get("url"),
             "url": row.get("url"),
             "user_id": row.get("user_id"),
