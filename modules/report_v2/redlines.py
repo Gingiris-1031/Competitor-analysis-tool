@@ -9,7 +9,7 @@ REDLINE_TYPES = {"unknown_citation", "unsourced_number", "blocked_page_text", "e
 CITE = re.compile(r"\bE(\d{1,4})\b")
 METRIC = re.compile(r"(\$\s?\d|\d[\d,.]*\s?(%|万|亿|K\b|k\b|M\b|美元|元)|\d[\d,]*\s?(次访问|访问量|粉丝|关注者|搜索量|次浏览|个关键词|个自然关键词|位用户|名用户))")
 FACT_WORDS = re.compile(r"(粉丝|月访问|访问量|搜索量|关注者|互动率|排名第|融资|估值|ARR|营收)")
-MARKERS = re.compile(r"(≥|≤|KPI|验收|假设|预算|目标|估算|基准|预期|计划|上限|示例|不超过|以内|至少|门槛|停止|阈值|CAC|LTV|ROI|回本|客单价|毛利|留存|转化率|示意)")
+MARKERS = re.compile(r"(≥|≤|KPI|验收|假设|预算|目标|估算|基准|预期|计划|上限|示例|不超过|以内|至少|门槛|停止|阈值|CAC|LTV|ROI|回本|客单价|毛利|留存|转化率|示意|成本)")
 EXEMPT_LANG = {"B6", "B7"}
 
 
