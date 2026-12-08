@@ -110,7 +110,7 @@ def best_round(rounds: list) -> int:
 
 class Engine:
     def __init__(self, brand: dict, competitors: list, *, lang="zh", market_db="us", target=80, max_rounds=3,
-                 data_budget_usd=4.0, concurrency=6, progress=None, on_draft=None):
+                 data_budget_usd=4.0, concurrency=12, progress=None, on_draft=None):
         self.on_draft = on_draft
         self.brand, self.competitors = brand, competitors
         self.lang, self.market_db, self.target, self.max_rounds = lang, market_db, target, max_rounds
