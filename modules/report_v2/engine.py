@@ -9,6 +9,7 @@ from . import playbooks as P
 from . import redlines as R
 from . import scorer as S
 from .collect import collect
+from .oss import collect_oss
 from .llm import LLM
 
 SELL_SCORE = 75
@@ -134,7 +135,7 @@ class Engine:
                                audit_date=self.audit_date)
 
     async def _write(self, cid, fixes=None):
-        spec = C.ALL_CHAPTERS.get(cid)
+        spec = next((c for c in self.a_chapters + self.b_chapters if c[0] == cid), None)
         if cid == "A0":
             title, max_chars, instr = "决策摘要", 900, C.A0_SYSTEM_EXTRA
             context = "已完成的研究章节：\n\n" + "\n\n".join(self.chapters[k] for k in sorted(self.chapters) if k.startswith("A") and k != "A0")
@@ -146,9 +147,9 @@ class Engine:
             context = ("结论卡：\n" + render_card(self.card) + "\n\n相关研究章节：\n\n" +
                        "\n\n".join(self.chapters.get(d, "") for d in deps) +
                        "\n\n证据 ID 只能引用研究章节里出现过的 ID。")
-            if cid in ("B1", "B6"):
+            if cid in ("B1", "B6") or self.kind == "oss":
                 context += "\n\n完整证据表（写对比和事实时以此为准）：\n" + self.reg.render()
-        user = f"{context}\n\n本章任务：{instr}\n\n{P.notes(cid)}"
+        user = f"{context}\n\n本章任务：{instr}\n\n{P.notes(cid, self.kind)}"
         if fixes:
             user += ("\n\n这是上一版本章：\n" + self.chapters.get(cid, "") +
                      "\n\n审稿意见（必须全部修正，其余保持）：\n- " + "\n- ".join(fixes[:12]))
@@ -283,7 +284,9 @@ class Engine:
 
     def markdown(self) -> str:
         names = "、".join(c["name"] for c in self.competitors)
-        if self.kind == "audit":
+        if self.kind == "oss":
+            title, role, part_a = f"# {names}：开源增长归因与 30 天发布计划", f"分析仓库：{names}", "# A 开源增长归因"
+        elif self.kind == "audit":
             title, role, part_a = f"# {self.brand['name']}：增长诊断与 30 天方案", f"对标：{names or '本次未选'}", "# A 增长诊断"
         else:
             title, role, part_a = f"# {self.brand['name']} × {names}：竞品研究与执行方案", f"竞品：{names}", "# A 竞品研究"
@@ -307,8 +310,11 @@ class Engine:
 
     async def run(self) -> dict:
         t0 = time.time()
-        col = await collect(self.brand, self.competitors, market_db=self.market_db, data_budget_usd=self.data_budget,
-                            use_similarweb="brand" if self.kind == "audit" else True)
+        if self.kind == "oss":
+            col = await collect_oss(self.competitors[0], self.brand, data_budget_usd=self.data_budget)
+        else:
+            col = await collect(self.brand, self.competitors, market_db=self.market_db, data_budget_usd=self.data_budget,
+                                use_similarweb="brand" if self.kind == "audit" else True)
         self.reg, self.audit_date = col["registry"], col["audit_date"]
         self.progress("collected", len(self.reg.items))
         t_collect = time.time() - t0

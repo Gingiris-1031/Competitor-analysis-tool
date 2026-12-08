@@ -30,6 +30,19 @@ BY_CHAPTER = {
 }
 
 
-def notes(cid: str) -> str:
-    extra = BY_CHAPTER.get(cid)
+OSS = {
+    "A1": "Star 曲线先看速度再看累计；GitHub Trending 既是增长的结果也是最大放大器，拐点前后的站外种子最关键。",
+    "A2": ("归因看拐点前后 48 小时：社媒帖子、Release、媒体文章、Trending 交叉验证；发布与 Star 高峰同时出现不能推出发布带来全部增长，"
+           "要保留其它解释。没有 referrer 数据时，最高给中置信度。"),
+    "A3": "冷启动帖不需要爆，只要引发真实安装和讨论就能推动小时级 Star 速度；产品输出可视化时，20–60 秒录屏 Demo 是最大扩散载体。",
+    "A4": "高曝光低互动不能直接判为刷量；新注册账号和零粉丝账号占比只是风险信号。",
+    "A5": "README 不是技术文档，是高转化落地页：首屏一句话、可视化 Demo、3 步内跑起来、社会证明、Star 和社区入口。",
+    "B3": ("开源冷启动：先在精准社区种子发帖拉起小时级 Star 速度，冲进 Trending 后 24–48 小时内集中发作者帖、Demo 视频、技术教程和本地化内容；"
+           "榜单期发「如何构建」「成本实测」「与付费 SaaS 对比」，并安排一次实质性 Release。所有基准写成「基准」并说明适用条件。"),
+    "B6": "标题用真实输入/输出、耗时、成本或替代的工具做钩子；不写「amazing」「revolutionary」这类空话，不编用户数和 Star 数。",
+}
+
+
+def notes(cid: str, kind: str = "plan") -> str:
+    extra = (OSS if kind == "oss" else BY_CHAPTER).get(cid)
     return f"{COMMON}\n{extra}" if extra else COMMON

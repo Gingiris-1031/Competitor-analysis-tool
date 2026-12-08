@@ -105,6 +105,7 @@
     plan: { title: '完整增长方案', gen: '正在生成增长方案', research: '竞品研究', plan: '写增长方案' },
     audit: { title: '增长诊断', gen: '正在做增长诊断', research: '诊断你的产品', plan: '写 30 天方案' },
     scan: { title: '快速扫描', gen: '正在快速扫描', research: '写带来源的初步判断' },
+    oss: { title: '开源增长归因', gen: '正在还原开源项目增长', research: '找拐点并归因', plan: '写 30 天发布计划' },
   };
   function kindOf(d) { return KIND[d.kind] || KIND.plan; }
   function setKind(d) {
@@ -175,7 +176,7 @@
     $('gp-status').classList.add('gp-hidden');
     const k = kindOf(d);
     const steps = d.kind === 'scan' ? [['collect','采集公开数据（SEO、搜索、社媒、官网）'],['research',k.research]]
-      : [['collect','采集公开数据（流量、SEO、定价、社媒）'],['research',k.research],['plan',k.plan],['review','质检与评分']];
+      : [['collect',d.kind === 'oss' ? '采集 GitHub Star、版本和发布帖' : '采集公开数据（流量、SEO、定价、社媒）'],['research',k.research],['plan',k.plan],['review','质检与评分']];
     if (d.lang === 'en') steps.push(['translate','翻译成英文']);
     const idx = Math.max(0, steps.findIndex(s => s[0] === d.stage));
     box.replaceChildren(); box.classList.remove('gp-hidden');

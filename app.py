@@ -1517,7 +1517,7 @@ def _load_report_v2(job_id: str) -> dict | None:
     return None
 
 
-_REPORT_V2_LABELS = {"plan": "完整增长方案", "audit": "增长诊断", "scan": "快速扫描"}
+_REPORT_V2_LABELS = {"plan": "完整增长方案", "audit": "增长诊断", "scan": "快速扫描", "oss": "开源增长归因"}
 
 
 async def _start_report_v2(request: Request, kind: str):
@@ -1570,6 +1570,12 @@ async def start_growth_audit_v2(request: Request):
 async def start_quick_scan(request: Request):
     """Collect evidence and return 3 sourced preliminary findings in about a minute."""
     return await _start_report_v2(request, "scan")
+
+
+@app.post("/api/v2/oss-attribution")
+async def start_oss_attribution(request: Request):
+    """One GitHub repo: star breakouts, ±48h attribution, stargazer mix, README audit and a 30-day launch plan."""
+    return await _start_report_v2(request, "oss")
 
 
 _suggest_hits: dict[str, list[float]] = {}
