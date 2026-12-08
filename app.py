@@ -1426,6 +1426,7 @@ async def _snapshot_report_v2(job_id: str, job: dict):
     view = report_v2.public_view(job_id, job)
     url, name = view["product"]["url"], view["product"].get("name") or ""
     if job["status"] == "failed":
+        view["error_detail"] = job.get("error_detail")
         return await insforge_client.save_report(
             job_id, job["user_id"], url, name, {"report_v2": view, "snapshot_at": time.time()}, "", False, "failed")
     report = {"report_v2": view, "snapshot_at": time.time(), "owner": job["owner"],
