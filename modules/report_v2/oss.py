@@ -20,6 +20,7 @@ GH_PAGE_CAP = 400          # GitHub returns timestamps for the first 40,000 star
 FULL_PAGES = 150           # up to 15,000 stars: read every page, exact daily counts
 SAMPLE_PAGES = 80          # larger repos: sample pages, each gives an exact local star velocity
 WINDOW_H = 48              # attribution window around a breakout day (Gingiris framework: ±48h)
+WINDOW_DAYS = 1           # dates only: ±1 calendar day keeps every match within 48h of the breakout day
 NEAR_DAYS = 7
 MAX_PEAKS = 3
 SAMPLE_USERS = 100
@@ -215,7 +216,7 @@ def mix(profiles: list[dict], starred_day: str | None = None) -> str:
 async def _github(owner: str, repo: str, *, deep: bool = True) -> dict:
     async with httpx.AsyncClient(timeout=15, follow_redirects=True) as client:
         info = await _get(client, f"/repos/{owner}/{repo}")
-        if not isinstance(info, dict) or "stargazers_count" not in info:
+        if not isinstance(info, dict) or "stargazers_count" not in info or info.get("private"):
             return {}
         out = {"stars": info["stargazers_count"], "forks": info.get("forks_count", 0), "open_issues": info.get("open_issues_count", 0),
                "created_at": (info.get("created_at") or "")[:10], "pushed_at": (info.get("pushed_at") or "")[:10],
@@ -242,7 +243,7 @@ async def _github(owner: str, repo: str, *, deep: bool = True) -> dict:
         users = [u for p in pages for u in p["users"] if u[1]]
         for pk in out["peaks"]:
             d = date.fromisoformat(pk["day"])
-            near = [nid for day, nid in users if abs((date.fromisoformat(day) - d).days) <= WINDOW_H // 24]
+            near = [nid for day, nid in users if abs((date.fromisoformat(day) - d).days) <= WINDOW_DAYS]
             pk["mix"] = mix(await _profiles(client, random.Random(pk["day"]).sample(near, min(SAMPLE_USERS, len(near)))), pk["day"])
         overall = random.Random(owner + repo).sample(users, min(SAMPLE_USERS, len(users)))
         out["mix"] = mix(await _profiles(client, [nid for _, nid in overall]))
@@ -262,18 +263,22 @@ async def _hn(owner: str, repo: str) -> list[dict]:
                 hits = []
             for h in hits:
                 text = f"{h.get('title')} {h.get('url')}".lower()
-                if h.get("objectID") in seen or repo.lower() not in text:
+                if h.get("objectID") in seen or not _about(text, owner, repo):
                     continue
                 seen.add(h.get("objectID"))
                 out.append({"title": h.get("title") or "", "url": f"https://news.ycombinator.com/item?id={h.get('objectID')}",
                             "date": (h.get("created_at") or "")[:10], "points": h.get("points") or 0,
-                            "comments": h.get("num_comments") or 0, "links_repo": f"github.com/{owner}/{repo}".lower() in text})
+                            "comments": h.get("num_comments") or 0, "links_repo": _links_repo(text, owner, repo)})
     return sorted(out, key=lambda h: -h["points"])[:10]
 
 
+def _links_repo(text: str, owner: str, repo: str) -> bool:
+    return bool(re.search(rf"github\.com/{re.escape(owner)}/{re.escape(repo)}(?![\w.-])", text, re.I))
+
+
 def _about(text: str, owner: str, repo: str) -> bool:
-    low = re.sub(r"[^a-z0-9/]", "", text.lower())
-    return re.sub(r"[^a-z0-9]", "", repo.lower()) in low or f"{owner}/{repo}".lower() in low
+    """Links the repo, or names it as a whole word (`tool` does not match `toolkit`)."""
+    return _links_repo(text, owner, repo) or bool(re.search(rf"(?<![\w-]){re.escape(repo)}(?![\w-])", text, re.I))
 
 
 def _readme_facts(md: str) -> str:
@@ -302,8 +307,8 @@ async def collect_oss(target: dict, mine: dict, *, data_budget_usd: float = 1.0)
     gh, hn = await asyncio.gather(_github(owner, repo), _hn(owner, repo))
     peak_list = gh.get("peaks") or []
     if not gh:
-        reg.gap(name, "repo_facts", "GitHub 接口未返回该仓库（不存在、私有或限流）", "无法归因，报告不可售")
-    else:
+        raise RuntimeError(f"GitHub did not return public repository {owner}/{repo} (missing, private or rate-limited)")
+    if gh:
         reg.add(name, "repo_facts", f"Stars {gh['stars']:,}；Forks {gh['forks']:,}；贡献者 {gh['contributors']:,}；"
                 f"Open issues {gh['open_issues']:,}；创建于 {gh['created_at']}；最近推送 {gh['pushed_at']}；"
                 f"主语言 {gh['language'] or '未标注'}；协议 {gh['license'] or '未标注'}；简介：{gh['description'] or '无'}；"
@@ -353,11 +358,11 @@ async def collect_oss(target: dict, mine: dict, *, data_budget_usd: float = 1.0)
     def add_content(ch: str, title: str, link: str, day: str, extra: str, confidence: str, source: str):
         near = near_peak(day, peak_list)
         if near:
-            tag = (f"｜在拐点 {near[0]} 的 48 小时窗口内（{near[1]:+d} 天）" if abs(near[1]) <= WINDOW_H // 24
+            tag = (f"｜在拐点 {near[0]} 的 48 小时窗口内（{near[1]:+d} 天）" if abs(near[1]) <= WINDOW_DAYS
                    else f"｜距拐点 {near[0]} {near[1]:+d} 天，在窗口外")
         else:
             tag = "｜不在任何拐点前后 7 天内" if day and peak_list else ""
-        in_window = bool(near) and abs(near[1]) <= WINDOW_H // 24
+        in_window = bool(near) and abs(near[1]) <= WINDOW_DAYS
         reg.add(name, "content", f"[{ch}] {title}｜发布 {day or '日期未知'}{extra}{tag}", link, date=day, source=source,
                 confidence=confidence if in_window or not peak_list else "low")
 

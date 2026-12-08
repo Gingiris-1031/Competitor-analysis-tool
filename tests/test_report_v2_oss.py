@@ -101,3 +101,11 @@ def test_collect_oss_tags_content_inside_the_48h_window(monkeypatch):
     assert any(i["kind"] == "readme" and "有快速开始" in i["claim"] for i in items)
     assert [i["id"] for i in items] == [f"E{n}" for n in range(1, len(items) + 1)]
     assert any(g["kind"] == "referrals" for g in col["registry"].gaps)
+
+
+
+def test_repo_match_is_whole_word_and_exact_link():
+    assert oss._links_repo("see https://github.com/acme/tool", "acme", "tool")
+    assert not oss._links_repo("https://github.com/acme/toolkit", "acme", "tool")
+    assert oss._about("Show HN: tool, a fast CLI", "acme", "tool")
+    assert not oss._about("Show HN: toolkit for agents", "acme", "tool")
