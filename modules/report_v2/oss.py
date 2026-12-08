@@ -327,7 +327,8 @@ def _links_repo(text: str, owner: str, repo: str) -> bool:
 
 def _about(text: str, owner: str, repo: str) -> bool:
     """Links the repo, or names it as a whole word (`tool` does not match `toolkit` or `tool-lite`)."""
-    name = r"[\s_.-]?".join(re.escape(part) for part in re.split(r"[_.-]+", repo) if part)
+    name = (r"\." if repo.startswith(".") else "") + r"[\s_.-]?".join(
+        re.escape(part) for part in re.split(r"[_.-]+", repo) if part)
     return _links_repo(text, owner, repo) or bool(re.search(rf"(?<![A-Za-z0-9_-]){name}(?![A-Za-z0-9_-])", text, re.I))
 
 
