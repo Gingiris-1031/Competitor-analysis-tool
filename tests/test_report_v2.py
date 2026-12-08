@@ -797,3 +797,40 @@ def test_scan_returns_sourced_findings_or_refunds(monkeypatch):
     outcome["quick"] = None
     bad = asyncio.run(go())
     assert service.jobs[bad]["status"] == "failed" and refunds == ["quick_scan_failed_refund"]
+
+
+def test_finished_audit_emails_the_v2_report_link(monkeypatch):
+    from modules import growth_audit_email
+    from modules.report_v2 import service
+
+    sent = []
+
+    async def fake_send(**kw):
+        sent.append(kw)
+        return True
+
+    async def fake_suggest(url, limit=3):
+        return ["rival.com"]
+
+    class FakeEngine:
+        def __init__(self, *a, progress=None, **k):
+            self.card, self.progress = {}, progress
+
+        async def run(self):
+            return {"status": "sellable", "score": 82, "markdown": "m", "card": {}}
+
+    monkeypatch.setattr(growth_audit_email, "send_growth_audit_ready_email", fake_send)
+    monkeypatch.setattr(service, "suggest_competitors", fake_suggest)
+    monkeypatch.setattr(service, "Engine", FakeEngine)
+    spec, _ = service.validate({"own_url": "waffo.ai", "lang": "zh"}, "audit")
+
+    async def go():
+        job_id = service.start({"id": "u", "email": "a@b.co"}, spec, None, lambda *a: None)
+        await service.jobs[job_id]["task"]
+        return job_id
+
+    job_id = asyncio.run(go())
+    assert service.jobs[job_id]["status"] == "completed" and service.jobs[job_id]["email_notified"] is True
+    assert sent == [{"to_email": "a@b.co", "product_name": spec["brand"]["name"], "job_id": job_id, "lang": "zh",
+                     "report_url": f"https://www.analook.com/zh/growth-plan.html?job={job_id}"}]
+    assert "user_email" not in service.public_view(job_id, service.jobs[job_id])
