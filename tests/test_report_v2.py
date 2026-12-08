@@ -1034,3 +1034,35 @@ def test_quick_ratio_must_follow_the_order_of_the_numbers():
     assert _numbers_sourced("Paddle 约是 Creem 的 2.1 倍（769,679 vs 358,010）", cited)
     assert not _numbers_sourced("Creem 约是 Paddle 的 2.1 倍（358,010 vs 769,679）", cited)
     assert _numbers_sourced("Creem 约是 Paddle 的 0.47 倍（358,010 vs 769,679）", cited)
+
+
+def _stripper(chapters):
+    from modules.report_v2.engine import Engine
+
+    eng = Engine.__new__(Engine)
+    eng.chapters, eng.card, eng.lang, eng.audit_date = chapters, {}, "zh", "2026-12-08"
+    eng.reg = mock.Mock(ids=lambda: set(), render=lambda: "")
+    eng._limits = lambda: {}
+    return eng
+
+
+def test_last_judge_redline_is_dropped_when_the_report_clears_the_bar():
+    eng = _stripper({"A2": "E5 显示两家共享大量自然搜索词（E5）。Bolt 是直接竞品（E11）。\n**所以我们该：** 做对比页。"})
+    final = {"score": 78.0, "redlines": [{"type": "conclusion_contradicts_data", "chapter": "A2",
+                                          "quote": "E5 显示两家共享大量自然搜索词（E5）。"}]}
+    with mock.patch.object(R, "check", return_value=[]):
+        eng._clear_last_redlines(final)
+    assert final["redlines"] == [] and final["stripped"]
+    assert "共享" not in eng.chapters["A2"]
+
+
+def test_last_redline_stays_when_below_bar_or_not_strippable():
+    eng = _stripper({"A2": "E5 显示两家共享大量自然搜索词（E5）。\n**所以我们该：** 做对比页。"})
+    low = {"score": 69.5, "redlines": [{"type": "conclusion_contradicts_data", "chapter": "A2", "quote": "E5 显示两家共享大量自然搜索词（E5）。"}]}
+    card = {"score": 80.0, "redlines": [{"type": "card_incomplete", "chapter": "card", "detail": "缺停止条件"}]}
+    for final in (low, card):
+        before = list(final["redlines"])
+        with mock.patch.object(R, "check", return_value=[]):
+            eng._clear_last_redlines(final)
+        assert final["redlines"] == before
+    assert "共享" in eng.chapters["A2"]

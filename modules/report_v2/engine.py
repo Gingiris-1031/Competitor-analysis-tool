@@ -233,6 +233,23 @@ class Engine:
                 text = text.replace(m.group(0), "", 1) if m else text
             self.chapters[cid] = text
 
+    def _clear_last_redlines(self, final: dict) -> None:
+        """An over-the-bar report blocked only by sentence-level redlines from the last judge pass: drop those
+        sentences, then re-check. It stays blocked if any redline is still found or a flagged quote survives."""
+        if final["score"] < SELL_SCORE or not final["redlines"] or any(r["type"] not in STRIPPABLE for r in final["redlines"]):
+            return
+        kept = dict(self.chapters)
+        self._strip_units(final["redlines"])
+        squash = lambda t: re.sub(r"\s+", "", str(t))
+        text = squash("\n".join(self._checkable().values()))
+        left = R.redlines(R.check(self._checkable(), self.card, self.reg.ids(), self.lang, self.audit_date,
+                                  evidence_text=self.reg.render(), limits=self._limits()))
+        left += [r for r in final["redlines"] if squash((r.get("quote") or r.get("detail") or "")[:60]) in text]
+        if left:
+            self.chapters = kept
+            return
+        final["stripped"], final["redlines"] = final["redlines"], []
+
     async def _enforce_length(self, passes: int = 3):
         """Shave only the excess 字数 over each cap, taking it first from chapters past their own limit."""
         lim, wc = self._limits(), R.word_count
@@ -375,6 +392,7 @@ class Engine:
         pick = best_round(rounds)
         self.chapters, self.card = snapshots[pick]
         final = rounds[pick]
+        self._clear_last_redlines(final)
         sellable = final["score"] >= SELL_SCORE and not final["redlines"]
         md = self.markdown()
         a_chars = sum(R.word_count(v) for k, v in self.chapters.items() if k.startswith("A"))
