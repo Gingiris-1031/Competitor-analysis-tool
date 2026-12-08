@@ -247,7 +247,7 @@ function renderHistory() {
     section.classList.remove('hidden');
     list.innerHTML = hist.map(h => {
         const ago = formatAgo(h.ts);
-        return `<div class="history-item flex items-center justify-between cursor-pointer transition-colors" onclick="loadSharedReport('${esc(h.jobId)}')">
+        return `<div class="history-item flex items-center justify-between cursor-pointer transition-colors" onclick="openHistoryReport('${esc(h.jobId)}')">
             <div>
                 <span class="history-title text-sm font-medium">${esc(h.productName)}</span>
                 <span class="history-url ml-2 text-xs">${esc(h.url)}</span>
@@ -721,6 +721,14 @@ function newAnalysis() {
 }
 
 // ── Load shared report ──────────────────────────────────────────────────────
+function openHistoryReport(jobId) {
+    if (/^(gp|ga|qs)-/.test(jobId)) {
+        location.href = (_LANG_ZH ? '/zh' : '') + '/growth-plan.html?job=' + encodeURIComponent(jobId);
+        return;
+    }
+    loadSharedReport(jobId);
+}
+
 async function loadSharedReport(jobId) {
     setCurrentJobId(jobId);
     document.getElementById('input-section').classList.add('hidden');
