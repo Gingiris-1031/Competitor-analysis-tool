@@ -265,7 +265,7 @@ function applyI18n(){
 function wireLangToggle(){
   const seg = location.pathname.split('/').filter(Boolean);
   const last = seg[seg.length-1];
-  const hash = (last && last!=='scorecard' && last!=='zh') ? last : null;
+  const hash = (last && !/^(scorecard|zh)(\.html)?$/.test(last)) ? last : null;
   const other = ZH() ? '/scorecard' : '/zh/scorecard';
   const a = document.querySelector('.ac-header .ac-lang');
   if (!a) return;
@@ -405,7 +405,7 @@ async function boot(){
   applyI18n(); wireLangToggle();
   const seg=location.pathname.split('/').filter(Boolean);
   const last=seg[seg.length-1];
-  const hash=(last && last!=='scorecard' && last!=='zh') ? last : null;
+  const hash=(last && !/^(scorecard|zh)(\.html)?$/.test(last)) ? last : null;
   if(hash){
     try{ const res=await fetch('/api/scorecard/'+hash); const data=await res.json();
       if(res.ok){ renderResult(data); return; } }catch(e){}

@@ -173,7 +173,7 @@ function normDomain(d){ return (d||'').trim().toLowerCase().replace(/^https?:\/\
 function pathDomain(){
   const segs = location.pathname.split('/').filter(Boolean);
   const last = segs[segs.length-1];
-  return (last && last!=='timeline' && last!=='zh') ? decodeURIComponent(last) : null;
+  return (last && !/^(timeline|zh)(\.html)?$/.test(last)) ? decodeURIComponent(last) : null;
 }
 // lang toggle → counterpart URL (same domain if on a result page)
 function wireLangToggle(){
