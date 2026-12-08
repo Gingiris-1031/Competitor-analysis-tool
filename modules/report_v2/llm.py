@@ -29,7 +29,7 @@ class LLM:
     def __init__(self):
         self.usage = {"prompt_tokens": 0, "completion_tokens": 0, "calls": 0}
 
-    @observe(name="llm.chat", type="llm")
+    @observe(name="llm.chat", type="llm", capture_input=False, capture_output=False)
     async def chat(self, system: str, user: str, *, role: str = "writer", max_tokens: int = 4000,
                    temperature: float = 0.3, retries: int = 2, cached: str = "") -> str:
         """`cached` is a long shared prefix (the evidence table); Claude on AIsa bills repeat reads at a tenth."""
