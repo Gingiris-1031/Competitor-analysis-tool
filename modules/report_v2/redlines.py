@@ -13,7 +13,7 @@ MARKERS = re.compile(r"(≥|≤|KPI|验收|假设|预算|目标|估算|基准|�
 METRIC_EN = re.compile(r"\d[\d,.]*\s?(visits|visitors|followers|searches|views|keywords|users|customers)\b", re.I)
 FACT_WORDS_EN = re.compile(r"(followers|monthly visits|visits|search volume|engagement rate|ranks? #|ranked|funding|raised|"
                            r"valuation|revenue)", re.I)
-MARKERS_EN = re.compile(r"\b(assum\w*|budget\w*|target\w*|estimat\w*|benchmark\w*|expect\w*|plan\w*|cap|example|"
+MARKERS_EN = re.compile(r"\b(assum\w*|budget\w*|target\w*|estimat\w*|benchmark\w*|expect\w*|cap|example|"
                         r"at most|within|at least|threshold\w*|stop\w*|goal\w*|forecast\w*|projected|hypothe\w*)\b", re.I)
 DECISIONS = ("所以我们该", "So we should")
 CONFIDENCE = re.compile(r"置信度|confidence", re.I)
@@ -76,7 +76,7 @@ def check(chapters: dict, card: dict, valid_ids: set, lang: str, audit_date: str
             if marker in lowered and marker not in ("captcha", "access denied"):
                 issues.append({"type": "blocked_page_text", "chapter": cid, "detail": f"正文出现验证/报错页文字：{marker}"})
         for unit in _units(text):
-            if CITE.search(unit) or MARKERS.search(unit) or MARKERS_EN.search(unit) or _grounded(unit, evidence_numbers):
+            if CITE.search(unit) or MARKERS.search(unit) or lang == "en" and MARKERS_EN.search(unit) or _grounded(unit, evidence_numbers):
                 continue
             fact_number = _fact(unit) and re.search(r"(?<![\d-])\d[\d,.]{2,}(?![\d年-])", unit)
             if fact_number and not re.fullmatch(r".*\b20\d\d\b.*", unit or "") or fact_number and _metric(unit):
