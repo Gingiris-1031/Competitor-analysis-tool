@@ -522,21 +522,30 @@ def same_report(view: dict, spec: dict) -> bool:
         == sorted(_norm_url(c.get("url")) for c in spec["competitors"]))
 
 
-async def find_cached(spec: dict) -> dict | None:
-    """A sellable report for the same spec from the last CACHE_DAYS days, served instead of a 15-minute run."""
-    if (spec.get("kind") or "plan") not in CACHED_KINDS or CACHE_DAYS <= 0 or not spec["brand"].get("url"):
+def cache_owners(user_id=None) -> list[str]:
+    """Accounts whose reports may be served: the precompute account(s) and the requester themself."""
+    owners = [o.strip() for o in os.getenv("ANALOOK_REPORT_V2_CACHE_OWNERS", "").split(",") if o.strip()]
+    return owners + ([str(user_id)] if user_id else [])
+
+
+async def find_cached(spec: dict, user_id=None) -> dict | None:
+    """A sellable report for the same spec from the last CACHE_DAYS days, served instead of a 15-minute run.
+    Age counts from the original report, so serving copies never extends it."""
+    owners = cache_owners(user_id)
+    if (spec.get("kind") or "plan") not in CACHED_KINDS or CACHE_DAYS <= 0 or not spec["brand"].get("url") or not owners:
         return None
     from modules import insforge_client
 
-    since = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - CACHE_DAYS * 86400))
+    since = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() - CACHE_DAYS * 86400))
     try:
-        rows = await asyncio.wait_for(insforge_client.find_report_v2(spec["brand"]["url"], since), timeout=5)
+        rows = await asyncio.wait_for(insforge_client.find_report_v2(spec["brand"]["url"], since, owners), timeout=5)
     except Exception:
         return None
     for row in rows:
         view = (row.get("report") or {}).get("report_v2") or {}
-        if same_report(view, spec):
-            return {**view, "cached_from": row.get("id"), "cached_at": row.get("created_at")}
+        born = str(view.get("cached_at") or row.get("created_at") or "")
+        if born[:19].replace(" ", "T") >= since and same_report(view, spec):
+            return {**view, "cached_from": view.get("cached_from") or row.get("id"), "cached_at": born}
     return None
 
 

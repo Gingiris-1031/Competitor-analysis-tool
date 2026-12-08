@@ -1546,7 +1546,7 @@ async def _start_report_v2(request: Request, kind: str):
         return JSONResponse({"error": err, "code": "INVALID_ARGUMENT"}, status_code=400)
     task = report_v2.KINDS[kind]["task"]
     required = task_credits(task)
-    cached = await report_v2.find_cached(spec)
+    cached = await report_v2.find_cached(spec, user.get("id"))
     charged = await credit_service.charge(user, required, reason=f"{task}_debit", surface="web")
     if not charged["ok"]:
         if charged["error"] in ("SERVICE_DEGRADED", "CHARGE_FAILED"):

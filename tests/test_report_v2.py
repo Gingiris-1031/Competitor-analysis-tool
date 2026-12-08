@@ -1,5 +1,6 @@
 import asyncio
 import os
+import time
 import unittest
 from unittest import mock
 
@@ -899,6 +900,29 @@ def test_start_cached_hands_over_a_completed_copy():
     assert view["cached_from"] == "gp-old" and saved[job_id]["user_id"] == "u2"
     assert service.quality_summary(saved[job_id]["result"]) == []
     service.jobs.pop(job_id, None)
+
+
+def test_find_cached_serves_only_trusted_owners_and_counts_age_from_the_original():
+    spec = {"kind": "plan", "lang": "zh", "brand": {"name": "A", "url": "https://a.com"},
+            "competitors": [{"name": "B", "url": "https://b.com"}]}
+    view = {"kind": "plan", "lang": "zh", "sellable": True, "markdown": "# r",
+            "product": {"name": "A", "url": "https://a.com"}, "competitors": [{"url": "https://b.com"}]}
+    now = time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime())
+    seen = {}
+
+    async def lookup(url, since, owners):
+        seen["owners"] = owners
+        return [{"id": "gp-copy", "created_at": now,
+                 "report": {"report_v2": {**view, "cached_from": "gp-old", "cached_at": "2020-01-01T00:00:00Z"}}},
+                {"id": "gp-fresh", "created_at": now, "report": {"report_v2": view}}]
+
+    with mock.patch.dict(os.environ, {"ANALOOK_REPORT_V2_CACHE_OWNERS": "pre"}), \
+            mock.patch("modules.insforge_client.find_report_v2", side_effect=lookup):
+        hit = asyncio.run(service.find_cached(spec, "u1"))
+    assert seen["owners"] == ["pre", "u1"]
+    assert hit["cached_from"] == "gp-fresh"
+    with mock.patch.dict(os.environ, {"ANALOOK_REPORT_V2_CACHE_OWNERS": ""}):
+        assert asyncio.run(service.find_cached(spec)) is None
 
 
 def test_find_cached_skips_scans_and_survives_lookup_errors():

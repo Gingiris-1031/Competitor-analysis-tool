@@ -468,15 +468,16 @@ async def claim_report_v2(job_id: str, old_owner: str, report: dict) -> bool:
         return False
 
 
-async def find_report_v2(url: str, since_iso: str, limit: int = 20) -> list[dict]:
-    """Completed v2 reports for one product URL created after ``since_iso``, newest first."""
-    if not enabled():
+async def find_report_v2(url: str, since_iso: str, owners: list[str], limit: int = 20) -> list[dict]:
+    """Completed v2 reports owned by ``owners`` for one product URL created after ``since_iso``, newest first."""
+    if not enabled() or not owners:
         return []
     try:
         async with httpx.AsyncClient(timeout=_TIMEOUT) as c:
             resp = await c.get(
                 _records_url(REPORTS_TABLE),
                 params={"url": f"eq.{url}", "status": "eq.completed", "report->report_v2": "not.is.null",
+                        "user_id": f"in.({','.join(owners)})",
                         "created_at": f"gte.{since_iso}", "select": "id,report,created_at",
                         "order": "created_at.desc", "limit": limit},
                 headers=_headers(),

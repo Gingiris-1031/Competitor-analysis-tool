@@ -185,7 +185,7 @@ async def _start_report_v2(user: dict, kind: str, body: dict, hint: str) -> dict
     spec, err = report_v2.validate(body, kind)
     if err:
         return {"error": "INVALID_ARGUMENT", "hint": err}
-    cached = await report_v2.find_cached(spec)
+    cached = await report_v2.find_cached(spec, user.get("id"))
     charge, charge_error = await _charge_task(user, report_v2.KINDS[kind]["task"])
     if charge_error:
         return charge_error
