@@ -934,3 +934,34 @@ def test_find_cached_skips_scans_and_survives_lookup_errors():
     assert asyncio.run(service.find_cached(spec)) is None
     with mock.patch("modules.insforge_client.find_report_v2", side_effect=RuntimeError("down")):
         assert asyncio.run(service.find_cached({**spec, "kind": "plan"})) is None
+
+
+def test_aisa_get_retries_upstream_5xx_once_charged():
+    class Resp:
+        def __init__(self, code):
+            self.status_code, self.headers, self.text = code, {"content-type": "application/json"}, ""
+
+        def json(self):
+            return {"ok": 1}
+
+    codes = iter([503, 500, 200])
+
+    class Client:
+        def __init__(self, *a, **k):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+        async def get(self, *a, **k):
+            return Resp(next(codes))
+
+    c = aisa.AisaClient(budget_usd=1)
+    with mock.patch.object(aisa.httpx, "AsyncClient", Client), mock.patch.object(aisa, "RETRY_BACKOFF_S", 0), \
+            mock.patch.object(aisa, "_cache_read", return_value=None), mock.patch.object(aisa, "_cache_write"), \
+            mock.patch.object(aisa, "_key", return_value="k"):
+        data, err = asyncio.run(c.get("/x", {}))
+    assert data == {"ok": 1} and err is None and len(c.calls) == 1

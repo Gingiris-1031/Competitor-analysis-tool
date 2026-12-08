@@ -11,6 +11,9 @@ import httpx
 from traceroot import observe
 
 BASE = "https://api.aisa.one/apis/v1"
+# Upstream 5xx (e.g. a provider briefly unavailable) is not charged, so it is retried.
+RETRIES = 2
+RETRY_BACKOFF_S = 2.0
 PRICES = {
     "/similarweb/website-traffic-snapshot": 0.30,
     "/similarweb/website/marketing-channel-sources-legacy": 0.525,
@@ -98,10 +101,19 @@ class AisaClient:
         record = {"path": path, "estimated_usd": price, "status": "pending"}
         self.calls.append(record)
         headers = {"Authorization": "Bearer " + _key(), "X-AISA-Max-Price-USD": str(round(price * 1.5, 4))}
-        try:
-            async with httpx.AsyncClient(timeout=self.timeout) as client:
-                resp = await client.get(BASE + path, params=params, headers=headers)
-        except httpx.HTTPError:
+        resp = None
+        for attempt in range(RETRIES + 1):
+            if attempt:
+                await asyncio.sleep(RETRY_BACKOFF_S * attempt)
+            try:
+                async with httpx.AsyncClient(timeout=self.timeout) as client:
+                    resp = await client.get(BASE + path, params=params, headers=headers)
+            except httpx.HTTPError:
+                resp = None
+                continue
+            if resp.status_code < 500:
+                break
+        if resp is None:
             record["status"] = "transport_error"
             return None, "transport_error"
         record["status"] = str(resp.status_code)
