@@ -337,6 +337,22 @@ def _grant_key(obj: dict, product_key: str) -> str | None:
     return f"clink:checkout:{ref}" if ref else None
 
 
+def _track_purchase(user_id: str, email: str, plan: str, source_event_id: str | None) -> None:
+    """Payments are reported by the server so a closed checkout tab never loses one."""
+    from .posthog_track import track_server_event
+    try:
+        revenue = plan_amount_usd(plan)
+    except KeyError:
+        revenue = 0
+    track_server_event(
+        user_id, "purchase_completed",
+        {"plan": plan, "kind": "subscription" if plan in SUBSCRIPTION_PLANS else "one_time",
+         "revenue": revenue, "currency": "USD", "provider": "clink"},
+        event_id=f"purchase:{source_event_id}" if source_event_id else None,
+        email=email or None,
+    )
+
+
 async def _handle_order_event(order: dict, etype: str = "") -> dict:
     """order.succeeded fulfils one-time purchases and every paid subscription period."""
     if not _status_is(order, etype, ("order.succeeded",), ("SUCCEEDED",)):
@@ -347,7 +363,9 @@ async def _handle_order_event(order: dict, etype: str = "") -> dict:
     log.info("Clink order.succeeded: product_key=%s user_id=%s", product_key, user_id)
 
     if user_id and product_key:
-        await _grant_credits(user_id, product_key, source_event_id=_grant_key(order, product_key))
+        key = _grant_key(order, product_key)
+        if await _grant_credits(user_id, product_key, source_event_id=key):
+            _track_purchase(user_id, customer_email, product_key, key)
     return {"action": "order_succeeded", "plan": product_key, "email": customer_email}
 
 
@@ -365,6 +383,9 @@ async def _handle_subscription_event(sub: dict, etype: str = "") -> dict:
                   ("CANCELED", "CANCELLED", "EXPIRED")):
         if user_id:
             await _set_plan(user_id, "free")
+            from .posthog_track import track_server_event
+            track_server_event(user_id, "subscription_canceled", {"plan": product_key, "provider": "clink"},
+                               email=customer_email or None)
         return {"action": "subscription_canceled", "email": customer_email}
     if _status_is(sub, etype, ("subscription.past_due",), ("PAST_DUE",)):
         log.warning("Clink subscription past_due: user_id=%s", user_id)
@@ -383,7 +404,9 @@ async def _handle_session_event(session: dict, etype: str = "") -> dict:
     log.info("Clink session.complete: product_key=%s user_id=%s", product_key, user_id)
 
     if user_id and product_key and product_key not in SUBSCRIPTION_PLANS:
-        await _grant_credits(user_id, product_key, source_event_id=_grant_key(session, product_key))
+        key = _grant_key(session, product_key)
+        if await _grant_credits(user_id, product_key, source_event_id=key):
+            _track_purchase(user_id, customer_email, product_key, key)
     return {"action": "session_completed", "plan": product_key, "email": customer_email}
 
 
@@ -452,7 +475,7 @@ async def _find_user_by_email(email: str) -> str | None:
     return None
 
 
-async def _grant_credits(user_id: str, plan: str, source_event_id: str | None = None) -> None:
+async def _grant_credits(user_id: str, plan: str, source_event_id: str | None = None) -> bool:
     """Add a plan's credits once per payment.
 
     The ledger row is written first: a duplicate source id means another event
@@ -460,10 +483,10 @@ async def _grant_credits(user_id: str, plan: str, source_event_id: str | None = 
     """
     credits = plan_credits(plan, 0)
     if not credits:
-        return
+        return False
     if source_event_id and not mark_event_seen("grant:" + source_event_id):
         log.info("Clink grant already applied in-process: %s", source_event_id)
-        return
+        return False
     try:
         from .supabase_client import get_supabase, get_user_profile, ensure_data_profile
         from .insforge_client import insert_account_credit_event
@@ -471,7 +494,7 @@ async def _grant_credits(user_id: str, plan: str, source_event_id: str | None = 
             raise RuntimeError("Payment recipient profile provisioning failed")
         sb = get_supabase()
         if not sb:
-            return
+            return False
         subscription = plan in SUBSCRIPTION_PLANS
         reason = ("subscription_credit_grant" if subscription
                   else "purchase_single_report" if plan == "single_report" else "purchase_topup")
@@ -484,7 +507,7 @@ async def _grant_credits(user_id: str, plan: str, source_event_id: str | None = 
             )
             if claim == "duplicate":
                 log.info("Clink grant already recorded: %s", source_event_id)
-                return
+                return False
             if claim == "failed":
                 log.error("Clink ledger claim failed for %s; granting without cross-machine dedupe", source_event_id)
         try:
@@ -516,8 +539,10 @@ async def _grant_credits(user_id: str, plan: str, source_event_id: str | None = 
             await record_account_credit_event(
                 profile, new_balance - current, reason, metadata={"provider": "clink", "plan": plan},
             )
+        return True
     except Exception as exc:
         log.error("Clink _grant_credits failed user=%s: %s", user_id, exc)
+        return False
 
 
 async def _set_plan(user_id: str, plan: str) -> None:
