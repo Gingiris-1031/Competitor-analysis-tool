@@ -364,10 +364,10 @@
           <strong id="qa-empty-title" data-ui="qa_empty_t">What would you like to know?</strong><br>
           <span id="qa-empty-sub" data-ui="qa_empty_s">Ask in any language — the answer matches yours.</span>
           <div class="qa-suggestions" id="qa-suggestions">
-            <button class="qa-suggestion" data-q="What's the single most important thing I should fix this week?">🔧 What's the single most important fix this week?</button>
-            <button class="qa-suggestion" data-q="How were the traffic numbers in this report estimated?">📊 How were the traffic numbers estimated?</button>
-            <button class="qa-suggestion" data-q="Which competitor is the biggest threat and why?">🥊 Which competitor is the biggest threat?</button>
-            <button class="qa-suggestion" data-q="If I had a $500/month budget, how should the action plan change?">💰 With a $500/mo budget, what changes?</button>
+            <button class="qa-suggestion" data-lang="en" data-q="What's the single most important thing I should fix this week?">🔧 What's the single most important fix this week?</button>
+            <button class="qa-suggestion" data-lang="en" data-q="How were the traffic numbers in this report estimated?">📊 How were the traffic numbers estimated?</button>
+            <button class="qa-suggestion" data-lang="en" data-q="Which competitor is the biggest threat and why?">🥊 Which competitor is the biggest threat?</button>
+            <button class="qa-suggestion" data-lang="en" data-q="If I had a $500/month budget, how should the action plan change?">💰 With a $500/mo budget, what changes?</button>
           </div>
         </div>
       </div>
@@ -495,6 +495,12 @@
         });
         const qi = document.getElementById('qa-input');
         if (qi) qi.placeholder = t.placeholder;
+        syncSuggestions();
+    }
+    function syncSuggestions() {
+        const chips = Array.from(document.querySelectorAll('#qa-suggestions .qa-suggestion'));
+        const any = chips.some(b => b.dataset.lang === curLang);
+        chips.forEach(b => { b.style.display = (!any || b.dataset.lang === curLang) ? '' : 'none'; });
     }
     const langBtn = document.getElementById('lang-toggle');
     const headerLang = document.querySelector('.ac-header .ac-lang');
@@ -570,25 +576,20 @@
             const isZh = /[\u4e00-\u9fff]/.test(firstProblem);
             const suffix = isZh ? ' \u5177\u4f53\u8be5\u600e\u4e48\u4fee\uff1f' : ' — how exactly do I fix this?';
             btn.dataset.q = `"${firstProblem}"` + suffix;
+            btn.dataset.lang = isZh ? 'zh' : 'en';
             btn.textContent = `\ud83d\udd0d "${firstProblem}"` + suffix;
         }
     }
 
     // ─── Q&A widget — reveal once the report has rendered ────────────
 
-    // Locale-aware ZH suggestion chips — injected only for zh browsers.
+    // ZH suggestion chips; syncSuggestions() shows the set matching the report language.
     // Strings are \u-escaped so the page source carries no raw CJK
     // (the EN site was rejected twice by a directory reviewer for stray
     // Chinese; source-level greps must stay clean).
     (function () {
-      if (!reportsZh && !(navigator.language || '').toLowerCase().startsWith('zh')) return;
       var box = document.getElementById('qa-suggestions');
       if (!box) return;
-      if (reportsZh) {
-        box.querySelectorAll('.qa-suggestion').forEach(function (b, i) {
-          if (!(i === 0 && (b.dataset.q || '').charAt(0) === '"')) b.remove();
-        });
-      }
       var zh = [
         '\u8fd9\u5468\u6211\u6700\u8be5\u4f18\u5148\u4fee\u54ea\u4e00\u4ef6\u4e8b\uff1f',
         '\u62a5\u544a\u91cc\u7684 traffic \u6570\u5b57\u662f\u600e\u4e48\u4f30\u51fa\u6765\u7684\uff1f',
@@ -598,10 +599,12 @@
         var b = document.createElement('button');
         b.className = 'qa-suggestion';
         b.dataset.q = q;
-        b.textContent = (reportsZh ? '💬 ' : '🇨🇳 ') + q;
+        b.dataset.lang = 'zh';
+        b.textContent = '💬 ' + q;
         box.appendChild(b);
       });
     })();
+    syncSuggestions();
 
     initQaWidget(jobId);
 })();
