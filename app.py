@@ -2620,6 +2620,9 @@ def _categorize_report(name: str, url: str) -> str:
     return "SaaS / Other"
 
 
+_GALLERY_LIMIT = 60
+
+
 async def _public_reports_data():
     """Shared data source for the gallery API, the SSR gallery pages, and the
     dynamic sitemap. Returns the cached list of public report dicts.
@@ -2671,8 +2674,6 @@ async def _public_reports_data():
             "category": _categorize_report(name, url),
             "created_at": (r.get("created_at") or "")[:10],
         })
-        if len(out) >= 60:
-            break
     payload = {"reports": out}
     _public_reports_cache["ts"] = time.time()
     _public_reports_cache["data"] = payload
@@ -2689,7 +2690,7 @@ async def _public_reports_data():
 @app.get("/api/public-reports")
 async def public_reports():
     """List public completed reports for the /reports/ gallery (JSON API)."""
-    return {"reports": await _public_reports_data()}
+    return {"reports": (await _public_reports_data())[:_GALLERY_LIMIT]}
 
 
 # In-flight (job_id, target) translation runs on THIS machine — prevents
@@ -3276,7 +3277,7 @@ async def _serve_gallery(shell_path: str, zh: bool):
     """Serve the reports gallery with SSR cards + a real ItemList schema."""
     from starlette.responses import HTMLResponse
     try:
-        reports = await _public_reports_data()
+        reports = (await _public_reports_data())[:_GALLERY_LIMIT]
         with open(shell_path, "r", encoding="utf-8") as f:
             htmldoc = f.read()
         cards = _render_gallery_cards(reports, zh)
@@ -3338,7 +3339,7 @@ async def dynamic_sitemap():
     try:
         with open("static/sitemap.xml", "r", encoding="utf-8") as f:
             xml = f.read()
-        reports = await _public_reports_data()
+        reports = (await _public_reports_data())[:_GALLERY_LIMIT]
         today = time.strftime("%Y-%m-%d", time.gmtime())
         extra = []
         for r in reports:
