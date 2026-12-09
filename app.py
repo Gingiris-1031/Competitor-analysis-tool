@@ -1378,7 +1378,176 @@ async def get_growth_plan(job_id: str, request: Request):
     found = await asyncio.to_thread(_load_report_v2, job_id)
     if not found or str(found["user_id"]) != str(user["id"]):
         return JSONResponse({"error": _msg("Report not found", "报告不存在"), "code": "NOT_FOUND"}, status_code=404)
-    return found["view"]
+    view = found["view"]
+    if not _v2_finished(view):
+        return view
+    extras = await asyncio.to_thread(_get_v2_extras, job_id)
+    plan = await asyncio.to_thread(_v2_plan_type, user["id"])
+    return {**_v2_in_lang(view, extras, request.query_params.get("lang")),
+            "shared": bool(extras.get("shared")), "can_export": plan in _V2_PAID_PLANS}
+
+
+# ── Growth-plan report extras: share link, downloads (paid plans) and cached translations ──
+_V2_PAID_PLANS = ("pro", "team", "autopilot", "autopilot_team")
+_v2_translating: dict = {}
+
+
+def _v2_finished(view: dict | None) -> bool:
+    return bool(view) and view.get("status") in ("completed", "below_bar") and bool(view.get("markdown"))
+
+
+def _v2_extras_path(job_id: str) -> str:
+    return os.path.join(REPORTS_DIR, "v2", f"{job_id}.extras.json")
+
+
+def _get_v2_extras(job_id: str) -> dict:
+    from modules import insforge_client
+    try:
+        if insforge_client.enabled():
+            record = insforge_client.get_report_record_sync(job_id) or {}
+            return dict((record.get("report") or {}).get("extras") or {})
+        with open(_v2_extras_path(job_id), encoding="utf-8") as f:
+            return dict(_json.load(f))
+    except Exception:
+        return {}
+
+
+async def _update_v2_extras(job_id: str, **changes) -> bool:
+    from modules import insforge_client
+    extras = await asyncio.to_thread(_get_v2_extras, job_id)
+    for key, value in changes.items():
+        if key == "translation":
+            extras.setdefault("translations", {})[value[0]] = value[1]
+        else:
+            extras[key] = value
+    if insforge_client.enabled():
+        return await insforge_client.update_report_extras(job_id, extras)
+    try:
+        os.makedirs(os.path.join(REPORTS_DIR, "v2"), exist_ok=True)
+        with open(_v2_extras_path(job_id), "w", encoding="utf-8") as f:
+            _json.dump(extras, f, ensure_ascii=False)
+        return True
+    except Exception:
+        return False
+
+
+def _v2_plan_type(user_id: str) -> str | None:
+    try:
+        from modules.supabase_client import get_supabase
+        sb = get_supabase()
+        rows = sb.table("profiles").select("plan_type").eq("id", user_id).execute().data if sb else []
+        return (rows or [{}])[0].get("plan_type")
+    except Exception:
+        return None
+
+
+def _v2_in_lang(view: dict, extras: dict, lang: str | None) -> dict:
+    """Swap in a cached translation of the Markdown and verdict card when one exists for ``lang``."""
+    translations = extras.get("translations") or {}
+    out = {**view, "translations": sorted(translations), "shown_lang": view.get("lang")}
+    if lang and lang != view.get("lang") and lang in translations:
+        out.update(markdown=translations[lang]["markdown"], card=translations[lang].get("card") or view.get("card"),
+                   shown_lang=lang)
+    return out
+
+
+async def _own_finished_v2(job_id: str, request: Request):
+    """(user, view, None) for the signed-in owner of a finished report, else (None, None, error response)."""
+    user = await _extract_user(request)
+    if not user:
+        return None, None, JSONResponse({"error": _msg("Please sign in first", "请先登录"), "code": "AUTH_REQUIRED"},
+                                        status_code=401)
+    found = await asyncio.to_thread(_load_report_v2, job_id)
+    if not found or str(found["user_id"]) != str(user["id"]) or not _v2_finished(found["view"]):
+        return None, None, JSONResponse({"error": _msg("Report not found", "报告不存在"), "code": "NOT_FOUND"},
+                                        status_code=404)
+    return user, found["view"], None
+
+
+def _v2_pro_required():
+    return JSONResponse({"error": _msg("Sharing and downloads are included with Pro.", "分享和下载是 Pro 套餐的功能。"),
+                         "code": "PRO_REQUIRED", "upgrade_url": "/pricing.html"}, status_code=402)
+
+
+async def _translate_v2(job_id: str, view: dict, lang: str) -> None:
+    from modules.report_v2.llm import LLM
+    from modules.report_v2.translate import to_language
+    out = await asyncio.wait_for(to_language(LLM(), view["markdown"], view.get("card") or {}, lang), timeout=900)
+    if not await _update_v2_extras(job_id, translation=(lang, out)):
+        raise RuntimeError("translation_not_saved")
+
+
+@app.post("/api/v2/report/{job_id}/translate")
+async def translate_report_v2(job_id: str, request: Request):
+    """Free for the owner. Each report is translated once per language; the page polls this until done.
+    A poll that lands on the sibling machine may start a second run; the first saved result wins either way."""
+    body = await request.json() if request.headers.get("content-type", "").startswith("application/json") else {}
+    lang = str((body or {}).get("lang") or "").lower()
+    if lang not in ("en", "zh"):
+        return JSONResponse({"error": "lang must be en or zh", "code": "BAD_LANG"}, status_code=400)
+    _, view, err = await _own_finished_v2(job_id, request)
+    if err:
+        return err
+    if lang == view.get("lang") or lang in ((await asyncio.to_thread(_get_v2_extras, job_id)).get("translations") or {}):
+        _v2_translating.pop((job_id, lang), None)
+        return {"status": "done"}
+    task = _v2_translating.get((job_id, lang))
+    if task and task.done():
+        _v2_translating.pop((job_id, lang), None)
+        if task.cancelled() or task.exception():
+            log.warning("report_v2 translation failed job=%s lang=%s", job_id, lang)
+            return {"status": "failed"}
+    elif task:
+        return {"status": "running"}
+    _v2_translating[(job_id, lang)] = asyncio.create_task(_translate_v2(job_id, view, lang))
+    return {"status": "running"}
+
+
+@app.post("/api/v2/report/{job_id}/share")
+async def share_report_v2(job_id: str, request: Request):
+    body = await request.json() if request.headers.get("content-type", "").startswith("application/json") else {}
+    user, view, err = await _own_finished_v2(job_id, request)
+    if err:
+        return err
+    enabled = bool((body or {}).get("enabled", True))
+    if enabled and view.get("status") != "completed":
+        return JSONResponse({"error": _msg("Only reports that passed the quality bar can be shared.", "只有通过质量线的报告可以分享。"),
+                             "code": "NOT_SHAREABLE"}, status_code=409)
+    if enabled and await asyncio.to_thread(_v2_plan_type, user["id"]) not in _V2_PAID_PLANS:
+        return _v2_pro_required()
+    if not await _update_v2_extras(job_id, shared=enabled):
+        return JSONResponse({"error": _msg("Could not save. Please try again.", "保存失败，请重试。"), "code": "SAVE_FAILED"},
+                            status_code=503)
+    lang = (body or {}).get("lang") if (body or {}).get("lang") in ("en", "zh") else view.get("lang")
+    prefix = "/zh" if lang == "zh" else ""
+    return {"shared": enabled, "url": f"https://www.analook.com{prefix}/growth-plan.html?job={job_id}&shared=1"}
+
+
+@app.get("/api/v2/report/{job_id}/export")
+async def export_report_v2(job_id: str, request: Request):
+    user, view, err = await _own_finished_v2(job_id, request)
+    if err:
+        return err
+    if await asyncio.to_thread(_v2_plan_type, user["id"]) not in _V2_PAID_PLANS:
+        return _v2_pro_required()
+    extras = await asyncio.to_thread(_get_v2_extras, job_id)
+    shown = _v2_in_lang(view, extras, request.query_params.get("lang"))
+    return {k: shown.get(k) for k in ("job_id", "kind", "product", "competitors", "markdown", "card", "shown_lang")}
+
+
+@app.get("/api/v2/shared/{job_id}")
+async def shared_report_v2(job_id: str, request: Request):
+    """Read-only view of a report its owner chose to share; works without signing in."""
+    found = await asyncio.to_thread(_load_report_v2, job_id)
+    shareable = found and _v2_finished(found["view"]) and found["view"].get("status") == "completed"
+    extras = await asyncio.to_thread(_get_v2_extras, job_id) if shareable else {}
+    if not extras.get("shared"):
+        return JSONResponse({"error": _msg("This link is no longer shared.", "这个分享链接已关闭。"), "code": "NOT_SHARED"},
+                            status_code=404)
+    shown = _v2_in_lang(found["view"], extras, request.query_params.get("lang"))
+    keep = ("job_id", "task", "kind", "status", "stage", "progress", "product", "competitors", "repo", "lang", "card",
+            "score", "sellable", "markdown", "translations", "shown_lang")
+    return {**{k: shown.get(k) for k in keep}, "shared_view": True}
 
 
 def report_v2_jobs() -> dict:

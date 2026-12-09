@@ -19,6 +19,7 @@
 <script>window._ANALOOK_LANG = 'zh';</script>
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+<script src="/js/report-actions.js?v=20261209"></script>
 <style>
   body { background:#fff; color:#111; margin:0; }
   .gp-band { background:#C0D696; border-bottom:1px solid #000; }
@@ -101,6 +102,7 @@
   <div id="gp-quick" class="gp-quick gp-hidden" aria-live="polite"></div>
   <div id="gp-progress" class="gp-progress gp-hidden" aria-live="polite"></div>
   <div id="gp-lock" class="gp-lock gp-hidden" aria-live="polite"></div>
+  <div id="gp-actions" class="gp-hidden"></div>
   <div id="gp-card" class="gp-card gp-hidden"></div>
   <article id="gp-report" class="gp-report gp-hidden"></article>
 </div>
@@ -257,8 +259,12 @@
     if (autoUnlock && !box.dataset.tried) { box.dataset.tried = '1'; unlock(d, msg, 12); }
   }
   function hideProgress() { clearInterval(tick); $('gp-progress').classList.add('gp-hidden'); }
+  const SHARED = new URLSearchParams(location.search).get('shared') === '1';
+  const PAGE_LANG = window._ANALOOK_LANG === 'zh' ? 'zh' : 'en';
   async function poll(jobId) {
-    const r = await fetch('/api/v2/report/' + encodeURIComponent(jobId), { headers: { Authorization: 'Bearer ' + token() } });
+    const r = await fetch((SHARED ? '/api/v2/shared/' : '/api/v2/report/') + encodeURIComponent(jobId) + '?lang=' + PAGE_LANG,
+      { headers: SHARED ? {} : { Authorization: 'Bearer ' + token() } });
+    if (r.status === 404 && SHARED) { clearInterval(timer); hideProgress(); setStatus((await r.json().catch(() => ({}))).error || '404'); return; }
     if (r.status === 404) {
       clearInterval(timer); hideProgress();
       setStatus('找不到这个任务（服务重启会中断正在跑的任务，积分会自动退回）。');
@@ -278,10 +284,11 @@
     setStatus(d.status === 'completed' ? (d.score == null ? '已完成 · 初步判断，未经完整质检' : '已完成 · 质量评分 ' + d.score + '/100') : '报告没达到质量线（' + d.score + '/100），积分已全额退回，以下内容仅供参考。');
     const rep = $('gp-report'); rep.classList.remove('gp-hidden');
     rep.innerHTML = DOMPurify.sanitize(marked.parse(d.markdown || ''));
+    window.AnalookReportActions?.mount(d, { shared: SHARED, token, rerender: () => poll(jobId) });
   }
 
   function start(jobId) {
-    history.replaceState(null, '', '?job=' + encodeURIComponent(jobId));
+    history.replaceState(null, '', '?job=' + encodeURIComponent(jobId) + (SHARED ? '&shared=1' : ''));
     $('gp-form').classList.add('gp-hidden');
     setStatus('已开始，正在采集公开数据');
     poll(jobId); timer = setInterval(() => poll(jobId), 5000);
@@ -313,7 +320,7 @@
     setStatus('正在加载进度…');
     let waited = 0, prompted = false;
     const wait = () => {
-      if (token()) return start(existing);
+      if (SHARED || token()) return start(existing);
       waited += 500;
       if (!prompted && window._analookAuth && waited >= 3000) {
         prompted = true;
