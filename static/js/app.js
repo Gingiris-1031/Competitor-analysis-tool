@@ -221,6 +221,11 @@ function renderHistory() {
     const hist = (_serverHistory !== null) ? _serverHistory : loadHistoryRaw();
     const section = document.getElementById('history-section');
     const list = document.getElementById('history-list');
+    if (section && list && hist.length === 0 && _serverHistory !== null) {
+        section.classList.remove('hidden');
+        list.innerHTML = `<p class="history-url text-sm px-1">${_t('No reports yet. Reports you generate will show up here.', '还没有报告，生成后会出现在这里。')}</p>`;
+        return;
+    }
     if (!section || !list || hist.length === 0) {
         if (section) section.classList.add('hidden');
         return;
