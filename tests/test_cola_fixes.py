@@ -28,6 +28,27 @@ class ApiErrorLanguageTests(unittest.TestCase):
             referer="https://www.analook.com/growth-plan.html", **{"accept-language": "zh-CN"}))
 
 
+    def test_accept_language_weights(self):
+        from app import _accept_language_pick
+        self.assertEqual("zh", _accept_language_pick("en;q=0.5, zh-CN;q=0.9"))
+        self.assertEqual("en", _accept_language_pick("en-US,en;q=0.9,zh;q=0.8"))
+        self.assertEqual("en", _accept_language_pick("fr-FR"))
+
+
+class PublicReportsSourceTests(unittest.IsolatedAsyncioTestCase):
+    async def test_source_is_not_capped_at_gallery_size(self):
+        import app
+        rows = [{"id": f"r{i}", "url": f"https://site{i}.com", "product_name": f"S{i}",
+                 "created_at": "2026-12-01"} for i in range(75)]
+        app._public_reports_cache["data"] = None
+        with patch("modules.insforge_client.get_internal_cache", AsyncMock(return_value=None)), \
+             patch("modules.insforge_client.get_public_report_gallery_rows", AsyncMock(return_value=rows)), \
+             patch("modules.insforge_client.set_internal_cache", AsyncMock()):
+            reports = await app._public_reports_data()
+        app._public_reports_cache["data"] = None
+        self.assertEqual(75, len(reports))
+
+
 class CatalogAliasTests(unittest.TestCase):
     def test_analyze_competitor_quotes_quick_scan_price(self):
         from modules import credit_catalog

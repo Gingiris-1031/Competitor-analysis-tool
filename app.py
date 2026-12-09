@@ -118,7 +118,28 @@ def _request_lang(request: Request) -> str:
         ref = urlparse(referer)
         zh = ref.path == "/zh" or ref.path.startswith("/zh/") or "lang=zh" in ref.query
         return "zh" if zh else "en"
-    return "zh" if (request.headers.get("accept-language") or "").lower().startswith("zh") else "en"
+    return _accept_language_pick(request.headers.get("accept-language") or "")
+
+
+def _accept_language_pick(header: str) -> str:
+    """Highest-q of en/zh in Accept-Language; ties keep header order."""
+    best, best_q = "en", 0.0
+    for part in header.split(","):
+        tag, _, params = part.strip().partition(";")
+        base = tag.strip().lower().split("-")[0]
+        if base not in ("en", "zh"):
+            continue
+        q = 1.0
+        for param in params.split(";"):
+            key, _, val = param.strip().partition("=")
+            if key.strip() == "q":
+                try:
+                    q = float(val)
+                except ValueError:
+                    q = 0.0
+        if q > best_q:
+            best, best_q = base, q
+    return best
 
 
 def _msg(en: str, zh: str) -> str:
