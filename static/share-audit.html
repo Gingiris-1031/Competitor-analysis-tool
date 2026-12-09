@@ -20,10 +20,10 @@
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <style>
   :root {
-    --bg:#0D0D0F; --card:#16161A; --elev:#1C1C21;
-    --ink:#F5F1EB; --ink-muted:rgba(245,241,235,0.72); --ink-faint:rgba(245,241,235,0.50);
-    --border:rgba(255,255,255,0.06); --border-strong:rgba(255,255,255,0.16);
-    --accent:#FB923C; --accent-soft:#FDBA74;
+    --bg:#FFFFFF; --card:#FFFFFF; --elev:#F7F7F2;
+    --ink:#000000; --ink-muted:rgba(0,0,0,0.72); --ink-faint:rgba(0,0,0,0.50);
+    --border:rgba(0,0,0,0.12); --border-strong:#000000;
+    --accent:#000000; --accent-soft:#C0D696; --green:#C0D696; --blue:#B0D5DF;
   }
   * { box-sizing:border-box; }
   body {
@@ -64,7 +64,7 @@
   /* Hero */
   .hero-stripe {
     height:3px;
-    background:linear-gradient(90deg,var(--accent) 0%,var(--accent-soft) 50%,var(--accent) 100%);
+    background:linear-gradient(90deg,var(--green) 0%,var(--green) 50%,var(--blue) 50%,var(--blue) 100%);
     border-radius:2px; margin-bottom:24px; width:64px;
   }
   h1.hero {
@@ -72,7 +72,7 @@
     font-weight:400; font-size:48px; line-height:1.1; letter-spacing:-0.02em;
     margin:0 0 14px;
   }
-  h1.hero em { font-style:italic; color:var(--accent); }
+  h1.hero em { font-style:italic; color:var(--ink); }
   .hero-meta {
     font-family:"JetBrains Mono",monospace;
     font-size:13px; color:var(--ink-muted);
@@ -106,14 +106,14 @@
   .md ul, .md ol { margin:8px 0 8px 22px; }
   .md li { margin:4px 0; }
   .md strong { color:var(--ink); }
-  .md code { background:var(--elev); padding:2px 7px; border-radius:5px; font-family:"JetBrains Mono",monospace; font-size:13px; color:#a5f3fc; }
+  .md code { background:var(--elev); padding:2px 7px; border-radius:5px; font-family:"JetBrains Mono",monospace; font-size:13px; color:var(--ink); }
   .md pre { background:var(--elev); border:1px solid var(--border); border-radius:10px; padding:14px 18px; overflow-x:auto; margin:12px 0; font-size:13px; }
-  .md pre code { background:transparent; padding:0; color:#e2d9c4; }
-  .md blockquote { border-left:3px solid var(--accent); padding-left:14px; margin:12px 0; color:var(--ink-muted); font-style:italic; }
+  .md pre code { background:transparent; padding:0; color:var(--ink); }
+  .md blockquote { border-left:3px solid var(--green); padding-left:14px; margin:12px 0; color:var(--ink-muted); font-style:italic; }
   .md table { width:100%; border-collapse:collapse; margin:14px 0; font-size:13.5px; }
   .md th, .md td { border:1px solid var(--border); padding:8px 12px; text-align:left; color:var(--ink-muted); }
   .md th { background:var(--elev); color:var(--ink); font-weight:600; }
-  .md a { color:var(--accent); }
+  .md a { color:var(--ink); text-decoration:underline; text-decoration-color:var(--green); text-underline-offset:3px; }
 
   /* Loading / error */
   .state {
@@ -128,9 +128,9 @@
   /* CTA card */
   .cta-card {
     margin-top:36px; padding:32px;
-    background:linear-gradient(135deg,rgba(251,146,60,0.10),rgba(251,146,60,0.02));
-    border:1px solid rgba(251,146,60,0.2);
-    border-radius:14px;
+    background:#F2F7E8;
+    border:1px solid var(--border-strong);
+    border-radius:24px;
     display:flex; align-items:center; justify-content:space-between;
     gap:20px; flex-wrap:wrap;
   }
@@ -166,23 +166,23 @@
     padding:4px 12px; border-radius:999px; border:1px solid;
     font-family:"JetBrains Mono",monospace; font-size:11px; line-height:1;
   }
-  .diag-badge.red  { color:#f87171; border-color:rgba(248,113,113,0.35); background:rgba(248,113,113,0.07); }
-  .diag-badge.green { color:#4ade80; border-color:rgba(74,222,128,0.35); background:rgba(74,222,128,0.07); }
+  .diag-badge.red  { color:#B42318; border-color:rgba(180,35,24,0.35); background:#FEF3F2; }
+  .diag-badge.green { color:#3F5A1E; border-color:var(--green); background:#F2F7E8; }
 
   /* ── Q&A widget ─────────────────────────────────────────────── */
   .qa-bubble {
     position:fixed; right:24px; bottom:24px; z-index:9000;
     width:56px; height:56px; border-radius:50%;
-    background:#FB923C; color:#0A0A0A;
-    box-shadow:0 6px 28px rgba(251,146,60,0.45), 0 2px 8px rgba(0,0,0,0.4);
+    background:var(--green); color:#000000;
+    box-shadow:0 6px 20px rgba(0,0,0,0.12);
     display:flex; align-items:center; justify-content:center;
     cursor:pointer; transition:transform .15s ease, box-shadow .15s;
-    border:none; font-size:24px;
+    border:1px solid #000000; font-size:24px;
   }
   .qa-bubble:hover { transform:scale(1.06); }
   .qa-bubble .qa-pulse {
     position:absolute; inset:-2px; border-radius:50%;
-    border:2px solid #FB923C; opacity:0;
+    border:2px solid var(--green); opacity:0;
     animation:qa-pulse 2.4s infinite;
   }
   @keyframes qa-pulse {
@@ -192,10 +192,10 @@
   .qa-panel {
     position:fixed; right:0; top:0; bottom:0; z-index:9100;
     width:min(420px, 100vw);
-    background:#0F0F10; border-left:1px solid var(--border);
+    background:#FFFFFF; border-left:1px solid var(--border-strong);
     display:flex; flex-direction:column;
     transform:translateX(100%); transition:transform .26s cubic-bezier(.32,.72,.27,1);
-    box-shadow:-8px 0 32px rgba(0,0,0,0.4);
+    box-shadow:-8px 0 32px rgba(0,0,0,0.12);
   }
   .qa-panel.open { transform:translateX(0); }
   .qa-panel header {
@@ -213,7 +213,7 @@
     font-size:24px; cursor:pointer; padding:4px 10px; line-height:1;
     border-radius:6px;
   }
-  .qa-panel header .qa-close:hover { background:rgba(255,255,255,0.05); color:var(--ink); }
+  .qa-panel header .qa-close:hover { background:rgba(0,0,0,0.05); color:var(--ink); }
   .qa-panel .qa-sub {
     font-size:12px; color:var(--ink-faint); padding:0 20px 12px;
     line-height:1.5;
@@ -236,17 +236,17 @@
   }
   .qa-msg .qa-bubble-box {
     padding:11px 14px; border-radius:11px; font-size:14px; line-height:1.6;
-    background:#1A1A1C; color:var(--ink); border:1px solid var(--border);
+    background:var(--elev); color:var(--ink); border:1px solid var(--border);
     white-space:pre-wrap; word-wrap:break-word;
   }
   .qa-msg.user .qa-bubble-box {
-    background:rgba(251,146,60,0.10); color:#F5E6D6;
-    border-color:rgba(251,146,60,0.25); align-self:flex-end;
+    background:#F2F7E8; color:var(--ink);
+    border-color:var(--green); align-self:flex-end;
     max-width:88%;
   }
   .qa-msg.assistant .qa-bubble-box { max-width:100%; }
   .qa-cite {
-    font-size:10px; color:#FB923C; letter-spacing:0.05em;
+    font-size:10px; color:#3F5A1E; letter-spacing:0.05em;
     text-transform:uppercase; padding-top:4px; font-family:"JetBrains Mono",Menlo,monospace;
   }
   .qa-empty {
@@ -256,26 +256,26 @@
   .qa-empty strong { color:var(--ink-muted); font-weight:500; }
   .qa-suggestions { display:flex; flex-direction:column; gap:7px; margin-top:14px; }
   .qa-suggestion {
-    text-align:left; background:#1A1A1C; border:1px solid var(--border);
+    text-align:left; background:#FFFFFF; border:1px solid var(--border);
     color:var(--ink-muted); padding:9px 13px; border-radius:8px;
     font-size:12px; cursor:pointer; transition:all .12s;
   }
-  .qa-suggestion:hover { color:var(--ink); border-color:rgba(251,146,60,0.35); }
+  .qa-suggestion:hover { color:var(--ink); border-color:var(--border-strong); }
   .qa-input-row {
     border-top:1px solid var(--border); padding:14px 18px 18px;
     display:flex; gap:8px; align-items:flex-end;
   }
   .qa-input-row textarea {
-    flex:1; background:#161617; color:var(--ink);
+    flex:1; background:#FFFFFF; color:var(--ink);
     border:1px solid var(--border); border-radius:9px;
     padding:10px 12px; font:inherit; font-size:14px;
     resize:none; outline:none; min-height:38px; max-height:140px;
     line-height:1.5;
   }
-  .qa-input-row textarea:focus { border-color:rgba(251,146,60,0.4); }
+  .qa-input-row textarea:focus { border-color:var(--border-strong); }
   .qa-input-row .qa-send {
-    background:#F5F1EB; color:#0A0A0A;
-    border:none; border-radius:9px; padding:10px 16px;
+    background:#000000; color:#FFFFFF;
+    border:none; border-radius:999px; padding:10px 16px;
     font-weight:600; font-size:13px; cursor:pointer;
     transition:opacity .12s;
   }
@@ -318,21 +318,21 @@
 
     <div id="content" style="display:none">
       <div class="hero-stripe"></div>
-      <h1 class="hero">Growth audit for <em id="hero-product">your product</em></h1>
+      <h1 class="hero"><span data-ui="hero">Growth audit for</span> <em id="hero-product">your product</em></h1>
       <div class="hero-meta">
         <span id="hero-date">—</span>
         <span>•</span>
         <span id="hero-url">—</span>
         <span>•</span>
-        <span>Powered by Gingiris Growth Framework</span>
+        <span data-ui="powered">Powered by Gingiris Growth Framework</span>
       </div>
 
       <div id="diag-snapshot" class="diag-snapshot" style="display:none"></div>
 
       <div class="tabs" style="align-items:center">
-        <button class="tab active" data-tab="exec">📋 Executive Summary</button>
-        <button class="tab" data-tab="diag">🔬 Diagnosis</button>
-        <button class="tab" data-tab="plan">🎯 30-Day Plan</button>
+        <button class="tab active" data-tab="exec" data-ui="tab_exec">📋 Executive Summary</button>
+        <button class="tab" data-tab="diag" data-ui="tab_diag">🔬 Diagnosis</button>
+        <button class="tab" data-tab="plan" data-ui="tab_plan">🎯 30-Day Plan</button>
         <button id="lang-toggle" class="tab" style="margin-left:auto" title="Translate this report">🌐 …</button>
       </div>
 
@@ -340,10 +340,10 @@
 
       <div class="cta-card">
         <div>
-          <h3>Want one for <em>your</em> product?</h3>
-          <p>Same 3 reports, 5 minutes, your URL.</p>
+          <h3 data-ui="cta_h" data-html="1">Want one for <em>your</em> product?</h3>
+          <p data-ui="cta_p">Same 3 reports for your own URL.</p>
         </div>
-        <a href="https://www.analook.com/growth-audit.html?utm_source=share_audit&utm_medium=cta_card&utm_campaign=audit_share" class="cta-run">Start audit →</a>
+        <a href="https://www.analook.com/growth-audit.html?utm_source=share_audit&utm_medium=cta_card&utm_campaign=audit_share" class="cta-run" data-ui="cta_btn">Start audit →</a>
       </div>
     </div>
 
@@ -354,26 +354,26 @@
     </button>
     <aside id="qa-panel" class="qa-panel" aria-hidden="true">
       <header>
-        <h3>Ask about this audit</h3>
+        <h3 data-ui="qa_title">Ask about this audit</h3>
         <button class="qa-close" id="qa-close" aria-label="Close">×</button>
       </header>
-      <div class="qa-sub">Powered by DeepSeek. Grounded in the 3 reports above — never makes up numbers.</div>
+      <div class="qa-sub" data-ui="qa_sub">Powered by DeepSeek. Grounded in the 3 reports above — never makes up numbers.</div>
       <div id="qa-meta" class="qa-meta"></div>
       <div id="qa-thread" class="qa-thread">
         <div class="qa-empty" id="qa-empty">
-          <strong id="qa-empty-title">What would you like to know?</strong><br>
-          <span id="qa-empty-sub">Ask in any language — the answer matches yours.</span>
+          <strong id="qa-empty-title" data-ui="qa_empty_t">What would you like to know?</strong><br>
+          <span id="qa-empty-sub" data-ui="qa_empty_s">Ask in any language — the answer matches yours.</span>
           <div class="qa-suggestions" id="qa-suggestions">
-            <button class="qa-suggestion" data-q="What's the single most important thing I should fix this week?">🔧 What's the single most important fix this week?</button>
-            <button class="qa-suggestion" data-q="How were the traffic numbers in this report estimated?">📊 How were the traffic numbers estimated?</button>
-            <button class="qa-suggestion" data-q="Which competitor is the biggest threat and why?">🥊 Which competitor is the biggest threat?</button>
-            <button class="qa-suggestion" data-q="If I had a $500/month budget, how should the action plan change?">💰 With a $500/mo budget, what changes?</button>
+            <button class="qa-suggestion" data-lang="en" data-q="What's the single most important thing I should fix this week?">🔧 What's the single most important fix this week?</button>
+            <button class="qa-suggestion" data-lang="en" data-q="How were the traffic numbers in this report estimated?">📊 How were the traffic numbers estimated?</button>
+            <button class="qa-suggestion" data-lang="en" data-q="Which competitor is the biggest threat and why?">🥊 Which competitor is the biggest threat?</button>
+            <button class="qa-suggestion" data-lang="en" data-q="If I had a $500/month budget, how should the action plan change?">💰 With a $500/mo budget, what changes?</button>
           </div>
         </div>
       </div>
       <div class="qa-input-row">
         <textarea id="qa-input" rows="1" placeholder="Ask a question…" maxlength="1000"></textarea>
-        <button class="qa-send" id="qa-send">Send</button>
+        <button class="qa-send" id="qa-send" data-ui="qa_send">Send</button>
       </div>
     </aside>
 
@@ -382,11 +382,11 @@
       <span> · </span>
       <a href="https://www.analook.com/growth-audit.html">Growth Audit</a>
       <span> · </span>
-      <a href="https://gingiris.com">Iris (ex-COO of AFFiNE, 60K stars)</a>
+      <a href="https://gingiris.com/" target="_blank" rel="noopener">A Gingiris product</a>
       <span> · </span>
-      <a href="https://t.me/analookgroup" target="_blank" rel="noopener">Join the Telegram community →</a>
+      <span data-ui="wechat">WeChat 15290810236</span>
       <br>
-      © Analook — read-only shared view, not indexed.
+      <span data-ui="foot">© Analook — read-only shared view, not indexed.</span>
     </div>
 
   </div>
@@ -432,10 +432,11 @@
     // site_data_summary diagnostic badges
     const sds = data.site_data_summary || {};
     const badgeDefs = [
-        { key:'has_robots',  trueLabel:'robots.txt',    falseLabel:'No robots.txt' },
-        { key:'has_sitemap', trueLabel:'Sitemap',       falseLabel:'No sitemap' },
-        { key:'has_pricing', trueLabel:'Pricing page',  falseLabel:'No pricing page' },
+        { key:'has_robots',  trueLabel:'robots.txt',    falseLabel:'No robots.txt',   zhTrue:'有 robots.txt', zhFalse:'没有 robots.txt' },
+        { key:'has_sitemap', trueLabel:'Sitemap',       falseLabel:'No sitemap',      zhTrue:'有 sitemap',    zhFalse:'没有 sitemap' },
+        { key:'has_pricing', trueLabel:'Pricing page',  falseLabel:'No pricing page', zhTrue:'有定价页',      zhFalse:'没有定价页' },
     ];
+    const reportsZh = /[一-鿿]/.test(((data.reports || {}).executive_summary || (data.reports || {}).diagnosis_report || '').slice(0, 400));
     const snapshotEl = document.getElementById('diag-snapshot');
     let hasBadges = false;
     badgeDefs.forEach(def => {
@@ -443,7 +444,8 @@
         const val = sds[def.key];
         const badge = document.createElement('span');
         badge.className = 'diag-badge ' + (val ? 'green' : 'red');
-        badge.textContent = (val ? '✅ ' : '🔴 ') + (val ? def.trueLabel : def.falseLabel);
+        const label = reportsZh ? (val ? def.zhTrue : def.zhFalse) : (val ? def.trueLabel : def.falseLabel);
+        badge.textContent = (val ? '✅ ' : '🔴 ') + label;
         snapshotEl.appendChild(badge);
         hasBadges = true;
     });
@@ -479,14 +481,33 @@
         if (tab === 'exec') md = d.executive_summary;
         else if (tab === 'diag') md = d.diagnosis_report;
         else if (tab === 'plan') md = d.action_plan;
-        reportEl.innerHTML = md ? marked.parse(md) : '<p style="color:var(--ink-faint);text-align:center;padding:60px 20px">This section is unavailable.</p>';
+        reportEl.innerHTML = md ? marked.parse(md) : '<p style="color:var(--ink-faint);text-align:center;padding:60px 20px">' + (UI[curLang] || UI.en).unavailable + '</p>';
     }
 
+    const UI = {"en": {"hero": "Growth audit for", "powered": "Powered by Gingiris Growth Framework", "tab_exec": "\ud83d\udccb Executive Summary", "tab_diag": "\ud83d\udd2c Diagnosis", "tab_plan": "\ud83c\udfaf 30-Day Plan", "cta_h": "Want one for <em>your</em> product?", "cta_p": "Same 3 reports for your own URL.", "cta_btn": "Start audit \u2192", "qa_title": "Ask about this audit", "qa_sub": "Powered by DeepSeek. Grounded in the 3 reports above \u2014 never makes up numbers.", "qa_empty_t": "What would you like to know?", "qa_empty_s": "Ask in any language \u2014 the answer matches yours.", "qa_send": "Send", "wechat": "WeChat 15290810236", "foot": "\u00a9 Analook \u2014 read-only shared view, not indexed.", "placeholder": "Ask a question\u2026", "unavailable": "This section is unavailable."}, "zh": {"hero": "\u589e\u957f\u8bca\u65ad\uff1a", "powered": "\u57fa\u4e8e Gingiris \u589e\u957f\u6846\u67b6", "tab_exec": "\ud83d\udccb \u6267\u884c\u6458\u8981", "tab_diag": "\ud83d\udd2c \u5b8c\u6574\u8bca\u65ad", "tab_plan": "\ud83c\udfaf 30 \u5929\u884c\u52a8\u8ba1\u5212", "cta_h": "\u4e5f\u7ed9<em>\u4f60\u7684</em>\u4ea7\u54c1\u505a\u4e00\u4efd\uff1f", "cta_p": "\u586b\u4f60\u7684\u7f51\u5740\uff0c\u5f97\u5230\u540c\u6837\u7684 3 \u4efd\u62a5\u544a\u3002", "cta_btn": "\u5f00\u59cb\u8bca\u65ad \u2192", "qa_title": "\u5c31\u8fd9\u4efd\u8bca\u65ad\u63d0\u95ee", "qa_sub": "\u7531 DeepSeek \u56de\u7b54\uff0c\u53ea\u4f9d\u636e\u4e0a\u9762 3 \u4efd\u62a5\u544a\uff0c\u4e0d\u7f16\u9020\u6570\u5b57\u3002", "qa_empty_t": "\u60f3\u4e86\u89e3\u4ec0\u4e48\uff1f", "qa_empty_s": "\u4e2d\u82f1\u6587\u90fd\u53ef\u4ee5\u95ee\uff0c\u7528\u54ea\u79cd\u8bed\u8a00\u95ee\u5c31\u7528\u54ea\u79cd\u8bed\u8a00\u7b54\u3002", "qa_send": "\u53d1\u9001", "wechat": "\u5fae\u4fe1 15290810236", "foot": "\u00a9 Analook \u00b7 \u53ea\u8bfb\u5206\u4eab\u9875\uff0c\u4e0d\u88ab\u641c\u7d22\u5f15\u64ce\u6536\u5f55\u3002", "placeholder": "\u8f93\u5165\u4f60\u7684\u95ee\u9898\u2026", "unavailable": "\u8fd9\u4e00\u90e8\u5206\u6682\u65f6\u6ca1\u6709\u5185\u5bb9\u3002"}};
+    function applyChrome() {
+        const t = UI[curLang] || UI.en;
+        document.documentElement.lang = curLang === 'zh' ? 'zh-CN' : 'en';
+        document.querySelectorAll('[data-ui]').forEach(el => {
+            const v = t[el.dataset.ui];
+            if (v == null) return;
+            if (el.dataset.html) el.innerHTML = v; else el.textContent = v;
+        });
+        const qi = document.getElementById('qa-input');
+        if (qi) qi.placeholder = t.placeholder;
+        syncSuggestions();
+    }
+    function syncSuggestions() {
+        const chips = Array.from(document.querySelectorAll('#qa-suggestions .qa-suggestion'));
+        const any = chips.some(b => b.dataset.lang === curLang);
+        chips.forEach(b => { b.style.display = (!any || b.dataset.lang === curLang) ? '' : 'none'; });
+    }
     const langBtn = document.getElementById('lang-toggle');
     const headerLang = document.querySelector('.ac-header .ac-lang');
     function _langBtnLabel() {
         langBtn.textContent = curLang === 'zh' ? '🌐 EN' : '🌐 中文';
         if (headerLang) headerLang.textContent = curLang === 'zh' ? 'EN' : '中文';
+        applyChrome();
     }
     _langBtnLabel();
     if (headerLang) {
@@ -555,18 +576,18 @@
             const isZh = /[\u4e00-\u9fff]/.test(firstProblem);
             const suffix = isZh ? ' \u5177\u4f53\u8be5\u600e\u4e48\u4fee\uff1f' : ' — how exactly do I fix this?';
             btn.dataset.q = `"${firstProblem}"` + suffix;
+            btn.dataset.lang = isZh ? 'zh' : 'en';
             btn.textContent = `\ud83d\udd0d "${firstProblem}"` + suffix;
         }
     }
 
     // ─── Q&A widget — reveal once the report has rendered ────────────
 
-    // Locale-aware ZH suggestion chips — injected only for zh browsers.
+    // ZH suggestion chips; syncSuggestions() shows the set matching the report language.
     // Strings are \u-escaped so the page source carries no raw CJK
     // (the EN site was rejected twice by a directory reviewer for stray
     // Chinese; source-level greps must stay clean).
     (function () {
-      if (!(navigator.language || '').toLowerCase().startsWith('zh')) return;
       var box = document.getElementById('qa-suggestions');
       if (!box) return;
       var zh = [
@@ -578,10 +599,12 @@
         var b = document.createElement('button');
         b.className = 'qa-suggestion';
         b.dataset.q = q;
-        b.textContent = '🇨🇳 ' + q;
+        b.dataset.lang = 'zh';
+        b.textContent = '💬 ' + q;
         box.appendChild(b);
       });
     })();
+    syncSuggestions();
 
     initQaWidget(jobId);
 })();
