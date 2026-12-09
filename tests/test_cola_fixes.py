@@ -76,5 +76,23 @@ class BrowsePublicReportsTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual("INVALID_ARGUMENT", bad["error"])
 
 
+
+
+class QuickScanMarkdownTests(unittest.TestCase):
+    def _md(self, lang):
+        from modules.report_v2.quick import scan_markdown
+        quick = {"headline": "h", "points": [{"text": "Point", "confidence": "medium",
+                                               "evidence": [{"id": "E1"}, {"id": "E2"}]}]}
+        return scan_markdown("Acme", quick, [], "2026-12-09", lang)
+
+    def test_english_confidence_tag_uses_ascii_punctuation(self):
+        md = self._md("en")
+        self.assertIn("1. Point (Confidence: Medium | E1,E2)", md)
+        self.assertNotIn("（", md)
+
+    def test_chinese_confidence_tag_unchanged(self):
+        self.assertIn("1. Point（置信度：中｜E1,E2）", self._md("zh"))
+
+
 if __name__ == "__main__":
     unittest.main()
