@@ -29,7 +29,8 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
 
   // ── 状态 ─────────────────────────────────────────────────────────────────
   let _session = null;
-  const _AUTH_MIGRATION_NOTICE_VERSION = '2026-08-account-migration-v2';
+  const _AUTH_MIGRATION_NOTICE_VERSION = '2026-12-auth-cutover';
+  const _AUTH_RETURN_KEY = 'analook_auth_return';
 
   // ── 初始化：恢复本地 session ──────────────────────────────────────────────
   const { data: { session } } = await sb.auth.getSession();
@@ -51,7 +52,7 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
     _syncPostHogIdentity(newSession?.user ?? null, _event);
     // 新登录/注册：上报首次触点归因（服务端 write-once，只填 NULL）
     if (newSession?.user) _sendFirstTouch();
-    if (newSession?.user && _event === 'SIGNED_IN') _showAccountMigrationNotice(newSession.user, true);
+    if (newSession?.user && _event === 'SIGNED_IN') _showAccountMigrationNotice(newSession.user);
     if (newSession?.user && _event === 'SIGNED_IN') _consumeAuthReturn();
     // 登录/登出切换后，重新从服务端拉历史
     if (typeof window.syncServerHistory === 'function') {
@@ -60,10 +61,9 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
   });
 
   // OAuth / magic links can only return to the site root, so remember which report page started sign-in.
-  const _AUTH_RETURN_KEY = 'analook_auth_return';
   function _rememberAuthReturn() {
     try {
-      if (/^\/(zh\/)?growth-plan\.html$/.test(location.pathname) && new URLSearchParams(location.search).get('job')) {
+      if (!/^\/(zh\/?)?(index\.html)?$/.test(location.pathname)) {
         localStorage.setItem(_AUTH_RETURN_KEY, JSON.stringify({ path: location.pathname + location.search, at: Date.now() }));
       }
     } catch (_) {}
@@ -75,7 +75,7 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
       localStorage.removeItem(_AUTH_RETURN_KEY);
       const path = String(saved.path || '');
       if (Date.now() - (saved.at || 0) > 30 * 60 * 1000) return;
-      if (!/^\/(zh\/)?growth-plan\.html\?/.test(path)) return;
+      if (!/^\/(?![\/\\])/.test(path)) return;
       if (path !== location.pathname + location.search) location.replace(path);
     } catch (_) {}
   }
@@ -164,7 +164,7 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
       if (emailEl) emailEl.textContent = user.email;
       // 异步拉取积分
       _fetchCredits();
-      _showAccountMigrationNotice(user, false);
+      _showAccountMigrationNotice(user);
     } else {
       // 未登录：显示登录按钮
       btn.classList.remove('hidden');
@@ -173,62 +173,23 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
     }
   }
 
-  // Account migration notice: shown as a lightweight banner whenever a user
-  // is signed in, plus one acknowledgement dialog for each new sign-in.
-  // It is intentionally informational while Supabase remains live: credits,
-  // reports, and the current session remain available during the transition.
-  function _showAccountMigrationNotice(user, forceDialog) {
-    if (!user) return;
-    const isZh = _LANG_ZH;
-    if (!document.getElementById('account-migration-banner')) {
-      const banner = document.createElement('div');
-      banner.id = 'account-migration-banner';
-      banner.setAttribute('role', 'status');
-      banner.className = 'fixed inset-x-0 top-0 z-[60] border-b border-amber-300/35 bg-amber-50 px-4 py-2 text-center text-sm text-amber-950 shadow-sm';
-      banner.innerHTML = isZh
-        ? '<span><strong>账户系统升级中</strong>：你的报告和积分安全无虞；后续可能需要重新登录或重设密码。</span><button type="button" aria-label="关闭提示" class="ml-3 text-amber-900/60 hover:text-amber-950">×</button>'
-        : '<span><strong>Account system upgrade in progress.</strong> Your reports and credits are safe; you may be asked to sign in again or reset your password later.</span><button type="button" aria-label="Dismiss notice" class="ml-3 text-amber-900/60 hover:text-amber-950">×</button>';
-      banner.querySelector('button')?.addEventListener('click', () => {
-        try { localStorage.setItem(`analook_migration_banner_dismissed:${user.id}`, _AUTH_MIGRATION_NOTICE_VERSION); } catch (_) {}
-        banner.remove();
-      });
-      try {
-        if (localStorage.getItem(`analook_migration_banner_dismissed:${user.id}`) === _AUTH_MIGRATION_NOTICE_VERSION) {
-          return;
-        }
-      } catch (_) {}
-      document.body.appendChild(banner);
-    }
-
-    const key = `${_AUTH_MIGRATION_NOTICE_VERSION}:${user.id}`;
-    const entryParams = new URLSearchParams(window.location.search);
-    const ossRepo = entryParams.get('oss_repo');
-    const ossValueCompleted = sessionStorage.getItem('analook_oss_value_completed');
-    // Do not stack an account acknowledgement over the first OSS value moment.
-    // The persistent banner remains visible and the dialog can appear later.
-    if (ossRepo && ossValueCompleted !== ossRepo) return;
-    // Existing sessions need the same acknowledgement as a fresh sign-in.
-    // Defer until the page has painted so it cannot be hidden behind the
-    // authentication modal or missed while the SDK restores a session.
-    if (document.getElementById('account-migration-notice-modal')) return;
-    if (!forceDialog && sessionStorage.getItem(key)) return;
-    sessionStorage.setItem(key, '1');
-    window.setTimeout(function openNotice() {
-      if (document.getElementById('account-migration-notice-modal')) return;
-      if (document.getElementById('analook-ref-overlay')) { window.setTimeout(openNotice, 800); return; }
-      const modal = document.createElement('div');
-      modal.id = 'account-migration-notice-modal';
-      modal.className = 'fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/60 p-4';
-      modal.innerHTML = `<div role="dialog" aria-modal="true" class="w-full max-w-md rounded-2xl border border-amber-200 bg-white p-6 shadow-2xl">
-        <h2 class="text-xl font-semibold text-slate-900">${isZh ? '账户系统升级提示' : 'Account system upgrade'}</h2>
-        <p class="mt-3 text-sm leading-6 text-slate-600">${isZh
-          ? '我们正在升级账户系统。你的现有报告、积分和订阅不会丢失。后续如看到提示，请使用原邮箱重新登录；邮箱密码用户可通过重设密码完成迁移，Google / GitHub 用户可直接再次授权登录。'
-          : 'We are upgrading our account system. Your reports, credits, and subscription are safe. When prompted later, sign in again with the same email; password users can reset their password, and Google / GitHub users can authorize sign-in again.'}</p>
-        <button type="button" class="mt-5 w-full rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-800">${isZh ? '我知道了' : 'Got it'}</button>
-      </div>`;
-      modal.querySelector('button')?.addEventListener('click', () => modal.remove());
-      document.body.appendChild(modal);
-    }, 250);
+  // One dismissible banner after the move to the new sign-in system; no dialog.
+  function _showAccountMigrationNotice(user) {
+    if (!user || document.getElementById('account-migration-banner')) return;
+    const dismissKey = `analook_migration_banner_dismissed:${user.id}`;
+    try { if (localStorage.getItem(dismissKey) === _AUTH_MIGRATION_NOTICE_VERSION) return; } catch (_) {}
+    const banner = document.createElement('div');
+    banner.id = 'account-migration-banner';
+    banner.setAttribute('role', 'status');
+    banner.className = 'fixed inset-x-0 top-0 z-[60] border-b border-black bg-[#C0D696] px-4 py-2 text-center text-sm text-black';
+    banner.innerHTML = _LANG_ZH
+      ? '<span><strong>账户系统已升级</strong>：报告和积分都在。以前用密码或 GitHub 登录的，请用"邮箱登录链接"登录。</span><button type="button" aria-label="关闭提示" class="ml-3 opacity-60 hover:opacity-100">×</button>'
+      : '<span><strong>Our sign-in system has been upgraded.</strong> Your reports and credits are safe. If you used a password or GitHub before, sign in with an email link.</span><button type="button" aria-label="Dismiss notice" class="ml-3 opacity-60 hover:opacity-100">×</button>';
+    banner.querySelector('button')?.addEventListener('click', () => {
+      try { localStorage.setItem(dismissKey, _AUTH_MIGRATION_NOTICE_VERSION); } catch (_) {}
+      banner.remove();
+    });
+    document.body.appendChild(banner);
   }
 
   /**
