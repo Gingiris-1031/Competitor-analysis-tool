@@ -43,8 +43,14 @@
     const auth = window._analookAuth, user = auth && auth.user, token = auth && auth.getToken && auth.getToken();
     document.documentElement.classList.toggle('ws-in', !!(user && token));
     if (user && token && dash()) balance(user, token);
-    if (!user) loadedFor = null;
+    if (!user) {
+      loadedFor = null;
+      const bal = document.querySelector('#ws-dash .ws-bal');
+      if (bal) bal.textContent = '—';
+    }
   }
+  const pill = document.getElementById('credits-display');
+  if (pill) new MutationObserver(() => { loadedFor = null; apply(); }).observe(pill, { childList: true, characterData: true, subtree: true });
   const sync = window.syncServerHistory;
   if (typeof sync === 'function') window.syncServerHistory = function () { apply(); return sync.apply(this, arguments); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apply); else apply();
