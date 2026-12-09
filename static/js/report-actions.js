@@ -50,11 +50,11 @@
     'th,td{border:1px solid #ccc;padding:6px 8px;text-align:left;vertical-align:top}th{background:#f3f7e9}blockquote{border-left:3px solid #B0D5DF;margin:12px 0;padding:2px 14px;color:#333}' +
     'code{background:#f3f3ee;padding:1px 4px;border-radius:4px}.foot{border-top:1px solid #000;margin-top:48px;padding-top:12px;font-size:12px;color:#555}' +
     '@media print{.top{-webkit-print-color-adjust:exact;print-color-adjust:exact}h2,h3{break-after:avoid}tr,blockquote{break-inside:avoid}a{color:#111}}';
-  function htmlDoc(d, md, print) {
+  function htmlDoc(d, md, print, lang) {
     const title = document.querySelector('.gp-band h1')?.textContent || 'Analook';
     const product = (d.product && (d.product.name || d.product.url)) || '';
     const body = DOMPurify.sanitize(marked.parse(md || ''));
-    return '<!DOCTYPE html><html lang="' + (L === 'zh' ? 'zh-CN' : 'en') + '"><head><meta charset="utf-8"/>' +
+    return '<!DOCTYPE html><html lang="' + ((lang || L) === 'zh' ? 'zh-CN' : 'en') + '"><head><meta charset="utf-8"/>' +
       '<meta name="viewport" content="width=device-width, initial-scale=1"/><title>' + esc(product + ' · ' + title) + '</title>' +
       '<link href="https://fonts.googleapis.com/css2?family=Josefin+Slab:wght@400;600&display=swap" rel="stylesheet"/>' +
       '<style>' + DOC_CSS + '</style></head><body><div class="top"><div class="doc"><p class="eyebrow">ANALOOK · ' + esc(title) +
@@ -71,7 +71,10 @@
     if (opts.shared) {
       const note = el('div', S.sharedNote, 'ra-shared'); const own = el('a', S.own); own.href = S.ownHref; note.appendChild(own);
       box.appendChild(note);
-      const bar = el('div', null, 'ra-bar'); bar.appendChild(other); box.appendChild(bar);
+      const otherLang = ZH ? 'en' : 'zh';
+      if (d.lang === otherLang || (d.translations || []).includes(otherLang)) {
+        const bar = el('div', null, 'ra-bar'); bar.appendChild(other); box.appendChild(bar);
+      }
       return;
     }
     const auth = () => ({ Authorization: 'Bearer ' + opts.token() });
@@ -118,8 +121,8 @@
       if (!r.ok || !j.markdown) { if (win) win.close(); msg.textContent = j.error || S.failed; return; }
       window.analookTrack?.('report_downloaded', { job_id: d.job_id, format });
       if (format === 'md') return save(fileBase(d) + '.md', 'text/markdown', j.markdown);
-      if (format === 'html') return save(fileBase(d) + '.html', 'text/html', htmlDoc(d, j.markdown, false));
-      win.document.open(); win.document.write(htmlDoc(d, j.markdown, true)); win.document.close();
+      if (format === 'html') return save(fileBase(d) + '.html', 'text/html', htmlDoc(d, j.markdown, false, j.shown_lang));
+      win.document.open(); win.document.write(htmlDoc(d, j.markdown, true, j.shown_lang)); win.document.close();
     }
     Object.keys(dl).forEach(f => { dl[f].onclick = () => exportAs(f); });
 
