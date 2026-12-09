@@ -18,6 +18,7 @@ PAIRS = {
     "docs/mcp.html": "zh/docs/mcp.html", "privacy.html": "zh/privacy.html", "terms.html": "zh/terms.html",
     "comparison.html": "zh/comparison.html", "autopilot.html": "zh/autopilot.html", "blog/index.html": "zh/blog/index.html",
     "growth-plan.html": "zh/growth-plan.html", "docs/mcp-guide.html": "zh/docs/mcp-guide.html",
+    "account.html": "zh/account.html",
     # One file, served in Chinese by the /zh/scorecard and /zh/timeline routes.
     "scorecard.html": "zh/scorecard", "timeline.html": "zh/timeline",
 }
@@ -25,7 +26,8 @@ PAIRS = {
 KEEP = ' onclick="location.href=this.pathname+location.search+location.hash;return false"'
 ZH_OF = {k: v for k, v in PAIRS.items()}
 EN_OF = {v: k for k, v in PAIRS.items()}
-APP_HEADERS = {"index.html", "zh/index.html", "workspace.html", "zh/workspace.html", "growth-audit.html", "zh/growth-audit.html"}
+APP_HEADERS = {"index.html", "zh/index.html", "workspace.html", "zh/workspace.html", "growth-audit.html", "zh/growth-audit.html",
+               "account.html", "zh/account.html"}
 CSS = '<link href="/css/site-chrome.css?v=20261207" rel="stylesheet"/>'
 
 

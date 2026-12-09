@@ -68,6 +68,7 @@ def create_subscription(
     product_name: Optional[str] = None,
     frequency: str = "weekly",
     competitor_urls: Optional[list] = None,
+    lang: str = "en",
 ) -> dict:
     """Create a new tracking subscription. Returns the inserted row.
 
@@ -100,16 +101,25 @@ def create_subscription(
     target_url = _normalize_url(target_url)
     competitor_urls = [_normalize_url(u) for u in competitor_urls]
 
+    record = {
+        "user_id":         user_id,
+        "target_url":      target_url,
+        "product_name":    product_name,
+        "frequency":       frequency,
+        "competitor_urls": competitor_urls,
+        # Run the first audit ~now so the user gets immediate value.
+        "next_run_at":     (datetime.now(timezone.utc) + timedelta(seconds=30)).isoformat(),
+        "lang":            "zh" if lang == "zh" else "en",
+    }
     try:
-        row = sb.table("autopilot_subscriptions").insert({
-            "user_id":         user_id,
-            "target_url":      target_url,
-            "product_name":    product_name,
-            "frequency":       frequency,
-            "competitor_urls": competitor_urls,
-            # Run the first audit ~now so the user gets immediate value.
-            "next_run_at":     (datetime.now(timezone.utc) + timedelta(seconds=30)).isoformat(),
-        }).execute()
+        try:
+            row = sb.table("autopilot_subscriptions").insert(record).execute()
+        except Exception as e:
+            # Until migrations/2026_12_09_autopilot_lang.sql is applied, store the row without a language.
+            if "lang" not in str(e):
+                raise
+            record.pop("lang")
+            row = sb.table("autopilot_subscriptions").insert(record).execute()
         return row.data[0] if row.data else {}
     except Exception as e:
         # uniq violation → user already subscribed to same URL

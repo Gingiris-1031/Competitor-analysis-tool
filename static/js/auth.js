@@ -243,6 +243,26 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
     return (n / 1_000_000).toFixed(1).replace(/\.0$/, '') + 'M';
   }
 
+  // The credits pill and the avatar menu both lead to the account page.
+  function _linkAccount(pill) {
+    const href = (_LANG_ZH ? '/zh' : '') + '/account.html';
+    if (pill && !pill.dataset.accountLink) {
+      pill.dataset.accountLink = '1';
+      pill.style.cursor = 'pointer';
+      pill.addEventListener('click', () => { location.href = href; });
+    }
+    const menu = document.getElementById('auth-dropdown');
+    if (menu && !document.getElementById('auth-account-link')) {
+      const a = document.createElement('a');
+      a.id = 'auth-account-link';
+      a.href = href;
+      a.className = 'block w-full text-left px-4 py-2 text-sm hover:bg-[color:var(--cream-elev)] transition-colors';
+      a.textContent = _t('Account & credits', '账户与积分');
+      const email = document.getElementById('auth-dropdown-email');
+      email ? email.after(a) : menu.prepend(a);
+    }
+  }
+
   async function _fetchCredits() {
     const token = _session?.access_token;
     if (!token) return;
@@ -266,12 +286,14 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
       // balance (real money) is still 999,880.
       const planLabel = plan.charAt(0).toUpperCase() + plan.slice(1);
       el.title = (
-        `Balance: ${bal.toLocaleString('en-US')} credits\n` +
-        `Plan: ${planLabel}\n` +
+        _t(`Balance: ${bal.toLocaleString('en-US')} credits`, `余额：${bal.toLocaleString('en-US')} 积分`) + '\n' +
+        _t(`Plan: ${planLabel}`, `套餐：${planLabel}`) + '\n' +
         (quota
-          ? `Monthly allotment: ${used}/${quota} used this period`
-          : `Used so far: ${used}`)
+          ? _t(`Monthly allotment: ${used}/${quota} used this period`, `本期已用：${used}/${quota}`)
+          : _t(`Used so far: ${used}`, `累计已用：${used}`)) + '\n' +
+        _t('Click for your account and credit history', '点击查看账户和积分明细')
       );
+      _linkAccount(el);
     } catch (e) {
       // Silently ignore — credit display is non-critical; UX shouldn't
       // break if /api/me is slow.
@@ -332,7 +354,7 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
       _clearAuthError();
       const email = document.getElementById('auth-email')?.value?.trim();
       const pass  = document.getElementById('auth-password')?.value;
-      if (!email || !pass) return _setAuthError('Please enter email and password');
+      if (!email || !pass) return _setAuthError(_t('Please enter email and password', '请输入邮箱和密码'));
       _setLoading(true);
       const { error } = await sb.auth.signInWithPassword({ email, password: pass });
       _setLoading(false);
@@ -343,14 +365,14 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
       _clearAuthError();
       const email = document.getElementById('auth-signup-email')?.value?.trim();
       const pass  = document.getElementById('auth-signup-password')?.value;
-      if (!email || !pass) return _setAuthError('Please enter email and password');
-      if (pass.length < 6) return _setAuthError('Password must be at least 6 characters');
+      if (!email || !pass) return _setAuthError(_t('Please enter email and password', '请输入邮箱和密码'));
+      if (pass.length < 6) return _setAuthError(_t('Password must be at least 6 characters', '密码至少 6 位'));
       _setLoading(true);
       const { error } = await sb.auth.signUp({ email, password: pass });
       _setLoading(false);
       if (error) return _setAuthError(error.message);
       window.analookTrack?.('sign_up', { method: 'email' });
-      _setAuthError('✅ Registration successful! Check your email to verify.');
+      _setAuthError(_t('Registration successful. Check your email to verify.', '注册成功，请到邮箱点验证链接。'));
       _switchAuthTab('login');
     });
     document.getElementById('auth-google-btn')?.addEventListener('click', async () => {
@@ -367,7 +389,7 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
       _clearAuthError();
       const email = (document.getElementById('auth-email')?.value
                   || document.getElementById('auth-signup-email')?.value || '').trim();
-      if (!email) return _setAuthError('Enter your email above, then click "Email me a magic link"');
+      if (!email) return _setAuthError(_t('Enter your email above, then click "Email me a magic link"', '先在上面填邮箱，再点"发送邮箱登录链接"'));
       _setLoading(true);
       _rememberAuthReturn();
       const { error } = await sb.auth.signInWithOtp({
@@ -376,7 +398,7 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
       });
       _setLoading(false);
       if (error) return _setAuthError(error.message);
-      _setAuthError(`✅ Check ${email} — magic link sent. Click it to sign in.`);
+      _setAuthError(_t(`Magic link sent to ${email}. Click it to sign in.`, `登录链接已发到 ${email}，点开即可登录。`));
     });
   }
 
