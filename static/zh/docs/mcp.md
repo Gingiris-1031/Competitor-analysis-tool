@@ -132,8 +132,9 @@ Claude Desktop 的配置文件只能启动本地服务器，所以要通过 `mcp
 | `analyze_competitor(url, product_name?, lang?)` | 单个网站快速扫描：数据快照（SEO、搜索、社媒、官网）和 3 条带证据编号的初步发现 | 15 | 约 1 分钟 |
 | `run_growth_audit(url, product_name?, lang?, benchmark_urls?)` | 你的产品对比 0–3 个标杆的增长诊断：结论卡、诊断、$1,000 冷启动方案和 30 天排期 | 110 | 约 10 分钟 |
 | `run_growth_plan(own_url, competitor_urls, own_name?, lang?)` | 完整增长方案：1–3 个竞品的调研，加上执行方案，每个动作都写明预算、负责人、指标和停止条件 | 250 | 10–20 分钟 |
+| `diagnose_oss_repo(repo, my_url?, lang?)` | 单个 GitHub 开源项目的增长诊断：Star 曲线和爆发日、每次爆发背后的帖子和发版、Star 用户构成、README 转化检查和 30 天发布计划。用 `get_report(job_id)` 读取 | 60 | 约 9 分钟 |
 
-`lang` 可选 `en` 或 `zh`。`analyze_competitor` 和 `run_growth_audit` 默认英文，`run_growth_plan` 默认中文。
+`lang` 可选 `en` 或 `zh`。`analyze_competitor`、`run_growth_audit` 和 `diagnose_oss_repo` 默认英文，`run_growth_plan` 默认中文。
 
 ### 读取结果（免费）
 
@@ -145,7 +146,7 @@ Claude Desktop 的配置文件只能启动本地服务器，所以要通过 `mcp
 | `get_growth_audit(job_id)` | 查询并读取增长诊断 |
 | `get_growth_plan(job_id)` | 查询并读取增长方案：当前阶段、结论卡（一出来就能读）、分数和 Markdown |
 | `list_my_reports()` | 列出你最近 50 份报告 |
-| `browse_public_reports(category?)` | 先看公开样例报告，再决定要不要花积分跑新的（不需要密钥） |
+| `browse_public_reports(category?, limit?, offset?)` | 先看公开样例报告，再决定要不要花积分跑新的（不需要密钥） |
 
 ### 账户（免费）
 

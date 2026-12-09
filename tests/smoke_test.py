@@ -226,6 +226,14 @@ def main():
     while elapsed < JOB_TIMEOUT_S:
         try:
             status = _get(f"{base}/api/status/{job_id}")
+        except urllib.error.HTTPError as e:
+            if e.code in (401, 403, 404):
+                print(f"\n{RED}❌ HTTP {e.code}：这份报告需要登录或不存在，停止轮询{RESET}")
+                sys.exit(1)
+            warn(f"轮询失败: {e}")
+            time.sleep(POLL_INTERVAL_S)
+            elapsed += POLL_INTERVAL_S
+            continue
         except Exception as e:
             warn(f"轮询失败: {e}")
             time.sleep(POLL_INTERVAL_S)

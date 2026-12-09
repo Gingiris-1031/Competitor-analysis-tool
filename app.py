@@ -1,5 +1,6 @@
 """竞品调研 MVP 工具 — FastAPI 后端"""
 import asyncio
+import contextvars
 import json as _json
 import logging
 import os
@@ -102,6 +103,32 @@ app = FastAPI(
     redoc_url="/redoc" if _EXPOSE_API_DOCS else None,
     openapi_url="/openapi.json" if _EXPOSE_API_DOCS else None,
 )
+
+
+_REQUEST_LANG: contextvars.ContextVar[str] = contextvars.ContextVar("analook_request_lang", default="en")
+
+
+def _request_lang(request: Request) -> str:
+    """API error language: ?lang=, then the page that made the call, then Accept-Language; default en."""
+    lang = (request.query_params.get("lang") or "").strip().lower()
+    if lang in ("en", "zh"):
+        return lang
+    referer = request.headers.get("referer") or ""
+    if referer:
+        ref = urlparse(referer)
+        zh = ref.path == "/zh" or ref.path.startswith("/zh/") or "lang=zh" in ref.query
+        return "zh" if zh else "en"
+    return "zh" if (request.headers.get("accept-language") or "").lower().startswith("zh") else "en"
+
+
+def _msg(en: str, zh: str) -> str:
+    return zh if _REQUEST_LANG.get() == "zh" else en
+
+
+@app.middleware("http")
+async def request_lang(request: Request, call_next):
+    _REQUEST_LANG.set(_request_lang(request))
+    return await call_next(request)
 
 
 # Final-copy gate: 503 makes payment providers retry instead of acknowledging
@@ -231,7 +258,7 @@ def _service_degraded_response() -> JSONResponse | None:
     if supabase_required() and (get_supabase() is None or get_auth_supabase() is None):
         return JSONResponse(
             {
-                "error": "服务暂时不可用：Supabase 未正确配置",
+                "error": _msg("Service temporarily unavailable: Supabase is not configured", "服务暂时不可用：Supabase 未正确配置"),
                 "code": "SERVICE_DEGRADED",
                 "hint": "Backend cannot reach Supabase. Check SUPABASE_URL / SUPABASE_SERVICE_KEY.",
             },
@@ -264,7 +291,7 @@ async def _require_credits(request: Request, task: str | None = None):
         if supabase_required():
             return None, JSONResponse(
                 {
-                    "error": "服务暂时不可用：Supabase 未正确配置",
+                    "error": _msg("Service temporarily unavailable: Supabase is not configured", "服务暂时不可用：Supabase 未正确配置"),
                     "code": "SERVICE_DEGRADED",
                     "hint": "Backend cannot reach Supabase. Reports cannot be saved. "
                             "Check SUPABASE_URL / SUPABASE_SERVICE_KEY env vars.",
@@ -276,7 +303,7 @@ async def _require_credits(request: Request, task: str | None = None):
     # 未登录 → 要求登录
     if not user:
         return None, JSONResponse(
-            {"error": "请先登录", "code": "AUTH_REQUIRED"},
+            {"error": _msg("Please sign in first", "请先登录"), "code": "AUTH_REQUIRED"},
             status_code=401,
         )
 
@@ -292,11 +319,11 @@ async def _require_credits(request: Request, task: str | None = None):
     if not charged["ok"]:
         if charged["error"] in ("SERVICE_DEGRADED", "CHARGE_FAILED"):
             return None, JSONResponse(
-                {"error": "积分服务暂时不可用，请稍后重试", "code": charged["error"]},
+                {"error": _msg("The credit service is temporarily unavailable. Please retry shortly.", "积分服务暂时不可用，请稍后重试"), "code": charged["error"]},
                 status_code=503,
             )
         return None, JSONResponse(
-            {"error": "积分不足，请购买 credits 或升级套餐", "code": "CREDITS_EXHAUSTED",
+            {"error": _msg("Not enough credits. Top up or upgrade your plan.", "积分不足，请购买 credits 或升级套餐"), "code": "CREDITS_EXHAUSTED",
              "required_credits": task_credits(task)},
             status_code=402,
         )
@@ -1184,6 +1211,8 @@ def _load_report_v2(job_id: str) -> dict | None:
 
 
 _REPORT_V2_LABELS = {"plan": "完整增长方案", "audit": "增长诊断", "scan": "快速扫描", "oss": "开源增长归因"}
+_REPORT_V2_LABELS_EN = {"plan": "the full growth plan", "audit": "a Growth Audit", "scan": "a quick scan",
+                        "oss": "an open-source diagnosis"}
 
 
 async def _start_report_v2(request: Request, kind: str):
@@ -1195,9 +1224,9 @@ async def _start_report_v2(request: Request, kind: str):
 
     user = await _extract_user(request)
     if not user:
-        return JSONResponse({"error": "请先登录", "code": "AUTH_REQUIRED"}, status_code=401)
+        return JSONResponse({"error": _msg("Please sign in first", "请先登录"), "code": "AUTH_REQUIRED"}, status_code=401)
     if not report_v2.enabled_for(user):
-        return JSONResponse({"error": "新版报告尚未开放", "code": "NOT_ENABLED"}, status_code=404)
+        return JSONResponse({"error": _msg("This report type is not available yet", "新版报告尚未开放"), "code": "NOT_ENABLED"}, status_code=404)
     try:
         body = await request.json()
     except Exception:
@@ -1219,7 +1248,7 @@ async def _start_report_v2(request: Request, kind: str):
         preview = await asyncio.to_thread(_load_report_v2, preview_id)
         if (not preview or str(preview["user_id"]) != str(user["id"]) or preview_id in _claimed_previews
                 or not report_v2.unlockable(preview["view"], spec)):
-            return JSONResponse({"error": "预览已失效，请重新开始", "code": "PREVIEW_EXPIRED"}, status_code=409)
+            return JSONResponse({"error": _msg("This preview has expired. Please start again.", "预览已失效，请重新开始"), "code": "PREVIEW_EXPIRED"}, status_code=409)
         _claimed_previews.add(preview_id)
         required -= scan_credits
         _mark_preview(preview_id, preview, True)
@@ -1230,7 +1259,7 @@ async def _start_report_v2(request: Request, kind: str):
         _claimed_previews.discard(preview_id)
     if not charged["ok"]:
         if charged["error"] in ("SERVICE_DEGRADED", "CHARGE_FAILED"):
-            return JSONResponse({"error": "积分服务暂时不可用，请稍后重试", "code": charged["error"]}, status_code=503)
+            return JSONResponse({"error": _msg("The credit service is temporarily unavailable. Please retry shortly.", "积分服务暂时不可用，请稍后重试"), "code": charged["error"]}, status_code=503)
         if kind == "plan" and not preview:
             # Not enough for the full plan: run the quick-scan part now and offer to unlock the rest.
             pre = await credit_service.charge(user, scan_credits, reason="run_growth_plan_preview_debit", surface="web")
@@ -1239,7 +1268,8 @@ async def _start_report_v2(request: Request, kind: str):
                 return {"job_id": job_id, "status": "running", "credits": scan_credits, "kind": kind, "preview": True,
                         "unlock_credits": required - scan_credits, "poll_url": f"/api/v2/report/{job_id}"}
         return JSONResponse({
-            "error": f"积分不足（{_REPORT_V2_LABELS[kind]}需要 {required} 积分）", "code": "CREDITS_EXHAUSTED",
+            "error": _msg(f"Not enough credits: {_REPORT_V2_LABELS_EN[kind]} needs {required} credits",
+                          f"积分不足（{_REPORT_V2_LABELS[kind]}需要 {required} 积分）"), "code": "CREDITS_EXHAUSTED",
             "required_credits": required, "upgrade_url": "https://www.analook.com/pricing.html",
         }, status_code=402)
     if cached:
@@ -1319,14 +1349,14 @@ async def competitor_suggestions(request: Request, url: str = ""):
 async def get_growth_plan(job_id: str, request: Request):
     user = await _extract_user(request)
     if not user:
-        return JSONResponse({"error": "请先登录", "code": "AUTH_REQUIRED"}, status_code=401)
+        return JSONResponse({"error": _msg("Please sign in first", "请先登录"), "code": "AUTH_REQUIRED"}, status_code=401)
     if job_id not in report_v2_jobs():
         replay = _fly_replay_if_foreign(request)
         if replay:
             return replay
     found = await asyncio.to_thread(_load_report_v2, job_id)
     if not found or str(found["user_id"]) != str(user["id"]):
-        return JSONResponse({"error": "报告不存在", "code": "NOT_FOUND"}, status_code=404)
+        return JSONResponse({"error": _msg("Report not found", "报告不存在"), "code": "NOT_FOUND"}, status_code=404)
     return found["view"]
 
 
@@ -1572,7 +1602,7 @@ async def autopilot_list(request: Request):
     """List the current user's autopilot subscriptions."""
     user = await _extract_user(request)
     if not user:
-        return JSONResponse({"error": "请先登录", "code": "AUTH_REQUIRED"}, status_code=401)
+        return JSONResponse({"error": _msg("Please sign in first", "请先登录"), "code": "AUTH_REQUIRED"}, status_code=401)
     from modules import autopilot
     return {"subscriptions": autopilot.list_user_subscriptions(user["id"])}
 
@@ -1586,7 +1616,7 @@ async def autopilot_subscribe(request: Request):
     """
     user = await _extract_user(request)
     if not user:
-        return JSONResponse({"error": "请先登录", "code": "AUTH_REQUIRED"}, status_code=401)
+        return JSONResponse({"error": _msg("Please sign in first", "请先登录"), "code": "AUTH_REQUIRED"}, status_code=401)
     try:
         body = await request.json()
     except Exception:
@@ -1594,7 +1624,7 @@ async def autopilot_subscribe(request: Request):
 
     target_url = (body.get("target_url") or "").strip()
     if not target_url:
-        return JSONResponse({"error": "缺少 target_url"}, status_code=400)
+        return JSONResponse({"error": _msg("target_url is required", "缺少 target_url")}, status_code=400)
 
     from modules import autopilot
     try:
@@ -1614,7 +1644,7 @@ async def autopilot_subscribe(request: Request):
         )
     except Exception as e:
         log.error("autopilot subscribe failed: %s", e)
-        return JSONResponse({"error": "服务器错误，请稍后再试"}, status_code=500)
+        return JSONResponse({"error": _msg("Server error. Please try again later.", "服务器错误，请稍后再试")}, status_code=500)
 
 
 @app.patch("/api/autopilot/subscriptions/{sub_id}")
@@ -1622,7 +1652,7 @@ async def autopilot_update(sub_id: str, request: Request):
     """Update product_name / frequency / competitor_urls / status."""
     user = await _extract_user(request)
     if not user:
-        return JSONResponse({"error": "请先登录", "code": "AUTH_REQUIRED"}, status_code=401)
+        return JSONResponse({"error": _msg("Please sign in first", "请先登录"), "code": "AUTH_REQUIRED"}, status_code=401)
     try:
         body = await request.json()
     except Exception:
@@ -1639,7 +1669,7 @@ async def autopilot_cancel(sub_id: str, request: Request):
     """Cancel (soft-delete) a subscription."""
     user = await _extract_user(request)
     if not user:
-        return JSONResponse({"error": "请先登录", "code": "AUTH_REQUIRED"}, status_code=401)
+        return JSONResponse({"error": _msg("Please sign in first", "请先登录"), "code": "AUTH_REQUIRED"}, status_code=401)
     from modules import autopilot
     if autopilot.cancel_subscription(user["id"], sub_id):
         return {"ok": True}
@@ -1652,7 +1682,7 @@ async def autopilot_dashboard(sub_id: str, request: Request):
     latest diff, last 8 diffs as a trend strip."""
     user = await _extract_user(request)
     if not user:
-        return JSONResponse({"error": "请先登录", "code": "AUTH_REQUIRED"}, status_code=401)
+        return JSONResponse({"error": _msg("Please sign in first", "请先登录"), "code": "AUTH_REQUIRED"}, status_code=401)
 
     from modules.supabase_client import get_supabase
     from modules import autopilot
@@ -2207,7 +2237,7 @@ async def get_me(request: Request):
         return degraded
     user = await _extract_user(request)
     if not user:
-        return JSONResponse({"error": "未登录", "code": "AUTH_REQUIRED"}, status_code=401)
+        return JSONResponse({"error": _msg("Please sign in first", "未登录"), "code": "AUTH_REQUIRED"}, status_code=401)
     profile = await get_user_profile(user["id"])
     if not profile:
         # profile 不存在（极少数情况，触发器可能延迟）
@@ -2288,7 +2318,7 @@ async def submit_referral_source(request: Request):
     """
     user = await _extract_user(request)
     if not user:
-        return JSONResponse({"error": "请先登录", "code": "AUTH_REQUIRED"}, status_code=401)
+        return JSONResponse({"error": _msg("Please sign in first", "请先登录"), "code": "AUTH_REQUIRED"}, status_code=401)
     try:
         body = await request.json()
     except Exception:
@@ -2299,20 +2329,20 @@ async def submit_referral_source(request: Request):
 
     if source not in _REFERRAL_SOURCES_ALLOWED:
         return JSONResponse({
-            "error": "source 取值非法",
+            "error": _msg("Invalid source value", "source 取值非法"),
             "allowed": sorted(_REFERRAL_SOURCES_ALLOWED),
         }, status_code=400)
 
     # source='other' requires free-text — otherwise drop the data entirely.
     if source == "other" and not other:
         return JSONResponse({
-            "error": "选 'Other' 时请填写来源描述",
+            "error": _msg("Please describe the source when choosing 'Other'", "选 'Other' 时请填写来源描述"),
         }, status_code=400)
 
     from modules.supabase_client import get_supabase
     sb = get_supabase()
     if not sb:
-        return JSONResponse({"error": "Supabase 未配置"}, status_code=503)
+        return JSONResponse({"error": _msg("Supabase is not configured", "Supabase 未配置")}, status_code=503)
 
     from datetime import datetime, timezone
     try:
@@ -2323,7 +2353,7 @@ async def submit_referral_source(request: Request):
         }).eq("id", user["id"]).execute()
     except Exception as e:
         log.error("Failed to save referral_source for %s: %s", user["id"], e)
-        return JSONResponse({"error": "保存失败，请重试"}, status_code=500)
+        return JSONResponse({"error": _msg("Save failed. Please retry.", "保存失败，请重试")}, status_code=500)
 
     return {"ok": True, "source": source}
 
@@ -2353,7 +2383,7 @@ async def submit_first_touch_attribution(request: Request):
     """
     user = await _extract_user(request)
     if not user:
-        return JSONResponse({"error": "请先登录", "code": "AUTH_REQUIRED"}, status_code=401)
+        return JSONResponse({"error": _msg("Please sign in first", "请先登录"), "code": "AUTH_REQUIRED"}, status_code=401)
     try:
         body = await request.json()
     except Exception:
@@ -2385,7 +2415,7 @@ async def submit_first_touch_attribution(request: Request):
     from modules.supabase_client import get_supabase
     sb = get_supabase()
     if not sb:
-        return JSONResponse({"error": "Supabase 未配置"}, status_code=503)
+        return JSONResponse({"error": _msg("Supabase is not configured", "Supabase 未配置")}, status_code=503)
 
     try:
         # Write-once: filter on first_touch_at IS NULL so a row that already
@@ -2400,7 +2430,7 @@ async def submit_first_touch_attribution(request: Request):
         written = bool(getattr(res, "data", None))
     except Exception as e:
         log.error("Failed to save first-touch attribution for %s: %s", user["id"], e)
-        return JSONResponse({"error": "保存失败"}, status_code=500)
+        return JSONResponse({"error": _msg("Save failed", "保存失败")}, status_code=500)
 
     return {"ok": True, "written": written}
 
@@ -2415,7 +2445,7 @@ async def redeem_promo_code(request: Request):
     """
     user = await _extract_user(request)
     if not user:
-        return JSONResponse({"error": "请先登录", "code": "AUTH_REQUIRED"}, status_code=401)
+        return JSONResponse({"error": _msg("Please sign in first", "请先登录"), "code": "AUTH_REQUIRED"}, status_code=401)
 
     try:
         body = await request.json()
@@ -2424,7 +2454,7 @@ async def redeem_promo_code(request: Request):
 
     code = (body.get("code") or "").strip().upper()
     if not code:
-        return JSONResponse({"error": "请输入兑换码", "code": "MISSING_CODE"}, status_code=400)
+        return JSONResponse({"error": _msg("Please enter a code", "请输入兑换码"), "code": "MISSING_CODE"}, status_code=400)
 
     from modules.supabase_client import get_supabase
     sb = get_supabase()
@@ -2438,16 +2468,16 @@ async def redeem_promo_code(request: Request):
         ).eq("code", code).eq("active", True).execute()
     except Exception as e:
         log.error("promo_codes lookup failed code=%s: %s", code, e)
-        return JSONResponse({"error": "服务暂时不可用，请稍后重试"}, status_code=503)
+        return JSONResponse({"error": _msg("Service temporarily unavailable. Please retry shortly.", "服务暂时不可用，请稍后重试")}, status_code=503)
 
     if not promo_result.data:
-        return JSONResponse({"error": "无效的兑换码", "code": "INVALID_CODE"}, status_code=400)
+        return JSONResponse({"error": _msg("Invalid code", "无效的兑换码"), "code": "INVALID_CODE"}, status_code=400)
 
     promo = promo_result.data[0]
 
     # 2. Check max_uses
     if promo["max_uses"] is not None and promo["used_count"] >= promo["max_uses"]:
-        return JSONResponse({"error": "该兑换码已达到使用上限", "code": "CODE_EXHAUSTED"}, status_code=400)
+        return JSONResponse({"error": _msg("This code has reached its usage limit", "该兑换码已达到使用上限"), "code": "CODE_EXHAUSTED"}, status_code=400)
 
     # 3. Check if user already redeemed this code
     try:
@@ -2456,10 +2486,10 @@ async def redeem_promo_code(request: Request):
         ).eq("code", code).execute()
     except Exception as e:
         log.error("promo_redemptions check failed user=%s code=%s: %s", user["id"], code, e)
-        return JSONResponse({"error": "服务暂时不可用，请稍后重试"}, status_code=503)
+        return JSONResponse({"error": _msg("Service temporarily unavailable. Please retry shortly.", "服务暂时不可用，请稍后重试")}, status_code=503)
 
     if redemption_check.data:
-        return JSONResponse({"error": "你已经使用过这个兑换码了", "code": "ALREADY_REDEEMED"}, status_code=409)
+        return JSONResponse({"error": _msg("You have already used this code", "你已经使用过这个兑换码了"), "code": "ALREADY_REDEEMED"}, status_code=409)
 
     credits_to_add = promo["credits_reward"]
 
@@ -2476,7 +2506,7 @@ async def redeem_promo_code(request: Request):
         }).eq("id", user["id"]).execute()
     except Exception as e:
         log.error("Failed to add credits user=%s code=%s: %s", user["id"], code, e)
-        return JSONResponse({"error": "积分更新失败，请重试"}, status_code=500)
+        return JSONResponse({"error": _msg("Credit update failed. Please retry.", "积分更新失败，请重试")}, status_code=500)
 
     # 5. Record redemption + increment used_count
     try:
