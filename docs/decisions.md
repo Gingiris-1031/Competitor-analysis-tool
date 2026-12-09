@@ -13,6 +13,16 @@ change, and what happened afterwards. Fill in "After" when the result is in.
 
 ---
 
+## D2 · 2026-12-09 · PostHog moves to Iris's own project
+
+- **Decision:** Iris: "历史数据你全部保存一份 后续都改到新项目吧"
+- **Data:** the old PostHog project (key `phc_syZTd93…`, set up in August) is
+  not in any account Iris can log into, so nobody here can read its funnel.
+- **Change:** browser and server now send to project 803308 in Iris's PostHog
+  organization "Gingiris" (`static/js/posthog.js`, Fly `POSTHOG_API_KEY`).
+- **After:** history before the switch stays in the old project until its owner
+  invites iris.wei@gingiris.com or exports it. Funnels count from the switch.
+
 ## D1 · 2026-12-09 · Server-side funnel events and a written funnel
 
 - **Decision:** Iris, after reading the web.cafe AI-driven operations guide: "可以"
