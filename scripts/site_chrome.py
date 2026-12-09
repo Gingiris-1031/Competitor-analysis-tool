@@ -9,12 +9,17 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent / "static"
 SKIP = {"auth-canary.html", "unsubscribe.html", "growth-plan.html", "zh/growth-plan.html"}
+# App pages that keep their own layout but take the shared header.
+HEADER_ONLY = {"growth-plan.html", "zh/growth-plan.html"}
 PAIRS = {
     "index.html": "zh/index.html", "workspace.html": "zh/workspace.html", "growth-audit.html": "zh/growth-audit.html",
     "open-source-growth-attribution.html": "zh/open-source-growth-attribution.html", "pricing.html": "zh/pricing.html",
     "contact.html": "zh/contact.html", "partners.html": "zh/partners.html", "reports/index.html": "zh/reports/index.html",
     "docs/mcp.html": "zh/docs/mcp.html", "privacy.html": "zh/privacy.html", "terms.html": "zh/terms.html",
     "comparison.html": "zh/comparison.html", "autopilot.html": "zh/autopilot.html", "blog/index.html": "zh/blog/index.html",
+    "growth-plan.html": "zh/growth-plan.html", "docs/mcp-guide.html": "zh/docs/mcp-guide.html",
+    # One file, served in Chinese by the /zh/scorecard and /zh/timeline routes.
+    "scorecard.html": "zh/scorecard", "timeline.html": "zh/timeline",
 }
 # The language link keeps the query and hash, so ?job=, ?url= and anchors survive a switch.
 KEEP = ' onclick="location.href=this.pathname+location.search+location.hash;return false"'
@@ -176,7 +181,7 @@ def alternates(rel: str, s: str) -> str:
     return s.replace("</head>", links + "</head>", 1)
 
 
-CONTENT_CSS = '<link href="/css/vis-content.css?v=20261207" rel="stylesheet"/>'
+CONTENT_CSS = '<link href="/css/vis-content.css?v=20261209" rel="stylesheet"/>'
 TOOL_PAGES = {"comparison.html", "zh/comparison.html", "timeline.html", "scorecard.html", "autopilot.html", "zh/autopilot.html"}
 EMOJI = re.compile("(?:[\U0001F300-\U0001FAFF\u2600-\u2712\u2719-\u27BF\u2B50\u2B06\u2194-\u21AA\u231A-\u23FF][\uFE0F\u200D]?)+\\s*")
 
@@ -246,7 +251,25 @@ def apply(rel: str) -> bool:
     return s != orig
 
 
+def header_only(rel: str) -> bool:
+    p = ROOT / rel
+    s = orig = p.read_text()
+    s = re.sub(r"<!-- ac:header -->.*?<!-- /ac:header -->", lambda _: header(rel, rel.startswith("zh/")), s, count=1, flags=re.S)
+    if "site-chrome.css" not in s:
+        s = s.replace("</head>", CSS + "\n</head>", 1)
+    if s != orig:
+        p.write_text(s)
+    return s != orig
+
+
+def zh_chrome(doc: str, rel: str) -> str:
+    """Chinese header and footer for a page whose Chinese version is a route over the English file."""
+    doc = re.sub(r"<!-- ac:header -->.*?<!-- /ac:header -->", lambda _: header(rel, True), doc, count=1, flags=re.S)
+    return re.sub(r"<!-- ac:footer -->.*?<!-- /ac:footer -->", lambda _: footer(True).strip(), doc, count=1, flags=re.S)
+
+
 if __name__ == "__main__":
     changed = [str(p.relative_to(ROOT)) for p in sorted(ROOT.rglob("*.html"))
                if str(p.relative_to(ROOT)) not in SKIP and apply(str(p.relative_to(ROOT)))]
+    changed += [rel for rel in sorted(HEADER_ONLY) if header_only(rel)]
     print(f"{len(changed)} pages updated")

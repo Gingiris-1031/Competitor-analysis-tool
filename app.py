@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse, PlainTextResponse, JSONResponse, Red
 from pydantic import BaseModel
 from traceroot import observe
 from typing import Optional
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 
 from modules.growth_strategy import build_qa_playbook_context
 from modules.supabase_client import (
@@ -3128,12 +3128,28 @@ async def _serve_report_shell(shell_path: str, job_id: str, zh: bool):
             lang = "zh-CN" if zh else "en"
             title = "报告不存在 | Analook" if zh else "Report not found | Analook"
             message = "该报告不存在或已被删除。" if zh else "This report does not exist or has been removed."
+            home, reports = ("/zh/", "/zh/reports/") if zh else ("/", "/reports/")
+            cta = "看样例报告 →" if zh else "Browse sample reports →"
+            safe_id = _html.escape(quote(job_id, safe=''))
+            other = f'/report/{safe_id}?lang=en' if zh else f'/zh/report/{safe_id}'
             return HTMLResponse(
                 content=(
                     f'<!doctype html><html lang="{lang}"><head><meta charset="utf-8">'
+                    '<meta name="viewport" content="width=device-width,initial-scale=1">'
                     '<meta name="robots" content="noindex,nofollow">'
-                    f'<title>{title}</title></head><body><main><h1>{title}</h1>'
-                    f'<p>{message}</p><p><a href="/">Analook</a></p></main></body></html>'
+                    f'<title>{title}</title>'
+                    '<link href="https://fonts.googleapis.com/css2?family=Josefin+Slab:wght@400;600&display=swap" rel="stylesheet">'
+                    '<link href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-regular.css" rel="stylesheet">'
+                    '<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#fff;'
+                    'color:#000;font-family:"Josefin Slab","LXGW WenKai",Georgia,serif;padding:24px}'
+                    'main{max-width:520px;width:100%;border:1px solid #000;border-radius:24px;overflow:hidden}'
+                    '.s{height:6px;background:#C0D696}.b{padding:36px}.top{display:flex;justify-content:space-between;align-items:center}'
+                    '.top a{color:#000}.brand{font-size:28px;text-decoration:none}h1{font-weight:400;font-size:34px;margin:28px 0 10px}'
+                    'p{font-size:17px;line-height:1.6}.cta{display:inline-block;margin-top:12px;padding:12px 22px;background:#000;'
+                    'color:#fff;border-radius:999px;text-decoration:none}</style></head>'
+                    f'<body><main><div class="s"></div><div class="b"><div class="top"><a class="brand" href="{home}">Analook</a>'
+                    f'<a href="{other}" hreflang="{"en" if zh else "zh"}">{"EN" if zh else "中文"}</a></div>'
+                    f'<h1>{title.split(" | ")[0]}</h1><p>{message}</p><a class="cta" href="{reports}">{cta}</a></div></main></body></html>'
                 ),
                 status_code=404,
                 headers={"X-Robots-Tag": "noindex, nofollow"},

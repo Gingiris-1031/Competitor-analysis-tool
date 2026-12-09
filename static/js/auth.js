@@ -289,7 +289,7 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
           <button id="auth-close-btn" class="absolute top-4 right-4 text-gray-500 hover:text-gray-300 text-xl leading-none">✕</button>
           <div class="text-center mb-6">
             <span class="text-2xl font-bold text-white" style="font-family:'Josefin Slab','LXGW WenKai',serif">Analook</span>
-            <p class="text-xs text-gray-500 mt-1">${_t('Sign in to get 2 free competitor reports', '登录即送 2 份免费竞品报告')}</p>
+            <p class="text-xs text-gray-500 mt-1">${_t('Sign in to get 30 free credits', '登录即送 30 积分')}</p>
           </div>
           <div class="flex gap-4 border-b border-gray-700 mb-5 text-sm font-medium">
             <button id="auth-tab-btn-login" class="pb-2 text-blue-400 border-b-2 border-blue-400 -mb-px transition-colors">${_t('Sign In', '登录')}</button>
@@ -304,20 +304,20 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
           <div id="auth-tab-signup" class="hidden space-y-3">
             <input id="auth-signup-email" type="email" placeholder="${_t('Email', '邮箱')}" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 text-sm">
             <input id="auth-signup-password" type="password" placeholder="${_t('Password (min 6 characters)', '密码（至少 6 位）')}" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 text-sm">
-            <button id="auth-signup-btn" class="w-full bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-medium py-2.5 rounded-lg transition-colors text-sm">${_t('Sign Up Free — 2 reports included', '免费注册，送 2 份报告')}</button>
+            <button id="auth-signup-btn" class="w-full bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-medium py-2.5 rounded-lg transition-colors text-sm">${_t('Sign Up Free — 30 credits included', '免费注册，送 30 积分')}</button>
           </div>
           <div class="flex items-center gap-3 my-4"><div class="flex-1 h-px bg-gray-700"></div><span class="text-xs text-gray-500">${_t('or', '或')}</span><div class="flex-1 h-px bg-gray-700"></div></div>
           <button id="auth-google-btn" class="w-full bg-gray-800 hover:bg-gray-700 border border-gray-700 text-white font-medium py-2.5 rounded-lg transition-colors text-sm flex items-center justify-center gap-2 disabled:opacity-50">
             <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
-            Sign in with Google
+            ${_t('Sign in with Google', '使用 Google 登录')}
           </button>
           <button id="auth-github-btn" class="w-full bg-gray-800 hover:bg-gray-700 border border-gray-700 text-white font-medium py-2.5 rounded-lg transition-colors text-sm flex items-center justify-center gap-2 disabled:opacity-50 mt-2">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
-            Sign in with GitHub
+            ${_t('Sign in with GitHub', '使用 GitHub 登录')}
           </button>
           <button id="auth-magiclink-btn" class="w-full bg-gray-800 hover:bg-gray-700 border border-gray-700 text-white font-medium py-2.5 rounded-lg transition-colors text-sm flex items-center justify-center gap-2 disabled:opacity-50 mt-2">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8l9 6 9-6"/><rect x="3" y="5" width="18" height="14" rx="2"/></svg>
-            Email me a magic link
+            ${_t('Email me a magic link', '发送邮箱登录链接')}
           </button>
           <p class="text-center text-xs text-gray-600 mt-4">${_t('By signing in you agree to our', '登录即表示你同意')} <a href="/terms.html" class="text-gray-500 hover:text-gray-300">${_t('Terms of Service', '服务条款')}</a> ${_t('and', '和')} <a href="/privacy.html" class="text-gray-500 hover:text-gray-300">${_t('Privacy Policy', '隐私政策')}</a></p>
         </div>

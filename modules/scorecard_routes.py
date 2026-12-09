@@ -21,6 +21,8 @@ from fastapi import Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from starlette.responses import HTMLResponse
 
+from scripts.site_chrome import zh_chrome
+
 log = logging.getLogger("scorecard")
 
 # 每个失分项 → 对应 skill 段落 + 服务 CTA（付费层映射）。
@@ -114,6 +116,7 @@ async def _render_scorecard_share(card_hash: str, zh: bool):
         if zh:
             doc = doc.replace('<html lang="en">', '<html lang="zh-CN">', 1)
             doc = doc.replace('window.__LANG__ = "en";', 'window.__LANG__ = "zh";', 1)
+            doc = zh_chrome(doc, "zh/scorecard")
         if not row:
             return HTMLResponse(content=doc)  # 前端自行显示表单/404
 
@@ -168,6 +171,7 @@ def _scorecard_form(zh: bool):
         if zh:
             doc = doc.replace('<html lang="en">', '<html lang="zh-CN">', 1)
             doc = doc.replace('window.__LANG__ = "en";', 'window.__LANG__ = "zh";', 1)
+            doc = zh_chrome(doc, "zh/scorecard")
             zt = "增长诊断评分卡 | Analook"
             zd = ("输入自己的官网 + 竞品，对着行业基准线自动诊断增长健康分：UV→注册、注册→付费、"
                   "获客成本、SEO 基建。免费看分数和红黄绿灯，付费解锁逐项修复方案。")
