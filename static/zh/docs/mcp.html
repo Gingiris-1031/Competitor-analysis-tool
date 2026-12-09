@@ -195,7 +195,7 @@ Transport: Streamable HTTP</code></pre></div>
 </main>
 
 <script src="/js/health.js"></script>
-<script src="/js/auth.js?v=20261209"></script>
+<script src="/js/auth.js?v=20261209b"></script>
 <script>
 document.querySelectorAll('.copy-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -256,8 +256,9 @@ document.querySelectorAll('.copy-btn').forEach(btn => {
         try {
             const data = await api('/api/mcp/keys');
             list.replaceChildren();
-            (data.keys || []).forEach(key => list.appendChild(keyRow(key)));
-            if (!(data.keys || []).length) list.innerHTML = '<p class="text-sm text-[color:var(--ink-faint)]">暂无密钥。请为你的 MCP 客户端创建一个。</p>';
+            const active = (data.keys || []).filter(key => !key.revoked_at);
+            active.forEach(key => list.appendChild(keyRow(key)));
+            if (!active.length) list.innerHTML = '<p class="text-sm text-[color:var(--ink-faint)]">暂无密钥。请为你的 MCP 客户端创建一个。</p>';
             setStatus('建议为每个客户端或设备创建独立密钥。');
         } catch (error) { setStatus(error.message || '无法加载密钥。'); }
     }

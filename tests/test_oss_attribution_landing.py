@@ -82,10 +82,17 @@ class OssAttributionLandingTests(unittest.TestCase):
     def test_first_oss_value_is_not_blocked_by_account_or_referral_modals(self):
         auth_js = (ROOT / "static/js/auth.js").read_text(encoding="utf-8")
         referral_js = (ROOT / "static/js/referral-modal.js").read_text(encoding="utf-8")
-        self.assertIn("ossRepo && ossValueCompleted !== ossRepo", auth_js)
+        self.assertNotIn("account-migration-notice-modal", auth_js)
         self.assertIn("new URLSearchParams(window.location.search).get('oss_repo')", referral_js)
         self.assertIn("你是从哪里", referral_js)
         self.assertIn("继续 →", referral_js)
+
+    def test_sign_in_returns_to_the_page_that_started_it(self):
+        auth_js = (ROOT / "static/js/auth.js").read_text(encoding="utf-8")
+        key = auth_js.index("const _AUTH_RETURN_KEY")
+        self.assertLess(key, auth_js.index("if (session?.user) _consumeAuthReturn();"))
+        self.assertIn(r"if (!/^\/(?![\/\\])/.test(path)) return;", auth_js)
+        self.assertNotIn("growth-plan\\.html\\?/.test(path)", auth_js)
 
     def test_faq_next_steps_have_bilingual_ctas_and_tracking(self):
         en = EN.read_text(encoding="utf-8")
