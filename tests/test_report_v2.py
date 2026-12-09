@@ -860,7 +860,7 @@ def test_scan_returns_sourced_findings_or_refunds(monkeypatch):
     ok = asyncio.run(go())
     view = service.public_view(ok, service.jobs[ok])
     assert ok.startswith("qs-") and view["status"] == "completed" and view["task"] == "quick_scan"
-    assert "1,200 keywords (E1)（confidence：low｜E1）" in view["markdown"] and "| E1 | Waffo |" in view["markdown"]
+    assert "1,200 keywords (E1) (Confidence: Low | E1)" in view["markdown"] and "| E1 | Waffo |" in view["markdown"]
     outcome["quick"] = None
     bad = asyncio.run(go())
     assert service.jobs[bad]["status"] == "failed" and refunds == ["quick_scan_failed_refund"]
