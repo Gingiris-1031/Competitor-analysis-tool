@@ -20,7 +20,7 @@ Tools:
   - list_my_reports()                              auth-required → user's history
   - run_growth_audit(url, product_name?, lang?)    auth-required → 3-report audit (10 credits)
   - get_growth_audit(job_id)                       owner-only → audit reports
-  - browse_public_reports(category?)               public → gallery discovery
+  - browse_public_reports(category?, limit?, offset?) public → gallery discovery
 """
 # NOTE: do NOT add `from __future__ import annotations` here.
 # FastMCP's Tool.from_function introspects param annotations at registration
@@ -585,7 +585,9 @@ async def get_growth_audit(job_id: str) -> dict:
 
 @mcp.tool()
 @_track_mcp_tool("browse_public_reports")
-async def browse_public_reports(category: Optional[str] = None) -> dict:
+async def browse_public_reports(
+    category: Optional[str] = None, limit: int = 60, offset: int = 0
+) -> dict:
     """Browse Analook's public competitor-intelligence report gallery.
 
     Returns recently published public reports (product name, domain, category,
@@ -595,6 +597,11 @@ async def browse_public_reports(category: Optional[str] = None) -> dict:
     Args:
         category: Optional filter, e.g. 'AI / Agents', 'Dev Tools',
                   'Crypto / Web3', 'Marketing / SEO', 'SaaS / Other'
+        limit: 1-100 reports per page (default 60)
+        offset: Reports to skip, for paging (default 0)
+
+    Returns:
+        {count, total, offset, next_offset, reports}; next_offset is null on the last page.
     """
     try:
         from app import _public_reports_data
@@ -604,8 +611,14 @@ async def browse_public_reports(category: Optional[str] = None) -> dict:
     if category:
         cl = category.strip().lower()
         reports = [r for r in reports if cl in (r.get("category") or "").lower()]
+    try:
+        limit = max(1, min(int(limit), 100))
+        offset = max(0, int(offset))
+    except (TypeError, ValueError):
+        return {"error": "INVALID_ARGUMENT", "hint": "limit and offset must be integers"}
+    total = len(reports)
     out = []
-    for r in reports[:60]:
+    for r in reports[offset:offset + limit]:
         rid = r["id"]
         path = f"/share/audit/{rid}" if str(rid).startswith("ga-") else f"/report/{rid}"
         out.append({
@@ -615,7 +628,8 @@ async def browse_public_reports(category: Optional[str] = None) -> dict:
             "category": r.get("category"),
             "url": f"https://www.analook.com{path}",
         })
-    return {"count": len(out), "reports": out}
+    next_offset = offset + len(out) if offset + len(out) < total else None
+    return {"count": len(out), "total": total, "offset": offset, "next_offset": next_offset, "reports": out}
 
 
 @mcp.tool()

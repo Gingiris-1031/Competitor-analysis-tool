@@ -132,8 +132,9 @@ Any client that supports remote MCP servers over Streamable HTTP works. Use the 
 | `analyze_competitor(url, product_name?, lang?)` | Quick scan of one website: data snapshot (SEO, search, social, site) and 3 preliminary findings with evidence IDs | 15 | ~1 min |
 | `run_growth_audit(url, product_name?, lang?, benchmark_urls?)` | Growth Audit of your product against 0–3 benchmarks: conclusion card, diagnosis, $1,000 cold-start plan and 30-day schedule | 110 | ~10 min |
 | `run_growth_plan(own_url, competitor_urls, own_name?, lang?)` | Full growth plan: research on 1–3 competitors plus an execution plan with budget, owner, metric and stop rule for each action | 250 | 10–20 min |
+| `diagnose_oss_repo(repo, my_url?, lang?)` | Open-source growth diagnosis for one GitHub repo: star curve and breakout days, the posts and releases behind each breakout, stargazer mix, README audit and a 30-day launch plan. Read it with `get_report(job_id)` | 60 | ~9 min |
 
-`lang` is `en` or `zh`. `analyze_competitor` and `run_growth_audit` default to English; `run_growth_plan` defaults to Chinese, so pass `lang="en"` for English.
+`lang` is `en` or `zh`. `analyze_competitor`, `run_growth_audit` and `diagnose_oss_repo` default to English; `run_growth_plan` defaults to Chinese, so pass `lang="en"` for English.
 
 ### Read results (free)
 
@@ -145,7 +146,7 @@ Any client that supports remote MCP servers over Streamable HTTP works. Use the 
 | `get_growth_audit(job_id)` | Poll and read a Growth Audit |
 | `get_growth_plan(job_id)` | Poll and read a growth plan: stage, conclusion card as soon as it is ready, score and Markdown |
 | `list_my_reports()` | List your last 50 reports |
-| `browse_public_reports(category?)` | Browse published sample reports before paying for a new one (no key needed) |
+| `browse_public_reports(category?, limit?, offset?)` | Browse published sample reports before paying for a new one (no key needed) |
 
 ### Account (free)
 

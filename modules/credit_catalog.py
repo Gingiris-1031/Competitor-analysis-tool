@@ -16,8 +16,6 @@ CREDIT_USD = 0.10
 _TASKS: dict[str, dict] = {
     "quick_scan": {"credits": 15, "legacy": 1, "available": True,
                    "requires": ["competitor_url"]},
-    "analyze_competitor": {"credits": 100, "legacy": None, "available": False,
-                           "requires": ["competitor_url"]},
     "run_growth_audit": {"credits": 110, "legacy": 10, "available": True,
                          "requires": ["own_url"]},
     "diagnose_oss_repo": {"credits": 60, "legacy": None, "available": True,
@@ -35,6 +33,9 @@ _TASKS: dict[str, dict] = {
     "page_screenshots": {"credits": 1, "legacy": None, "available": False,
                          "requires": ["url"], "per": "page"},
 }
+
+# MCP analyze_competitor runs the quick scan, so it is quoted at the same price.
+_TASKS["analyze_competitor"] = {**_TASKS["quick_scan"], "alias_of": "quick_scan"}
 
 # The current competitor report engine is sold as the v2 quick scan.
 LEGACY_REPORT_TASK = "quick_scan"
@@ -102,6 +103,7 @@ def estimate(task: str, *, competitors: int = 0, pages: int = 1) -> dict:
         "list_price_usd": round(credits * CREDIT_USD, 2),
         "available": bool(spec["available"]) or (task == "run_growth_plan" and report_v2_mode() == "on"),
         "requires": list(spec["requires"]),
+        **({"alias_of": spec["alias_of"]} if spec.get("alias_of") else {}),
         "pricing_version": pricing_version(),
         "refund_policy": REFUND_POLICY,
     }

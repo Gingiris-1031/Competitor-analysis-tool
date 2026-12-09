@@ -199,9 +199,15 @@ bearer_token_env_var = &quot;ANALOOK_MCP_KEY&quot;
 <td>250</td>
 <td>10–20 min</td>
 </tr>
+<tr>
+<td><code>diagnose_oss_repo(repo, my_url?, lang?)</code></td>
+<td>Open-source growth diagnosis for one GitHub repo: star curve and breakout days, the posts and releases behind each breakout, stargazer mix, README audit and a 30-day launch plan. Read it with <code>get_report(job_id)</code></td>
+<td>60</td>
+<td>~9 min</td>
+</tr>
 </tbody>
 </table>
-<p><code>lang</code> is <code>en</code> or <code>zh</code>. <code>analyze_competitor</code> and <code>run_growth_audit</code> default to English; <code>run_growth_plan</code> defaults to Chinese, so pass <code>lang="en"</code> for English.</p>
+<p><code>lang</code> is <code>en</code> or <code>zh</code>. <code>analyze_competitor</code>, <code>run_growth_audit</code> and <code>diagnose_oss_repo</code> default to English; <code>run_growth_plan</code> defaults to Chinese, so pass <code>lang="en"</code> for English.</p>
 <h3 id="read-results-free">Read results (free)</h3>
 <table>
 <thead>
@@ -236,7 +242,7 @@ bearer_token_env_var = &quot;ANALOOK_MCP_KEY&quot;
 <td>List your last 50 reports</td>
 </tr>
 <tr>
-<td><code>browse_public_reports(category?)</code></td>
+<td><code>browse_public_reports(category?, limit?, offset?)</code></td>
 <td>Browse published sample reports before paying for a new one (no key needed)</td>
 </tr>
 </tbody>

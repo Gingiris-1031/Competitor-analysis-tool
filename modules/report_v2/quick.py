@@ -139,14 +139,19 @@ async def take(llm, registry, brand: str, competitors: list[str], lang: str) -> 
 def scan_markdown(brand: str, quick: dict, items: list[dict], audit_date: str, lang: str) -> str:
     """Quick-scan report: the sourced preliminary findings plus the evidence table they cite."""
     en = lang == "en"
-    conf, label = ("confidence", {"low": "low", "medium": "medium"}) if en else ("置信度", {"low": "低", "medium": "中"})
+    conf, label = ("Confidence", {"low": "Low", "medium": "Medium"}) if en else ("置信度", {"low": "低", "medium": "中"})
     prose = [f"# {brand}: quick scan" if en else f"# {brand}：快速扫描",
              f"Collected {audit_date}. Preliminary findings, not a reviewed report." if en
              else f"采集日期：{audit_date}。以下是初步判断，未经完整质检。"]
     if quick.get("headline"):
         prose.append(f"**{quick['headline']}**")
     means = "What it means: " if en else "意味着："
-    prose += [f"{n}. {p['text']}（{conf}：{label[p['confidence']]}｜{','.join(e['id'] for e in p['evidence'])}）"
+    def tag(p):
+        ids = ",".join(e["id"] for e in p["evidence"])
+        if en:
+            return f" (Confidence: {label[p['confidence']]} | {ids})"
+        return f"（{conf}：{label[p['confidence']]}｜{ids}）"
+    prose += [f"{n}. {p['text']}{tag(p)}"
               + (f"\n   {means}{p['so_what']}" if p.get("so_what") else "")
               for n, p in enumerate(quick.get("points") or [], 1)]
     prose.append("## Evidence" if en else "## 证据表")

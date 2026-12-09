@@ -6,10 +6,10 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Analook MCP 使用指南：接入、工具、计费与错误码</title>
-<meta name="description" content="Analook MCP 完整文档：Claude Code、Cursor、Codex、Claude Desktop、VS Code、Windsurf 接入方法，13 个工具的参数和积分，示例、计费规则、错误码和密钥安全。" />
+<meta name="description" content="Analook MCP 完整文档：Claude Code、Cursor、Codex、Claude Desktop、VS Code、Windsurf 接入方法，14 个工具的参数和积分，示例、计费规则、错误码和密钥安全。" />
 <link rel="canonical" href="https://www.analook.com/zh/docs/mcp-guide.html" />
 <meta property="og:title" content="Analook MCP 使用指南：接入、工具、计费与错误码" />
-<meta property="og:description" content="Analook MCP 完整文档：Claude Code、Cursor、Codex、Claude Desktop、VS Code、Windsurf 接入方法，13 个工具的参数和积分，示例、计费规则、错误码和密钥安全。" />
+<meta property="og:description" content="Analook MCP 完整文档：Claude Code、Cursor、Codex、Claude Desktop、VS Code、Windsurf 接入方法，14 个工具的参数和积分，示例、计费规则、错误码和密钥安全。" />
 <meta property="og:url" content="https://www.analook.com/zh/docs/mcp-guide.html" />
 <meta property="og:image" content="https://www.analook.com/assets/og/docs-mcp.png" />
 <meta name="twitter:card" content="summary_large_image" />
@@ -199,9 +199,15 @@ bearer_token_env_var = &quot;ANALOOK_MCP_KEY&quot;
 <td>250</td>
 <td>10–20 分钟</td>
 </tr>
+<tr>
+<td><code>diagnose_oss_repo(repo, my_url?, lang?)</code></td>
+<td>单个 GitHub 开源项目的增长诊断：Star 曲线和爆发日、每次爆发背后的帖子和发版、Star 用户构成、README 转化检查和 30 天发布计划。用 <code>get_report(job_id)</code> 读取</td>
+<td>60</td>
+<td>约 9 分钟</td>
+</tr>
 </tbody>
 </table>
-<p><code>lang</code> 可选 <code>en</code> 或 <code>zh</code>。<code>analyze_competitor</code> 和 <code>run_growth_audit</code> 默认英文，<code>run_growth_plan</code> 默认中文。</p>
+<p><code>lang</code> 可选 <code>en</code> 或 <code>zh</code>。<code>analyze_competitor</code>、<code>run_growth_audit</code> 和 <code>diagnose_oss_repo</code> 默认英文，<code>run_growth_plan</code> 默认中文。</p>
 <h3 id="读取结果-免费">读取结果（免费）</h3>
 <table>
 <thead>
@@ -236,7 +242,7 @@ bearer_token_env_var = &quot;ANALOOK_MCP_KEY&quot;
 <td>列出你最近 50 份报告</td>
 </tr>
 <tr>
-<td><code>browse_public_reports(category?)</code></td>
+<td><code>browse_public_reports(category?, limit?, offset?)</code></td>
 <td>先看公开样例报告，再决定要不要花积分跑新的（不需要密钥）</td>
 </tr>
 </tbody>
