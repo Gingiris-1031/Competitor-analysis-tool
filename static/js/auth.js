@@ -7,6 +7,11 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
  */
 
 (async function () {
+  // GitHub sign-in is not configured on the current Supabase Auth project yet.
+  const hideGitHub = document.createElement('style');
+  hideGitHub.textContent = '#auth-github-btn{display:none!important}';
+  document.head.appendChild(hideGitHub);
+
   // ── 从后端 meta 标签读取 Supabase 配置（由 index.html 注入）──────────────
   const SUPABASE_URL  = document.querySelector('meta[name="supabase-url"]')?.content  || '';
   const SUPABASE_ANON = document.querySelector('meta[name="supabase-anon"]')?.content || '';
