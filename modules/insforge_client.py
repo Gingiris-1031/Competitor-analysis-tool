@@ -508,6 +508,23 @@ async def get_report_record(job_id: str) -> Optional[dict]:
         return None
 
 
+async def update_report_extras(job_id: str, extras: dict) -> bool:
+    """Store owner settings (share link, translations) next to a report without touching its content."""
+    record = await get_report_record(job_id)
+    if not record:
+        return False
+    report = dict(record.get("report") or {})
+    report["extras"] = extras
+    try:
+        async with httpx.AsyncClient(timeout=_TIMEOUT) as c:
+            resp = await c.patch(_records_url(REPORTS_TABLE), params={"id": f"eq.{job_id}"},
+                                 json={"report": report}, headers=_headers(write=True))
+            return resp.status_code < 300
+    except Exception as e:
+        log.error("InsForge report extras update exception job=%s: %s", job_id, e)
+        return False
+
+
 def get_report_record_sync(job_id: str) -> Optional[dict]:
     """Small sync bridge for existing FastAPI routes that predate InsForge."""
     if not enabled():

@@ -39,14 +39,35 @@ def faithful(src: str, out: str) -> bool:
     return len(CJK.findall(out)) <= max(20, len(CJK.findall(src)) // 50)
 
 
-async def _section(llm, text: str, sem) -> str:
-    if not CJK.search(text):
+SYSTEM_ZH = """You translate an English competitor-research report section into natural, concise Simplified Chinese for founders.
+Rules:
+- Output only the translated Markdown. Keep every heading level, table, list and link exactly in place.
+- Keep every evidence ID (E1, E23 …), URL, product name and number unchanged.
+- Glossary: (Confidence: High | E3, E7) → （置信度：高｜E3,E7）; Medium → 中; Low → 低; **So we should:** → **所以我们该：**;
+  How to verify → 补证方式; not collected in this run → 本次未采集到; the site claims → 官网自称; assumption → 假设; budget → 预算;
+  Verdict card → 结论卡; Competitor research → 竞品研究; Execution plan → 执行方案; Evidence table → 证据表; Collected on → 采集日期.
+- Do not add, drop, soften or strengthen any claim."""
+
+CARD_SYSTEM_ZH = """Translate every human-readable string value in this JSON from English to concise Simplified Chinese.
+Keep keys, structure, evidence IDs, numbers and URLs unchanged. Output only the JSON."""
+
+LATIN = re.compile(r"[A-Za-z]{3,}")
+
+
+def faithful_zh(src: str, out: str) -> bool:
+    return bool(out.strip()) and set(ID.findall(src)) == set(ID.findall(out)) and bool(CJK.search(out))
+
+
+async def _section(llm, text: str, sem, target: str = "en") -> str:
+    zh = target == "zh"
+    if not (LATIN.search(text) if zh else CJK.search(text)):
         return text
     for _ in range(2):
         async with sem:
-            out = await llm.chat(SYSTEM, text, max_tokens=min(12000, len(text) * 3 + 500), temperature=0.1)
+            out = await llm.chat(SYSTEM_ZH if zh else SYSTEM, text,
+                                 max_tokens=min(12000, len(text) * 3 + 500), temperature=0.1)
         out = re.sub(r"^```(?:markdown)?\s*|\s*```$", "", out.strip())
-        if faithful(text, out):
+        if (faithful_zh if zh else faithful)(text, out):
             return out
     raise RuntimeError("translation_unfaithful")
 
@@ -59,15 +80,26 @@ def _map_conf(card):
     return card
 
 
-async def translate_card(llm, card: dict) -> dict:
+def _keep_conf(src, out):
+    """Confidence levels are codes the page renders itself; never let a translation touch them."""
+    if isinstance(src, dict) and isinstance(out, dict):
+        return {k: (src[k] if k in ("confidence", "verdict_confidence") and k in src else _keep_conf(src.get(k), v))
+                for k, v in out.items()}
+    if isinstance(src, list) and isinstance(out, list) and len(src) == len(out):
+        return [_keep_conf(a, b) for a, b in zip(src, out)]
+    return out
+
+
+async def translate_card(llm, card: dict, target: str = "en") -> dict:
     if not card:
         return card
-    raw = await llm.chat(CARD_SYSTEM, json.dumps(card, ensure_ascii=False), max_tokens=4000, temperature=0.1)
+    system = CARD_SYSTEM_ZH if target == "zh" else CARD_SYSTEM
+    raw = await llm.chat(system, json.dumps(card, ensure_ascii=False), max_tokens=4000, temperature=0.1)
     raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw.strip())
     out = json.loads(raw)
     if set(out) != set(card) or len(out.get("actions") or []) != len(card.get("actions") or []):
         raise RuntimeError("card_translation_shape")
-    return _map_conf(out)
+    return _map_conf(_keep_conf(card, out))
 
 
 APPENDIX = "## Appendix: Evidence table"
@@ -97,10 +129,15 @@ async def english_appendix(llm, markdown: str, rows_per_call: int = 40, concurre
 
 
 async def to_english(llm, markdown: str, card: dict, concurrency: int = 16) -> dict:
+    return await to_language(llm, markdown, card, "en", concurrency)
+
+
+async def to_language(llm, markdown: str, card: dict, target: str, concurrency: int = 16) -> dict:
+    """Translate a finished v2 report (Markdown + verdict card) into ``target`` ("en" or "zh")."""
     sem = asyncio.Semaphore(concurrency)
-    card_task = asyncio.create_task(translate_card(llm, card))
+    card_task = asyncio.create_task(translate_card(llm, card, target))
     try:
-        parts = await asyncio.gather(*(_section(llm, p, sem) for p in _sections(markdown)))
+        parts = await asyncio.gather(*(_section(llm, p, sem, target) for p in _sections(markdown)))
     except BaseException:
         card_task.cancel()
         raise
