@@ -67,7 +67,7 @@ async def _weekly_summary_prose(product_name: str, diff: dict, target_url: str, 
         "or steady progress). Mention 1-2 concrete items by name. End with one suggestion "
         "for next week's focus. No emojis. No 'Hi {name}'. No greeting. Markdown allowed.\n"
         + ("Write the recap in Simplified Chinese.\n\n" if lang == "zh" else "Write the recap in English.\n\n")
-        + 
+        +
         f"DATA:\n{facts}\n\nWRITE THE RECAP:"
     )
 
