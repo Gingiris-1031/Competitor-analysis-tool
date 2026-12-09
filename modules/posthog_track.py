@@ -11,6 +11,7 @@ which reads config exclusively via ``os.environ.get``.
 """
 import os
 import time
+import uuid as _uuid
 
 from posthog import Posthog
 
@@ -87,6 +88,63 @@ def track_mcp_tool_outcome(
         )
     except Exception:
         pass
+
+
+_INTERNAL_DOMAINS = ("@gingiris.com",)
+_sent_ids: set[str] = set()
+
+
+def is_internal_email(email: str | None) -> bool:
+    """Our own and test accounts never enter the funnel."""
+    email = (email or "").strip().lower()
+    if not email:
+        return False
+    extra = {e.strip().lower() for e in os.environ.get("ANALYTICS_EXCLUDE_EMAILS", "").split(",") if e.strip()}
+    return email in extra or email.endswith(_INTERNAL_DOMAINS)
+
+
+def _profile_email(user_id: str) -> str:
+    try:
+        from modules.supabase_client import get_supabase
+        sb = get_supabase()
+        if not sb:
+            return ""
+        rows = sb.table("profiles").select("email").eq("id", user_id).limit(1).execute().data or []
+        return (rows[0].get("email") or "") if rows else ""
+    except Exception:
+        return ""
+
+
+def track_server_event(user_id, event, properties=None, *, event_id=None,
+                       email=None, timestamp=None):
+    """Funnel events only the server can see reliably (signup, payment, credit use).
+
+    ``distinct_id`` matches the browser's ``posthog.identify("user:<uuid>")`` so
+    both halves join into one person. ``event_id`` becomes a stable event UUID;
+    with a stable ``timestamp`` PostHog stores retried deliveries once. Pass no
+    emails, URLs, report contents or payment IDs in ``properties``.
+    """
+    if not _posthog.api_key or not user_id:
+        return False
+    if event_id:
+        if event_id in _sent_ids:
+            return False
+        if len(_sent_ids) > 20000:
+            _sent_ids.clear()
+        _sent_ids.add(event_id)
+    if is_internal_email(email if email is not None else _profile_email(str(user_id))):
+        return False
+    props = {"$lib": "analook-backend", "source": "server", **(properties or {})}
+    kwargs = {}
+    if event_id:
+        kwargs["uuid"] = str(_uuid.uuid5(_uuid.NAMESPACE_URL, "analook:" + event_id))
+    if timestamp:
+        kwargs["timestamp"] = timestamp
+    try:
+        _posthog.capture(distinct_id=f"user:{user_id}", event=event, properties=props, **kwargs)
+        return True
+    except Exception:
+        return False
 
 
 def timeit():

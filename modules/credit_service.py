@@ -99,6 +99,12 @@ async def _credit_back_legacy(user_id: str, amount: int) -> bool:
         return False
 
 
+
+def _track(user_id: str, event: str, props: dict, event_id: str, email: str | None = None) -> None:
+    from modules.posthog_track import track_server_event
+    track_server_event(user_id, event, props, event_id=event_id, email=email)
+
+
 async def charge(user: dict, amount: int, *, reason: str, surface: str = "web") -> dict:
     """Reserve ``amount`` credits for one job.
 
@@ -144,6 +150,8 @@ async def charge(user: dict, amount: int, *, reason: str, surface: str = "web") 
         if key_id:
             await release_mcp_key_budget(key_id, amount, record["budget_period"])
         return result
+    _track(user_id, "credits_charged", {"amount": amount, "reason": reason, "surface": surface},
+           f"charge:{charge_id}", user.get("email"))
     return {"ok": True, "charge": {**record, "source": result["source"]},
             "remaining": result.get("remaining")}
 
@@ -181,6 +189,9 @@ async def refund(record: dict | None, *, reason: str, amount: int | None = None)
     if refunded < wanted:
         record["refunded"] -= wanted - refunded
     if refunded:
+        _track(user_id, "credits_refunded", {"amount": refunded, "reason": reason,
+                                             "surface": record.get("surface")},
+               f"refund:{record['charge_id']}:{record['refunded']}")
         if record.get("key_id"):
             from modules.insforge_client import release_mcp_key_budget
             await release_mcp_key_budget(record["key_id"], refunded, record.get("budget_period"))

@@ -2460,7 +2460,30 @@ async def get_me(request: Request):
         import logging as _log
         _log.getLogger(__name__).debug("free-tier auto-downgrade skipped: %s", e)
 
+    _track_signup(user["id"], user.get("email"), profile.get("created_at"))
     return profile
+
+
+def _track_signup(user_id: str, email: str | None, created_at: str | None) -> None:
+    """Server-side signup for every provider (Google included), once per account.
+
+    Fires on the first /api/me within a day of account creation. The event time
+    is the account's creation time, so repeats from other machines dedupe.
+    """
+    if not created_at:
+        return
+    from datetime import datetime, timedelta, timezone
+    try:
+        created = datetime.fromisoformat(str(created_at).replace("Z", "+00:00"))
+        if created.tzinfo is None:
+            created = created.replace(tzinfo=timezone.utc)
+        if datetime.now(timezone.utc) - created > timedelta(days=1):
+            return
+        from modules.posthog_track import track_server_event
+        track_server_event(user_id, "signup_completed", {}, event_id=f"signup:{user_id}",
+                           email=email or None, timestamp=created)
+    except Exception:
+        pass
 
 
 # ─── Referral-source survey (acquisition attribution) ──────────────────────

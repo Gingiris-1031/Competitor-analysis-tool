@@ -29,6 +29,13 @@ remote. Account safety takes priority over deployment speed and SEO cadence.
   than five repositories per hour, no more than ten commits per hour, and no
   more than one newly created repository per week.
 
+## Operations
+
+- The conversion funnel and its counting rules are in `docs/funnel.md`.
+- Record every product, pricing or growth decision in `docs/decisions.md`
+  (newest first, the owner's words quoted verbatim); read it before proposing
+  something that may already have been tried.
+
 <!-- INSFORGE:START -->
 ## InsForge backend
 
