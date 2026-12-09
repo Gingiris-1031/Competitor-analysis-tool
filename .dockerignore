@@ -37,3 +37,9 @@ reports/
 tests/
 docs/
 test-lovable.md
+
+# Local tool state and scratch files from the deploy checkout
+.insforge/
+.agents/
+node_modules/
+tmp/

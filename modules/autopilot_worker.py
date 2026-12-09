@@ -38,7 +38,7 @@ log = logging.getLogger(__name__)
 # ─── LLM (DeepSeek primary, OpenRouter fallback) ─────────────────────────────
 
 
-async def _weekly_summary_prose(product_name: str, diff: dict, target_url: str) -> str:
+async def _weekly_summary_prose(product_name: str, diff: dict, target_url: str, lang: str = "en") -> str:
     """Generate the human-readable digest body. Keep it short — this lives in
     an email preview pane so the first 200 chars matter most.
 
@@ -65,7 +65,9 @@ async def _weekly_summary_prose(product_name: str, diff: dict, target_url: str) 
         "tracking their product's growth health. Voice: warm, specific, no marketing fluff. "
         "Start with whichever signal matters most (a resolution win, a new urgent issue, "
         "or steady progress). Mention 1-2 concrete items by name. End with one suggestion "
-        "for next week's focus. No emojis. No 'Hi {name}'. No greeting. Markdown allowed.\n\n"
+        "for next week's focus. No emojis. No 'Hi {name}'. No greeting. Markdown allowed.\n"
+        + ("Write the recap in Simplified Chinese.\n\n" if lang == "zh" else "Write the recap in English.\n\n")
+        +
         f"DATA:\n{facts}\n\nWRITE THE RECAP:"
     )
 
@@ -85,6 +87,17 @@ async def _weekly_summary_prose(product_name: str, diff: dict, target_url: str) 
         return text.strip()
 
     # Deterministic fallback.
+    if lang == "zh":
+        if not resolved and not new:
+            return (f"本期 **{product_name}** 没有结构性变化，之前的 {len(persistent)} 个问题仍待处理。"
+                    "建议下周集中解决最重要的那一个。")
+        parts = []
+        if resolved:
+            parts.append(f"**已解决 {len(resolved)} 个**，包括“{resolved[0].get('title','?')}”。")
+        if new:
+            parts.append(f"**新增 {len(new)} 个**，最急的是“{new[0].get('title','?')}”。")
+        parts.append(f"净进展分：**{score}**。")
+        return "".join(parts)
     if not resolved and not new:
         return (
             f"No structural changes detected for **{product_name}** this period — "
@@ -171,20 +184,63 @@ async def _try_openrouter(prompt: str, model: str = "deepseek/deepseek-v4-flash"
 _EMAIL_FROM = "Iris from Analook <iris@gingiris.com>"
 
 
-def _findings_list_html(items: list, color: str, empty_label: str) -> str:
+_DIGEST_COPY = {
+    "en": {
+        "title": "Weekly Autopilot", "recap": "This week's recap", "view": "View full report →",
+        "resolved": "Resolved", "new": "New", "open": "Open",
+        "resolved_h": "✓ Resolved this period", "new_h": "⚠ New this period", "open_h": "↻ Still open",
+        "resolved_empty": "Nothing resolved yet.", "new_empty": "No new issues — clean week.",
+        "open_empty": "Nothing carried over.", "untitled": "Untitled", "more": "more",
+        "why": "You're receiving this because you subscribed to Autopilot tracking for {product}.",
+        "manage": "Manage subscriptions", "unsub": "Unsubscribe",
+        "subject": "{mark} {product} weekly — {resolved} resolved, {new} new",
+    },
+    "zh": {
+        "title": "每周增长巡检", "recap": "本周小结", "view": "查看完整报告 →",
+        "resolved": "已解决", "new": "新增", "open": "待处理",
+        "resolved_h": "✓ 本期已解决", "new_h": "⚠ 本期新增", "open_h": "↻ 仍待处理",
+        "resolved_empty": "本期还没有解决的问题。", "new_empty": "本期没有新问题。",
+        "open_empty": "没有遗留问题。", "untitled": "未命名", "more": "条",
+        "why": "你订阅了 {product} 的增长自动巡检，所以收到这封邮件。",
+        "manage": "管理订阅", "unsub": "退订",
+        "subject": "{mark} {product} 周报：已解决 {resolved} 个，新增 {new} 个",
+    },
+}
+
+
+def _copy(lang: str) -> dict:
+    return _DIGEST_COPY["zh" if lang == "zh" else "en"]
+
+
+def _sub_lang(sub: dict) -> str:
+    """Language the subscriber signed up in; older rows fall back to their first landing page."""
+    lang = (sub.get("lang") or "").strip().lower()
+    if lang in ("zh", "en"):
+        return lang
+    try:
+        sb = ap._sb()
+        row = sb.table("profiles").select("first_landing_path").eq("id", sub.get("user_id")).execute() if sb else None
+        path = ((row.data or [{}])[0].get("first_landing_path") or "") if row else ""
+        return "zh" if path.startswith("/zh") else "en"
+    except Exception:
+        return "en"
+
+
+def _findings_list_html(items: list, color: str, empty_label: str, c: Optional[dict] = None) -> str:
+    c = c or _copy("en")
     if not items:
         return f'<li style="color:#666666;font-style:italic">{empty_label}</li>'
     rows = []
     for f in items[:6]:
-        title = (f.get("title") or "Untitled").replace("<", "&lt;")
+        title = (f.get("title") or c["untitled"]).replace("<", "&lt;")
         cat = (f.get("category") or "general").replace("<", "&lt;")
         rows.append(
-            f'<li style="color:#D1D5DB;margin-bottom:6px">'
+            f'<li style="color:#333333;margin-bottom:6px">'
             f'<span style="color:{color};font-weight:600">{cat}</span> · {title}'
             f'</li>'
         )
     if len(items) > 6:
-        rows.append(f'<li style="color:#6B6864">… +{len(items)-6} more</li>')
+        rows.append(f'<li style="color:#6B6864">… +{len(items)-6} {c["more"]}</li>')
     return "\n".join(rows)
 
 
@@ -196,7 +252,12 @@ def _digest_html(
     diff: dict,
     sub_id: str,
     audit_share_url: Optional[str] = None,
+    lang: str = "en",
 ) -> str:
+    import html as _html
+    c = _copy(lang)
+    product_name = _html.escape(product_name or "")
+    target_url = _html.escape(target_url or "", quote=True)
     # Minimal markdown→HTML for the summary (bold + paragraph break).
     summary_html = (
         summary_md
@@ -218,16 +279,16 @@ def _digest_html(
             f'<a href="{audit_share_url}" '
             f'style="display:inline-block;background:#000000;color:#ffffff;'
             f'padding:10px 22px;border-radius:9999px;text-decoration:none;'
-            f'font-weight:600;font-size:14px;margin-top:12px">View full report →</a>'
+            f'font-weight:600;font-size:14px;margin-top:12px">{c["view"]}</a>'
         )
 
     return f"""<!DOCTYPE html>
-<html><head><meta charset="UTF-8"><title>Weekly Autopilot — {product_name}</title></head>
+<html lang="{'zh-CN' if lang == 'zh' else 'en'}"><head><meta charset="UTF-8"><title>{c["title"]} — {product_name}</title></head>
 <body style="margin:0;padding:0;background:#ffffff;font-family:-apple-system,'PingFang SC',Arial,sans-serif;color:#000000">
 <div style="max-width:560px;margin:0 auto;padding:32px 24px">
   <div style="height:3px;background:#C0D696;border-radius:2px;margin-bottom:28px"></div>
   <p style="font-family:'Josefin Slab',Georgia,serif;font-weight:700;font-size:28px;color:#000000;margin:0 0 6px 0">
-    Weekly Autopilot
+    {c["title"]}
   </p>
   <p style="color:#666666;font-size:13px;margin:0 0 28px 0">
     {product_name} · <a href="{target_url}" style="color:#666666">{target_url}</a>
@@ -235,7 +296,7 @@ def _digest_html(
 
   <div style="background:#ffffff;border:1px solid #000000;border-radius:20px;padding:20px;margin-bottom:18px">
     <p style="font-size:11px;letter-spacing:0.15em;color:#000000;text-transform:uppercase;margin:0 0 10px 0">
-      This week's recap
+      {c["recap"]}
     </p>
     <div style="font-size:15px;line-height:1.7;color:#333333">
       {summary_html}
@@ -246,43 +307,43 @@ def _digest_html(
   <div style="display:flex;gap:12px;margin-bottom:18px">
     <div style="flex:1;background:#ffffff;border:1px solid #C0D696;border-radius:10px;padding:14px;text-align:center">
       <div style="font-size:24px;color:#000000;font-weight:700">{len(diff.get('resolved') or [])}</div>
-      <div style="font-size:11px;color:#666666;text-transform:uppercase;letter-spacing:0.1em">Resolved</div>
+      <div style="font-size:11px;color:#666666;text-transform:uppercase;letter-spacing:0.1em">{c["resolved"]}</div>
     </div>
     <div style="flex:1;background:#ffffff;border:1px solid #000000;border-radius:10px;padding:14px;text-align:center">
       <div style="font-size:24px;color:#000000;font-weight:700">{len(diff.get('new') or [])}</div>
-      <div style="font-size:11px;color:#666666;text-transform:uppercase;letter-spacing:0.1em">New</div>
+      <div style="font-size:11px;color:#666666;text-transform:uppercase;letter-spacing:0.1em">{c["new"]}</div>
     </div>
     <div style="flex:1;background:#ffffff;border:1px solid #B0D5DF;border-radius:10px;padding:14px;text-align:center">
       <div style="font-size:24px;color:#000000;font-weight:700">{len(diff.get('persistent') or [])}</div>
-      <div style="font-size:11px;color:#666666;text-transform:uppercase;letter-spacing:0.1em">Open</div>
+      <div style="font-size:11px;color:#666666;text-transform:uppercase;letter-spacing:0.1em">{c["open"]}</div>
     </div>
   </div>
 
   <div style="background:#ffffff;border:1px solid #000000;border-radius:20px;padding:20px;margin-bottom:14px">
-    <p style="font-size:11px;letter-spacing:0.15em;color:#22C55E;text-transform:uppercase;margin:0 0 10px 0">✓ Resolved this period</p>
+    <p style="font-size:11px;letter-spacing:0.15em;color:#22C55E;text-transform:uppercase;margin:0 0 10px 0">{c["resolved_h"]}</p>
     <ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.6">
-      {_findings_list_html(diff.get('resolved') or [], '#22C55E', 'Nothing resolved yet.')}
+      {_findings_list_html(diff.get('resolved') or [], '#22C55E', c["resolved_empty"], c)}
     </ul>
   </div>
 
   <div style="background:#ffffff;border:1px solid #000000;border-radius:20px;padding:20px;margin-bottom:14px">
-    <p style="font-size:11px;letter-spacing:0.15em;color:#EF4444;text-transform:uppercase;margin:0 0 10px 0">⚠ New this period</p>
+    <p style="font-size:11px;letter-spacing:0.15em;color:#EF4444;text-transform:uppercase;margin:0 0 10px 0">{c["new_h"]}</p>
     <ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.6">
-      {_findings_list_html(diff.get('new') or [], '#EF4444', 'No new issues — clean week.')}
+      {_findings_list_html(diff.get('new') or [], '#EF4444', c["new_empty"], c)}
     </ul>
   </div>
 
   <div style="background:#ffffff;border:1px solid #000000;border-radius:20px;padding:20px;margin-bottom:24px">
-    <p style="font-size:11px;letter-spacing:0.15em;color:#000000;text-transform:uppercase;margin:0 0 10px 0">↻ Still open</p>
+    <p style="font-size:11px;letter-spacing:0.15em;color:#000000;text-transform:uppercase;margin:0 0 10px 0">{c["open_h"]}</p>
     <ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.6">
-      {_findings_list_html(diff.get('persistent') or [], '#000000', 'Nothing carried over.')}
+      {_findings_list_html(diff.get('persistent') or [], '#000000', c["open_empty"], c)}
     </ul>
   </div>
 
   <p style="font-size:12px;color:#6B6864;text-align:center;margin:28px 0 8px 0;line-height:1.7">
-    You're receiving this because you subscribed to Autopilot tracking for {product_name}.<br>
-    <a href="https://www.analook.com/autopilot" style="color:#666666">Manage subscriptions</a> ·
-    <a href="https://www.analook.com/autopilot?unsub={sub_id}" style="color:#666666">Unsubscribe</a>
+    {c["why"].format(product=product_name)}<br>
+    <a href="https://www.analook.com{'/zh' if lang == 'zh' else ''}/autopilot.html" style="color:#666666">{c["manage"]}</a> ·
+    <a href="https://www.analook.com{'/zh' if lang == 'zh' else ''}/autopilot.html?unsub={sub_id}" style="color:#666666">{c["unsub"]}</a>
   </p>
   <p style="font-size:11px;color:#6B6864;text-align:center;margin:0">— Iris @ Analook</p>
 </div>
@@ -339,6 +400,7 @@ async def run_one(sub: dict) -> dict:
     target_url = sub.get("target_url")
     product_name = sub.get("product_name") or (target_url or "").split("/")[-1] or "your product"
     frequency = sub.get("frequency") or "weekly"
+    lang = _sub_lang(sub)
 
     if not target_url:
         return {"ok": False, "sub_id": sub_id, "error": "no_target_url"}
@@ -349,7 +411,7 @@ async def run_one(sub: dict) -> dict:
         # Use a unique job_id so the dashboard doesn't trample regular audits.
         job_id = f"ap-{sub_id[:8]}-{int(datetime.now(timezone.utc).timestamp())}"
         result = await run_growth_audit(
-            target_url, product_name=product_name, job_id=job_id, jobs_dict=None,
+            target_url, product_name=product_name, job_id=job_id, jobs_dict=None, lang=lang,
         )
 
         if result.get("error"):
@@ -375,7 +437,7 @@ async def run_one(sub: dict) -> dict:
         prev = recent[1] if len(recent) >= 2 else None
         diff = ap.diff_snapshots(prev, snapshot)
 
-        summary_md = await _weekly_summary_prose(product_name, diff, target_url)
+        summary_md = await _weekly_summary_prose(product_name, diff, target_url, lang)
 
         ap.insert_diff(
             sub_id,
@@ -392,9 +454,8 @@ async def run_one(sub: dict) -> dict:
             subject_emoji = "✓" if diff.get("progress_score", 0) >= 0 else "⚠"
             n_resolved = len(diff.get("resolved") or [])
             n_new = len(diff.get("new") or [])
-            subject = (
-                f"{subject_emoji} {product_name} weekly — "
-                f"{n_resolved} resolved, {n_new} new"
+            subject = _copy(lang)["subject"].format(
+                mark=subject_emoji, product=product_name, resolved=n_resolved, new=n_new,
             )
             audit_share_url = f"https://www.analook.com/share/audit/{job_id}"
             html = _digest_html(
@@ -404,6 +465,7 @@ async def run_one(sub: dict) -> dict:
                 diff=diff,
                 sub_id=sub_id,
                 audit_share_url=audit_share_url,
+                lang=lang,
             )
             sent_id = await _send_digest_email(
                 to_email=email, subject=subject, html=html,

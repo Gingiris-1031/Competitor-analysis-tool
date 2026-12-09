@@ -73,7 +73,7 @@
         '<button onclick="checkout(\'topup_' + p.usd + '\')" class="pv2-btn">' + t('Top up', '充值') + ' ↗</button></article>';
     }).join('');
     var topup =
-      '<section class="pv2-band pv2-blue"><div class="pv2-wrap">' +
+      '<section class="pv2-band pv2-blue" id="topup"><div class="pv2-wrap">' +
       head(t('Top-up packs', '充值包'), t('Need more? Top up anytime', '不够用？随时充值'),
         t('Packs never expire and stack on top of any subscription.', '充值包永不过期，可以和订阅叠加使用。'), false) +
       '<div class="pv2-grid4">' + packs + '</div></div></section>';

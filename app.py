@@ -1604,6 +1604,7 @@ async def autopilot_subscribe(request: Request):
             product_name=body.get("product_name") or None,
             frequency=body.get("frequency") or "weekly",
             competitor_urls=body.get("competitor_urls") or [],
+            lang=body.get("lang") or "en",
         )
         return {"subscription": row}
     except ValueError as e:
