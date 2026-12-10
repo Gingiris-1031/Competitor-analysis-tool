@@ -13,6 +13,15 @@ change, and what happened afterwards. Fill in "After" when the result is in.
 
 ---
 
+## D7 · 2026-12-10 · Sign-in runs on auth.analook.com
+
+- **Decision (Iris):** "彻底： Supabase 升级 Pro（$25/月），再加自定义域名（$10/月），把登录域名换成 auth.analook.com" / "我去supabase那里付费吧"
+- **Data:** Google's consent screen and security email named `miscpkgclgixmqjftscl.supabase.co` instead of Analook.
+- **Change:** Supabase custom domain `auth.analook.com` activated; Google callback `https://auth.analook.com/auth/v1/callback` added (the old supabase.co callback stays). Every page now points Supabase at `auth.analook.com`; the browser keeps the old session key so nobody is signed out.
+- **After:** (fill in after checking Google and code sign-in in both languages)
+
+---
+
 ## D6 · 2026-12-10 · Email sign-in uses one-time codes; no passwords
 
 - **Decision (Iris):** "我建议全部改成验证码登陆" / "密码根本记不住😂" / "Devin也是没有密码，直接验证码登陆，我觉得这样比较友好+安全"
