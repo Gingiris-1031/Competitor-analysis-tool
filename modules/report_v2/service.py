@@ -37,11 +37,12 @@ KINDS = {
 }
 AUDIT_BENCHMARKS = 2
 AUDIT_DATA_BUDGET_USD = 2.0
-SCAN_DATA_BUDGET_USD = 0.4
+# Includes about $0.026 per site for picking its Semrush country database.
+SCAN_DATA_BUDGET_USD = 0.5
 OSS_DATA_BUDGET_USD = 0.2
 SCAN_TIMEOUT_S = 150
-# Free growth-plan preview (verdict card + A0): no Similarweb, about $0.5 data + $0.3 LLM, under $1 per user.
-PREVIEW_DATA_BUDGET_USD = 0.5
+# Free growth-plan preview (verdict card + A0): no Similarweb, about $0.6 data + $0.3 LLM, under $1 per user.
+PREVIEW_DATA_BUDGET_USD = 0.6
 PREVIEW_TIMEOUT_S = 420
 PREVIEW_EXPECTED_S = 180
 JOB_TIMEOUT_S = int(os.getenv("ANALOOK_REPORT_V2_TIMEOUT_S", "2400"))
@@ -53,6 +54,8 @@ jobs: dict[str, dict] = {}
 snapshot_hook = None
 SNAPSHOT_EVERY_S = 10
 CACHE_DAYS = int(os.getenv("ANALOOK_REPORT_V2_CACHE_DAYS", "30"))
+# Reports before this read only the US Semrush database; never serve them as copies.
+CACHE_NOT_BEFORE = "2026-12-12T00:00:00"
 CACHED_KINDS = ("plan", "audit")
 MAX_RESUMES = 2
 
@@ -146,6 +149,7 @@ async def _homepage_summary(url: str) -> str:
 async def suggest_competitors(url: str, limit: int = 3) -> list[str]:
     """Up to `limit` direct competitors: homepage text plus Semrush overlap, picked by the LLM."""
     from . import aisa
+    from .collect import best_semrush_db
     from .llm import LLM
 
     ent = _entity(url)
@@ -155,8 +159,9 @@ async def suggest_competitors(url: str, limit: int = 3) -> list[str]:
     hit = _suggest_cache.get(own)
     if hit and time.time() - hit[0] < 86400:
         return hit[1][:limit]
-    summary, (rows, _) = await asyncio.gather(
-        _homepage_summary(ent["url"]), aisa.AisaClient(budget_usd=0.2).organic_competitors(own, "us", limit=15))
+    client = aisa.AisaClient(budget_usd=0.2)
+    summary, (db, _, _) = await asyncio.gather(_homepage_summary(ent["url"]), best_semrush_db(client, own))
+    rows, _ = await client.organic_competitors(own, db, limit=15) if db else ([], None)
     overlap = [str(r.get("Domain") or "").lower().removeprefix("www.") for r in rows]
     overlap = [d for d in overlap if d and d != own and d not in _GENERIC_DOMAINS]
     prompt = (f"Product domain: {own}\nHomepage: {summary or 'unavailable'}\n"
@@ -680,7 +685,7 @@ async def find_cached(spec: dict, user_id=None) -> dict | None:
         return None
     from modules import insforge_client
 
-    since = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() - CACHE_DAYS * 86400))
+    since = max(time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() - CACHE_DAYS * 86400)), CACHE_NOT_BEFORE)
     try:
         rows = await asyncio.wait_for(insforge_client.find_report_v2(spec["brand"]["url"], since, owners), timeout=5)
     except Exception:

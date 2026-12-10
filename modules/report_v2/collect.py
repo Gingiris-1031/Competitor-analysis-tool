@@ -117,18 +117,57 @@ async def _traffic(reg: Registry, ent: dict, client: aisa.AisaClient):
         f"https://www.similarweb.com/website/{dom}/#traffic-sources", date=month, source=src, confidence="medium")
 
 
-async def _seo(reg: Registry, ent: dict, client: aisa.AisaClient, db: str):
+# Country databases probed for every domain (the overview costs $0.001 each); the one with the most data wins.
+SEMRUSH_DBS = ("us", "uk", "ca", "au", "in", "de", "fr", "es", "it", "nl", "br", "mx", "jp", "kr", "sg", "id", "my",
+               "ph", "th", "vn", "ae", "sa", "tr", "ru", "pl")
+# ccTLDs sold as generic domains say nothing about the market.
+_GENERIC_TLDS = {"ai", "io", "co", "me", "tv", "ly", "so", "gg", "fm", "to", "cc", "ws", "sh", "app", "dev"}
+
+
+def _num(value) -> float:
+    try:
+        return float(str(value).replace(",", ""))
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def semrush_dbs(dom: str, market_db: str | None = None) -> list[str]:
+    tld = dom.rsplit(".", 1)[-1]
+    home = {"gb": "uk"}.get(tld, tld) if len(tld) == 2 and tld not in _GENERIC_TLDS else ""
+    return list(dict.fromkeys(d for d in (market_db, home, *SEMRUSH_DBS) if d))
+
+
+async def best_semrush_db(client: aisa.AisaClient, dom: str, market_db: str | None = None):
+    """(database, overview, databases that answered); database is "" when none has organic keywords.
+    Lookups that failed (budget, HTTP, transport) are left out of the answered list."""
+    dbs = semrush_dbs(dom, market_db)
+    found = await asyncio.gather(*[client.seo_overview(dom, db) for db in dbs])
+    answered = [db for db, (ov, err) in zip(dbs, found) if ov or err in (None, "empty")]
+    ranked = [(_num(ov.get("Organic Traffic")), _num(ov.get("Organic Keywords")), -k, db, ov)
+              for k, (db, (ov, _)) in enumerate(zip(dbs, found)) if ov and _num(ov.get("Organic Keywords")) > 0]
+    if not ranked:
+        return "", None, answered
+    *_, db, ov = max(ranked)
+    return db, ov, answered
+
+
+async def _seo(reg: Registry, ent: dict, client: aisa.AisaClient, market_db: str | None):
     dom = domain_of(ent["url"])
+    db, ov, dbs = await best_semrush_db(client, dom, market_db)
+    if not db and not dbs:
+        reg.gap(ent["name"], "seo", "Semrush 查询没有完成，不知道这个域名有没有被收录",
+                "SEO 现状只能用官网和网页搜索推断，不能写成「没有搜索数据」或「0 流量」")
+        return
+    if not db:
+        reg.gap(ent["name"], "seo", f"Semrush {len(dbs)} 个国家库（{'、'.join(d.upper() for d in dbs[:3])} 等）都没有收录这个域名的自然搜索词，"
+                "只说明体量低于第三方收录门槛，不代表没有搜索流量", "SEO 现状只能用官网和网页搜索推断，不能写成「没有搜索数据」或「0 流量」")
+        return
     src = f"Semrush（经 AIsa，{db.upper()} 库，第三方估算）"
     link = f"https://www.semrush.com/analytics/overview/?q={dom}&db={db}"
-    (ov, e1), (kw, e2), (comp, e3) = await asyncio.gather(
-        client.seo_overview(dom, db), client.organic_keywords(dom, db), client.organic_competitors(dom, db))
-    if ov and ov.get("Organic Keywords") not in (None, "", "0"):
-        reg.add(ent["name"], "seo", f"自然关键词 {ov.get('Organic Keywords')} 个；自然流量估算 {ov.get('Organic Traffic')}/月；"
-                f"流量价值 ${ov.get('Organic Cost')}；付费关键词 {ov.get('Adwords Keywords')} 个；Semrush 排名 {ov.get('Rank')}",
-                link, source=src, confidence="medium")
-    else:
-        reg.gap(ent["name"], "seo", f"Semrush {db.upper()} 库无自然搜索数据（{e1 or '0'}）", "SEO 起点按极低处理")
+    reg.add(ent["name"], "seo", f"自然关键词 {ov.get('Organic Keywords')} 个；自然流量估算 {ov.get('Organic Traffic')}/月；"
+            f"流量价值 ${ov.get('Organic Cost')}；付费关键词 {ov.get('Adwords Keywords')} 个；Semrush 排名 {ov.get('Rank')}；"
+            f"按 {len(dbs)} 个国家库比较，这个域名在 {db.upper()} 库数据最多", link, source=src, confidence="medium")
+    (kw, _), (comp, _) = await asyncio.gather(client.organic_keywords(dom, db), client.organic_competitors(dom, db))
     if kw:
         reg.add(ent["name"], "keywords", "排名关键词（词｜排名｜月搜索量｜CPC｜落地页）：" + "；".join(
             f"{k.get('Keyword')}｜{k.get('Position')}｜{k.get('Search Volume')}｜${k.get('CPC')}｜{k.get('Url')}" for k in kw),
@@ -205,7 +244,7 @@ async def _mentions(reg: Registry, ent: dict, client: aisa.AisaClient):
         reg.gap(name, "web_reviews", "搜索未返回与该主体相关的评价/发布/替代方案页面", "A8 用户抱怨缺失")
 
 
-async def collect(brand: dict, competitors: list[dict], *, market_db: str = "us", use_similarweb: bool | str = True,
+async def collect(brand: dict, competitors: list[dict], *, market_db: str | None = None, use_similarweb: bool | str = True,
                   data_budget_usd: float = 4.0) -> dict:
     """``use_similarweb``: True for every entity, "brand" for the own product only, False for none."""
     audit_date = datetime.now(timezone.utc).strftime("%Y-%m-%d")

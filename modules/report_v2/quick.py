@@ -84,6 +84,8 @@ _CLAIM_EN = [
     (re.compile(r"自然关键词 (\S+) 个"), r"organic keywords \1"),
     (re.compile(r"自然流量估算 (\S+)/月"), r"organic traffic (est.) \1/mo"),
     (re.compile(r"付费关键词 (\S+) 个"), r"paid keywords \1"),
+    (re.compile(r"按 (\d+) 个国家库比较，这个域名在 (\w+) 库数据最多"),
+     r"compared across \1 country databases, this domain has the most data in the \2 database"),
     (re.compile(r"最近 (\d+) 条帖子"), r"Last \1 posts"),
     (re.compile(r"Wayback 显示域名最早 (\S+)，但有 (\S+) 年快照空档,当前运营可能从 (\S+) 起,不是 (\S+)"),
      r"Wayback shows the domain first seen at \1, but with a \2-year snapshot gap; current operation likely started around \3, not \4"),
@@ -120,7 +122,8 @@ def claim_label(claim: str, lang: str) -> str:
 _GAP_AS_FACT = re.compile(
     r"fetch error|can(?:no|')t be reached|cannot be (?:reached|accessed)|is down\b|not (?:load|accessible)|"
     r"(?:no|missing|lacks?)\b[^.。]{0,30}\b(?:title|meta description)|title tag|"
-    r"打不开|无法访问|访问不了|没有标题|缺少标题|无标题|没有(?:meta )?描述|缺少描述", re.I)
+    r"no (?:organic )?search (?:data|presence)|not indexed by Semrush|"
+    r"打不开|无法访问|访问不了|没有标题|缺少标题|无标题|没有(?:meta )?描述|缺少描述|(?:没有|无)(?:任何)?(?:自然)?搜索数据", re.I)
 
 
 _CJK = re.compile(r"[\u3400-\u9fff]+")

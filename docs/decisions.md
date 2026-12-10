@@ -13,6 +13,13 @@ change, and what happened afterwards. Fill in "After" when the result is in.
 
 ---
 
+## D8 · 2026-12-10 · Semrush database follows each site's country
+
+- **Decision (Iris):** "按网站所在国家选 Semrush 数据库" / "这个感觉需要整体优化一下 这个问题还蛮要命的"
+- **Data:** Every report read Semrush's US database. authenticpackaging.in: US 1 keyword / 0 traffic, IN 22 keywords / 24 traffic; mitracakra.digital, alamin-law.com and q-milk.com only have data in ID, SA and RU.
+- **Change:** Each domain's overview is checked in 25 country databases plus its own ccTLD ($0.001 each) and the database with the most organic traffic, then keywords, is used for keywords and competitors. Data caps go up to cover the probes: quick scan $0.4 → $0.5, free preview $0.5 → $0.6. Reports made before the change are no longer served from the 30-day cache. The evidence names the database. If none has data, the gap says it is below Semrush's threshold, and quick-scan findings that call it "no search data" are dropped.
+- **After:** (fill in after rerunning the five sites)
+
 ## D7 · 2026-12-10 · Sign-in runs on auth.analook.com
 
 - **Decision (Iris):** "彻底： Supabase 升级 Pro（$25/月），再加自定义域名（$10/月），把登录域名换成 auth.analook.com" / "我去supabase那里付费吧"
