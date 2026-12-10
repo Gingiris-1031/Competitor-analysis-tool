@@ -401,7 +401,7 @@
                     setTimeout(() => startAudit(tries - 1), 5000);
                     return;
                 }
-                showBuyAudit(need, urlInput, nameInput || '');
+                showBuyAudit(need);
                 return;
             }
             if (!resp.ok) {
@@ -418,7 +418,7 @@
         }
     }
 
-    function showBuyAudit(need, url, name) {
+    function showBuyAudit(need) {
         let box = document.getElementById('ga-buy');
         if (!box) {
             box = document.createElement('div');
@@ -433,6 +433,10 @@
         buy.className = 'bg-[color:var(--ink)] text-[color:var(--cream-bg)] font-medium px-5 py-2.5 rounded-full';
         buy.onclick = async () => {
             window.analookTrack?.('checkout_started', { plan: 'audit_once', surface: 'growth_audit' });
+            const url = document.getElementById('url-input').value.trim();
+            const name = document.getElementById('name-input')?.value.trim() || '';
+            if (!url) return;
+            sessionStorage.setItem('ga_paid_run', url);
             const back = location.origin + location.pathname + '?url=' + encodeURIComponent(url) + '&name=' + encodeURIComponent(name);
             const r = await fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${window._analookAuth?.getToken?.() || ''}` },
                 body: JSON.stringify({ plan: 'audit_once', success_url: back + '&run=1', cancel_url: back }) });
@@ -449,7 +453,9 @@
         document.getElementById('url-input').value = params.get('url').replace(/^https?:\/\//, '');
     }
     if (params.get('name') && document.getElementById('name-input')) document.getElementById('name-input').value = params.get('name');
-    if (params.get('run') === '1' && params.get('url')) {
+    const paidRun = params.get('run') === '1' && params.get('url') && sessionStorage.getItem('ga_paid_run') === params.get('url');
+    if (params.get('run') === '1') sessionStorage.removeItem('ga_paid_run');
+    if (paidRun) {
         history.replaceState(null, '', location.pathname + '?url=' + encodeURIComponent(params.get('url')));
         const go = () => window._analookAuth?.getToken?.() ? startAudit(12) : setTimeout(go, 500);
         setTimeout(go, 800);
