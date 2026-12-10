@@ -41,5 +41,42 @@ class ProviderAlertsTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual({}, provider_alerts._MEMORY_STATE)
 
 
+class AisaBalanceTest(unittest.IsolatedAsyncioTestCase):
+    async def check(self, body):
+        import httpx
+        from modules import api_balances
+        client = httpx.AsyncClient(transport=httpx.MockTransport(lambda req: httpx.Response(200, json=body)))
+        with patch.dict("os.environ", {"AISA_API_KEY": "k", "AISA_LOW_BALANCE_USD": ""}):
+            return await api_balances._aisa(client)
+
+    async def test_below_ten_dollars_is_low_and_alerted(self):
+        result = await self.check({"available_balance_micros_usd": 9_500_000, "api_key": {"unlimited": True}})
+        self.assertEqual(("low", 9.5), (result["status"], result["balance_usd"]))
+        self.assertIn("AIsa", provider_alerts._ALERTED_PROVIDERS)
+
+    async def test_key_limit_caps_the_wallet(self):
+        result = await self.check({"available_balance_micros_usd": 387_000_000,
+                                   "api_key": {"unlimited": False, "remaining_micros_usd": 0}})
+        self.assertEqual("exhausted", result["status"])
+        ok = await self.check({"available_balance_micros_usd": 387_420_000, "api_key": {"unlimited": True}})
+        self.assertEqual(("ok", 387.42), (ok["status"], ok["balance_usd"]))
+
+
+class OpenRouterBalanceTest(unittest.IsolatedAsyncioTestCase):
+    async def test_unlimited_key_reports_account_credits(self):
+        import httpx
+        from modules import api_balances
+
+        def reply(req):
+            if req.url.path.endswith("/credits"):
+                return httpx.Response(200, json={"data": {"total_credits": 60, "total_usage": 39.79}})
+            return httpx.Response(200, json={"data": {"usage": 14.2, "limit": None}})
+
+        client = httpx.AsyncClient(transport=httpx.MockTransport(reply))
+        with patch.dict("os.environ", {"OPENROUTER_API_KEY": "k"}):
+            result = await api_balances._openrouter(client)
+        self.assertEqual(20.21, result["balance_usd"])
+
+
 if __name__ == "__main__":
     unittest.main()
