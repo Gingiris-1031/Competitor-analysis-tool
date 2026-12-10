@@ -103,8 +103,9 @@ async def translate_card(llm, card: dict, target: str = "en") -> dict:
             out = json.loads(raw)
         except ValueError:
             continue
-        if isinstance(out, dict) and set(out) == set(card) and \
-                len(out.get("actions") or []) == len(card.get("actions") or []):
+        actions = out.get("actions") or [] if isinstance(out, dict) else None
+        if isinstance(actions, list) and set(out) == set(card) and all(isinstance(a, dict) for a in actions) \
+                and len(actions) == len(card.get("actions") or []):
             return _map_conf(_keep_conf(card, out))
     raise RuntimeError("card_translation_failed")
 

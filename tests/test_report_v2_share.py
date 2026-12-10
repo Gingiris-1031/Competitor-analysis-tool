@@ -126,3 +126,15 @@ def test_card_translation_retries_after_invalid_json():
 
 def test_chinese_translation_accepts_ids_right_after_chinese_text():
     assert T.faithful_zh("relevance 0.17 per E9 (E2, E8)", "相关性 0.17，来自E9（E2,E8）")
+
+
+def test_card_translation_retries_when_actions_are_not_a_list():
+    replies = iter(['{"verdict": "赢", "actions": 3}', '{"verdict": "赢", "actions": "abc"}',
+                    '{"verdict": "赢", "actions": [{"action": "做"}, {"action": "改"}, {"action": "停"}]}'])
+
+    class Bad:
+        async def chat(self, sys, text, **k):
+            return next(replies)
+
+    card = {"verdict": "Win", "actions": [{"action": "Do"}, {"action": "Fix"}, {"action": "Stop"}]}
+    assert asyncio.run(T.translate_card(Bad(), card, "zh"))["actions"][2]["action"] == "停"
