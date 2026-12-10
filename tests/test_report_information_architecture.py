@@ -155,7 +155,7 @@ def test_unknown_report_pages_return_noindex_404_instead_of_homepage_shell():
 def test_ci_market_research_page_tracks_organic_cta_and_current_metadata():
     page = (ROOT / "static/research/competitive-intelligence-market-2026.html").read_text(encoding="utf-8")
 
-    assert "14 Best Competitive Intelligence Tools Compared (2026)" in page
-    assert '"dateModified": "2026-10-14"' in page
+    assert "Competitive Intelligence Software 2026: Market Map of 14 Platforms" in page
+    assert '"dateModified": "2026-12-10"' in page
     assert "seo_cta_click" in page
     assert "utm_source=ci_market_report" in page

@@ -3300,6 +3300,12 @@ except Exception as _mcp_err:
     import logging as _log
     _log.getLogger(__name__).warning("MCP server not mounted: %s", _mcp_err)
 
+@app.get("/research/best-competitor-analysis-tools-2026.html", include_in_schema=False)
+@app.get("/research/best-competitor-analysis-tools-2026", include_in_schema=False)
+async def _merged_competitor_tools_ranking():
+    # Duplicate ranking merged into the blog guide so one URL owns the query.
+    return RedirectResponse(url="/blog/best-competitor-analysis-tools-2026.html", status_code=301)
+
 @app.get("/unlock", include_in_schema=False)
 async def _legacy_unlock_redirect():
     # Legacy conversion URL found by Google. The old page no longer exists;
