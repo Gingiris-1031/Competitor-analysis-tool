@@ -22,6 +22,7 @@
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
 <script src="/js/report-actions.js?v=20261209"></script>
+<script src="/js/report-toc.js?v=20261210"></script>
 <style>
   body { background:#fff; color:#111; margin:0; }
   .gp-band { background:#C0D696; border-bottom:1px solid #000; }
@@ -78,6 +79,30 @@
   .gp-lock-cta { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-top:14px; }
   .gp-btn.gp-alt { background:#C0D696; color:#111; border:1px solid #111; }
   .gp-lock-msg { color:#a40000; min-height:1em; margin:10px 0 0; }
+  .gp-toc { border:1px solid #111; border-radius:24px; padding:18px 22px; margin:18px 0 24px; background:#fff; }
+  .gp-toc-bar { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; justify-content:space-between; }
+  .gp-report .gp-toc-title { margin:0; font-size:22px; }
+  .gp-toc-btns { display:flex; gap:8px; }
+  .gp-toc-btn { font-size:13px; border:1px solid #111; border-radius:999px; padding:3px 12px; background:#fff; cursor:pointer; }
+  .gp-toc-btn:hover { background:#C0D696; }
+  .gp-toc-part-title { font-weight:600; margin:12px 0 2px; }
+  .gp-toc-list { margin:6px 0 0; padding-left:20px; columns:2 260px; column-gap:28px; font-size:14px; }
+  .gp-toc-list li { break-inside:avoid; margin:2px 0; }
+  .gp-toc-list a { color:#111; text-decoration:none; border-bottom:1px solid #B0D5DF; }
+  .gp-toc-list a:hover { border-bottom-color:#111; }
+  .gp-ch { border-top:1px solid #ddd; scroll-margin-top:80px; }
+  .gp-ch > summary { list-style:none; cursor:pointer; display:flex; align-items:center; gap:10px; padding:14px 0; }
+  .gp-ch > summary::-webkit-details-marker { display:none; }
+  .gp-ch > summary::before { content:'+'; flex:none; width:24px; height:24px; border:1px solid #111; border-radius:999px; display:inline-flex; align-items:center; justify-content:center; font-size:16px; line-height:1; }
+  .gp-ch[open] > summary::before { content:'−'; background:#C0D696; }
+  .gp-ch > summary > h2, .gp-ch > summary > h3 { margin:0; }
+  .gp-ch-body { padding:0 0 18px; }
+  .gp-report > h1 { font-family:"Josefin Slab","LXGW WenKai",serif; font-weight:400; font-size:28px; line-height:1.3; margin:36px 0 8px; }
+  .gp-report > h1:first-child { margin-top:8px; }
+  .gp-ch > summary > h2 { font-size:20px; font-weight:600; }
+  .gp-ch-body h3 { font-size:17px; font-weight:600; margin:20px 0 6px; }
+  .gp-ch-top { display:inline-block; margin-top:12px; font-size:13px; color:#555; }
+  @media print { .gp-toc-btns, .gp-ch-top, .gp-ch > summary::before { display:none; } }
   .gp-hidden { display:none; }
 </style>
 <link href="/css/site-chrome.css?v=20261207" rel="stylesheet"/>
@@ -286,11 +311,12 @@
     setStatus(d.status === 'completed' ? (d.score == null ? '已完成 · 初步判断，未经完整质检' : '已完成 · 质量评分 ' + d.score + '/100') : '报告没达到质量线（' + d.score + '/100），积分已全额退回，以下内容仅供参考。');
     const rep = $('gp-report'); rep.classList.remove('gp-hidden');
     rep.innerHTML = DOMPurify.sanitize(marked.parse(d.markdown || ''));
+    window.AnalookReportToc?.build(rep, 'zh', { cardShown: !$('gp-card').classList.contains('gp-hidden') });
     window.AnalookReportActions?.mount(d, { shared: SHARED, token, rerender: () => poll(jobId) });
   }
 
   function start(jobId) {
-    history.replaceState(null, '', '?job=' + encodeURIComponent(jobId) + (SHARED ? '&shared=1' : ''));
+    history.replaceState(null, '', '?job=' + encodeURIComponent(jobId) + (SHARED ? '&shared=1' : '') + location.hash);
     $('gp-form').classList.add('gp-hidden');
     setStatus('已开始，正在采集公开数据');
     poll(jobId); timer = setInterval(() => poll(jobId), 5000);
