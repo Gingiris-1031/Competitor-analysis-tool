@@ -463,19 +463,21 @@ async def tick_due(limit: int = 10, persist=None) -> dict:
     """Process the N most-overdue subscriptions sequentially (each is a ~10 minute audit).
 
     Called in the background by the hourly tick; subscriptions still running from an
-    earlier tick are skipped so they never run twice.
+    earlier tick, or still queued in it, are skipped so they never run twice.
     """
     due = [s for s in ap.pick_due(limit=limit) if s.get("id") not in _running]
+    ids = {s.get("id") for s in due}
+    _running.update(ids)
     out = {"ran": 0, "ok": 0, "failed": 0, "details": []}
-    for sub in due:
-        _running.add(sub.get("id"))
-        try:
+    try:
+        for sub in due:
             res = await run_one(sub, persist)
-        finally:
             _running.discard(sub.get("id"))
-        out["ran"] += 1
-        out["ok" if res.get("ok") else "failed"] += 1
-        out["details"].append(res)
+            out["ran"] += 1
+            out["ok" if res.get("ok") else "failed"] += 1
+            out["details"].append(res)
+    finally:
+        _running.difference_update(ids)
     return out
 
 
