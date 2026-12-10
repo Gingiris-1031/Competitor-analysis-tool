@@ -13,6 +13,13 @@ change, and what happened afterwards. Fill in "After" when the result is in.
 
 ---
 
+## D3 · 2026-12-10 · Free preview = verdict card + A0, the rest behind the paywall
+
+- **Decision:** Iris: "现在30积分能看整体报告的10%吗 余下的让用户付费解锁"; "或者你可以出第一章节 + 关键结论，放在最开头，然后触发paywall引导付费"; on the plan: "可以 按照这个做吧 成本控制在1美金每个用户"
+- **Data:** the old preview only ran the quick scan (3 findings, under $0.4) and wrote no report, so there was nothing to show beyond the first take. Two real preview runs on 2026-12-10 (Lovable × Bolt EN, Notion × Obsidian ZH): data $0.24, LLM about $0.14 (27K in / 3–4K out tokens, 3 calls), 82–95 s.
+- **Change:** a growth plan started without enough credits (still 15 credits) now writes the verdict card and A0 decision summary from the evidence table, with no Similarweb and a $0.5 data cap. The page shows the card and A0 first, then the paywall; budget, owner, metric and stop rule of the 3 actions and the other 16 chapters stay locked. Unlock price unchanged (235 credits). One free preview per account; a failed, refunded preview does not count.
+- **After:** compare paywall → checkout and preview → unlock rates against the week before the switch.
+
 ## D2 · 2026-12-09 · PostHog moves to Iris's own project
 
 - **Decision:** Iris: "历史数据你全部保存一份 后续都改到新项目吧"

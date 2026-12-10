@@ -950,19 +950,25 @@ async def get_mcp_account_balance(owner_id: str) -> int:
         return 0
 
 
-async def list_account_credit_events(user_id: str, limit: int = 50) -> list[dict]:
+async def list_account_credit_events(user_id: str, limit: int = 50, *, reason: str | None = None,
+                                     charge_ids: list[str] | None = None) -> list[dict]:
     if not enabled() or not user_id:
         return []
+    params = {
+        "legacy_user_id": f"eq.{user_id}",
+        "select": "delta,reason,metadata,created_at",
+        "order": "created_at.desc",
+        "limit": min(max(int(limit), 1), 200),
+    }
+    if reason:
+        params["reason"] = f"eq.{reason}"
+    if charge_ids is not None:
+        params["metadata->>charge_id"] = "in.(" + ",".join(charge_ids) + ")"
     try:
         async with httpx.AsyncClient(timeout=_TIMEOUT) as c:
             resp = await c.get(
                 _records_url(ACCOUNT_CREDIT_LEDGER_TABLE),
-                params={
-                    "legacy_user_id": f"eq.{user_id}",
-                    "select": "delta,reason,metadata,created_at",
-                    "order": "created_at.desc",
-                    "limit": min(max(int(limit), 1), 200),
-                },
+                params=params,
                 headers=_headers(),
             )
             return resp.json() if resp.status_code < 300 else []

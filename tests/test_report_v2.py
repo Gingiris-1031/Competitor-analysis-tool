@@ -1149,19 +1149,81 @@ def test_growth_plan_without_enough_credits_starts_locked_preview_then_unlocks_o
     assert balance["credits"] == plan
     other = {**unlock, "competitor_urls": "stripe.com"}
     assert client.post("/api/v2/growth-plan", json=other).status_code == 409
+    monkeypatch.setattr(credit_service, "used_free_preview", mock.AsyncMock(return_value=True))
+    balance["credits"] = scan
+    again = client.post("/api/v2/growth-plan", json={**body, "competitor_urls": "polar.sh"})
+    assert again.status_code == 402 and balance["credits"] == scan
 
 
-def test_preview_job_runs_quick_scan_and_ends_locked(monkeypatch):
-    async def fake_run_scan(job_id, persist, hb):
-        service.jobs[job_id]["ran_scan"] = True
+def test_preview_job_writes_card_and_a0_then_locks_with_actions_hidden(monkeypatch):
+    from modules.report_v2 import collect as collect_mod, llm as llm_mod
+    reg = Registry("2026-12-10")
+    reg.add("W", "seo", "Organic keywords 1,200", "https://www.semrush.com/x", source="Semrush")
+    reg.add("C", "seo", "Organic keywords 4,800", "https://www.semrush.com/y", source="Semrush")
+    for n, item in enumerate(reg.items, 1):
+        item["id"] = f"E{n}"
+    calls = {}
 
-    monkeypatch.setattr(service, "_run_scan", fake_run_scan)
-    spec = {"kind": "plan", "brand": {"name": "W", "url": "https://waffo.ai"}, "competitors": [], "lang": "en"}
+    async def fake_collect(brand, competitors, **kw):
+        calls.update(kw)
+        return {"audit_date": "2026-12-10", "entities": [], "registry": reg, "data_cost_usd": 0.2, "provider_calls": []}
+
+    item = {"text": "Search", "confidence": "medium", "evidence": ["E2"]}
+    card = {"verdict": "C wins on search", "verdict_confidence": "medium", "verdict_evidence": ["E2"], "pivots": item,
+            "best_channel": item, "borrow": [item] * 3, "avoid": [item] * 3,
+            "actions": [{"action": "Ship a comparison page", "why": "w", "budget": "$300", "owner": "PM", "metric": "m",
+                         "stop_rule": "s", "confidence": "medium", "evidence": ["E2"], "chapter": "B5"}] * 3}
+
+    async def fake_chat(self, system, user, *, role="writer", **kw):
+        if role == "quick":
+            return '{"headline":"C leads","points":[{"text":"C ranks for 4,800 keywords (E2)","evidence":["E2"],"confidence":"medium"}]}'
+        return "## A0. Decision summary\nC leads on search with 4,800 keywords (Confidence: Medium | E2).\n**So we should:** build one page."
+
+    async def fake_json(self, system, user, **kw):
+        return dict(card)
+
+    monkeypatch.setattr(collect_mod, "collect", fake_collect)
+    monkeypatch.setattr(llm_mod.LLM, "chat", fake_chat)
+    monkeypatch.setattr(llm_mod.LLM, "chat_json", fake_json)
+    spec = {"kind": "plan", "brand": {"name": "W", "url": "https://waffo.ai"},
+            "competitors": [{"name": "C", "url": "https://creem.io"}], "lang": "en"}
     service.jobs["gp-prev"] = {"status": "running", "stage": "collect", "spec": spec, "preview": True,
-                               "started_at": time.time(), "drafted": []}
-    asyncio.run(service._run_job("gp-prev", lambda *a: None, None))
-    assert service.jobs["gp-prev"]["ran_scan"]
-    assert service._progress_view(service.jobs["gp-prev"])["expected_s"] == service.KINDS["scan"]["expected"]["en"]
+                               "started_at": time.time(), "drafted": [], "user_id": "u1"}
+
+    async def run():
+        hb = asyncio.create_task(asyncio.sleep(30))
+        await service._run_job("gp-prev", lambda *a: None, hb)
+    asyncio.run(run())
+    job = service.jobs["gp-prev"]
+    assert job["status"] == "locked", job.get("error_detail")
+    assert calls == {"use_similarweb": False, "data_budget_usd": service.PREVIEW_DATA_BUDGET_USD}
+    view = service.public_view("gp-prev", job)
+    assert view["card"]["actions_locked"] and view["card"]["actions"][0]["action"] == "Ship a comparison page"
+    assert not any(k in a for a in view["card"]["actions"] for k in ("budget", "owner", "metric", "stop_rule", "why"))
+    assert job["card"]["actions"][0]["budget"] == "$300"
+    assert "## A0. Decision summary" in view["markdown"] and "<summary>Evidence cited in this preview (1)</summary>" in view["markdown"]
+    assert "| E2 |" in view["markdown"] and "| E1 |" not in view["markdown"]
+    assert "## A1" not in view["markdown"] and view["quick"]["points"]
+    running = {**job, "status": "running", "stage": "research", "drafted": ["card"]}
+    assert service._progress_view(running)["expected_s"] == service.PREVIEW_EXPECTED_S
+
+
+def test_one_free_preview_per_account_unless_refunded(monkeypatch):
+    from modules import credit_service, insforge_client
+    rows = []
+
+    async def events(user_id, limit=50, *, reason=None, charge_ids=None):
+        return [r for r in rows if (reason is None or r["reason"] == reason)
+                and (charge_ids is None or r["metadata"]["charge_id"] in charge_ids)]
+    monkeypatch.setattr(insforge_client, "list_account_credit_events", events)
+    used = lambda: asyncio.run(credit_service.used_free_preview({"id": "u1"}))
+    assert used() is False
+    rows.append({"delta": -15, "reason": service.PREVIEW_DEBIT, "metadata": {"charge_id": "c1"}})
+    assert used() is True
+    rows.append({"delta": 15, "reason": "run_growth_plan_restart_refund", "metadata": {"charge_id": "c1"}})
+    assert used() is False
+    rows.append({"delta": -15, "reason": service.PREVIEW_DEBIT, "metadata": {"charge_id": "c2"}})
+    assert used() is True
 
 
 def test_english_chapters_use_english_tokens():
