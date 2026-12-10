@@ -122,3 +122,7 @@ def test_card_translation_retries_after_invalid_json():
 
     out = asyncio.run(T.translate_card(Flaky(), {"verdict": "Route 'bolt.new pricing' traffic", "actions": []}, "zh"))
     assert out["verdict"] == "引导「bolt.new pricing」流量" and Flaky.calls == 2
+
+
+def test_chinese_translation_accepts_ids_right_after_chinese_text():
+    assert T.faithful_zh("relevance 0.17 per E9 (E2, E8)", "相关性 0.17，来自E9（E2,E8）")

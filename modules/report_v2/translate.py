@@ -4,7 +4,7 @@ import json
 import re
 
 CONF_EN = {"高": "high", "中": "medium", "低": "low"}
-ID = re.compile(r"\bE\d+\b")
+ID = re.compile(r"(?<![A-Za-z0-9])E\d+(?![A-Za-z0-9])")
 CJK = re.compile(r"[\u4e00-\u9fff]")
 
 SYSTEM = """You translate a Chinese competitor-research report section into natural, concise business English for founders.
