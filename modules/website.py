@@ -531,8 +531,10 @@ async def _analyze_current_site(url: str) -> dict:
             raw = _extract_page_structure(raw_html, ts, url)
             if result.get("slogan") in (None, "", "N/A") and result.get("title") in (None, "", "N/A"):
                 result, fetch_source = raw, "httpx"
+            from .report_v2.evidence import blocked_reason
+            raw_ok = not blocked_reason(raw.get("title"), raw.get("slogan"), raw.get("meta_description"))
             for key in ("title", "meta_description"):
-                if result.get(key) in (None, "", "N/A") and raw.get(key) not in (None, "", "N/A"):
+                if raw_ok and result.get(key) in (None, "", "N/A") and raw.get(key) not in (None, "", "N/A"):
                     result[key] = raw[key]
         result["is_current"] = True
         result["_fetch_source"] = fetch_source
