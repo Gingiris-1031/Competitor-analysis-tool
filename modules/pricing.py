@@ -73,8 +73,11 @@ def _card_prices(text: str) -> list[tuple[float, str]]:
         before = text[max(0, m.start() - 12):m.start()].lower()
         after = _PERIOD_AFTER_RE.match(text[m.end():m.end() + 30])
         word = after.group(1).lower() if after else ""
-        if "billed" in before or word in ("yr", "year", "annual") or re.match(r"\s*(?:billed\s+)?(?:annually|yearly)", text[m.end():m.end() + 30], re.I):
+        tail = text[m.end():m.end() + 40]
+        if "billed" in before or word in ("yr", "year", "annual") or re.match(r"\s*(?:billed\s+)?(?:annually|yearly)", tail, re.I):
             period = "year"
+        elif word in ("mo", "month") and re.search(r"^[^$]*?\b(?:billed|paid)\s+(?:annually|yearly)", tail, re.I):
+            period = "annual_rate"  # "$10/month billed annually": a per-month figure that is only paid yearly
         elif word in ("lifetime", "one-time", "one time"):
             period = "once"
         elif word in ("mo", "month"):
@@ -301,12 +304,13 @@ def _find_price_cards(soup: BeautifulSoup) -> list:
         # Yearly totals ("Billed $479.88 annually") and lifetime prices are not monthly prices.
         card_prices = _card_prices(card_text)
         monthly = [v for v, period in card_prices if period in ("month", "")]
-        if not monthly:
+        annual_rates = [v for v, period in card_prices if period == "annual_rate"]
+        if not monthly and not annual_rates:
             continue
         distinct = sorted(set(monthly))
-        if len(distinct) > 2:
+        if len(distinct) > 2 or len(set(annual_rates)) > 1:
             continue  # a container holding several plans, not one plan card
-        price = monthly[0]
+        price = monthly[0] if monthly else annual_rates[0]
         
         # Extract name from headings — prefer short, plan-name-like headings
         headings = card.find_all(["h1", "h2", "h3", "h4", "h5", "strong", "b"])
@@ -352,7 +356,11 @@ def _find_price_cards(soup: BeautifulSoup) -> list:
         }
         
         # Two monthly prices in one card: the lower is the annual-billing rate, if it is a plausible discount.
-        if len(distinct) == 2 and distinct[0] > 0 and distinct[1] <= distinct[0] * 2:
+        if annual_rates:
+            tier["price_annual_monthly"] = annual_rates[0]
+            if not monthly:
+                tier["annual_only"] = True
+        elif len(distinct) == 2 and distinct[0] > 0 and distinct[1] <= distinct[0] * 2:
             tier["price_annual_monthly"] = distinct[0]
             tier["price_monthly"] = distinct[1]
         
@@ -377,27 +385,32 @@ def _regex_extract_tiers(plain: str) -> list:
     
     tiers = []
     lines = plain.split("\n")
-    
-    for i, line in enumerate(lines):
+
+    def is_plan(line: str) -> bool:
         line_lower = line.lower().strip()
-        if not line_lower or len(line_lower) > 80:
-            continue
-        
-        # Check if line looks like a plan name
-        is_plan = any(kw == line_lower or line_lower.startswith(kw) for kw in plan_keywords)
-        if not is_plan:
+        return bool(line_lower) and len(line_lower) <= 80 and any(
+            kw == line_lower or line_lower.startswith(kw) for kw in plan_keywords)
+
+    for i, line in enumerate(lines):
+        if not is_plan(line):
             continue
         
         # Look for a price in surrounding lines (±5)
-        window = lines[max(0, i-2):i+8]
+        # Only lines after the plan name, so the previous plan's price is not picked up;
+        # yearly totals and lifetime prices are not monthly prices.
+        window = [line]
+        for nxt in lines[i + 1:i + 8]:
+            if is_plan(nxt):
+                break
+            window.append(nxt)
         window_text = " ".join(window)
-        dollar_match = _DOLLAR_RE.search(window_text)
-        
+        monthly = [v for v, period in _card_prices(window_text) if period in ("month", "")]
+
         # Same fail-closed rule as card extraction: plan labels alone are
         # insufficient evidence for a real free tier.
-        if not dollar_match:
+        if not monthly:
             continue
-        price = _parse_price(dollar_match.group(1))
+        price = monthly[0]
         
         tiers.append({
             "name": line.strip()[:40],

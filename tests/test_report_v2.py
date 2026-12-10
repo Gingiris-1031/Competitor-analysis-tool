@@ -131,6 +131,43 @@ class PriceCardTests(unittest.TestCase):
         self.assertEqual((tier["price_monthly"], tier["price_annual_monthly"]), (9.99, 8.99))
 
 
+    def test_annual_only_rate_is_not_called_monthly(self):
+        from bs4 import BeautifulSoup
+        from modules.pricing import _extract_pricing
+        html = "<div><h3>Basic</h3><p>$10/month billed annually</p><ul><li>1 seat</li></ul></div>"
+        soup = BeautifulSoup(html, "html.parser")
+        tier = _extract_pricing(soup, soup.get_text("\n", strip=True), "https://x.test/pricing", "T")["tiers"][0]
+        self.assertEqual((tier["price_annual_monthly"], tier.get("annual_only")), (10.0, True))
+
+    def test_text_fallback_does_not_borrow_a_neighbouring_plan_price(self):
+        from modules.pricing import _regex_extract_tiers
+        tiers = _regex_extract_tiers("Basic\n$9.99/month\nPro\nBilled $299.88 Annually\nBusiness\n$49.99/month")
+        self.assertEqual([(t["name"], t["price_monthly"]) for t in tiers], [("Basic", 9.99), ("Business", 49.99)])
+
+
+class CurrentSiteFetchTests(unittest.TestCase):
+    def _run(self, rendered, raw):
+        from modules import website
+        resp = mock.Mock(status_code=200, text=raw)
+        client = mock.AsyncMock()
+        client.__aenter__.return_value.get = mock.AsyncMock(return_value=resp)
+        with mock.patch("modules.tinyfish.is_available", return_value=True), \
+             mock.patch("modules.tinyfish.fetch_html", mock.AsyncMock(return_value={"text": rendered})), \
+             mock.patch("modules.website.httpx.AsyncClient", return_value=client):
+            return asyncio.run(website._analyze_current_site("https://a.test"))
+
+    def test_title_comes_from_the_raw_page_when_rendered_html_drops_head(self):
+        cur = self._run("<body><h1>Packaging you can trust</h1></body>",
+                        "<html><head><title>Authentic Packaging</title><meta name='description' content='Jars'></head></html>")
+        self.assertEqual((cur["title"], cur["meta_description"]), ("Authentic Packaging", "Jars"))
+
+    def test_bot_check_title_is_not_copied_over_a_good_capture(self):
+        cur = self._run("<body><h1>Packaging you can trust</h1></body>",
+                        "<html><head><title>Just a moment...</title></head><body>Checking your browser</body></html>")
+        self.assertNotIn("moment", cur.get("title", ""))
+        self.assertEqual(cur["slogan"], "Packaging you can trust")
+
+
 class CollectWordingTests(unittest.TestCase):
     def test_unread_site_fields_are_left_out(self):
         from modules.report_v2 import collect

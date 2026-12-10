@@ -96,7 +96,7 @@ _CLAIM_EN = [
     ("流量价值 ", "traffic value "), ("Semrush 排名 ", "Semrush rank "),
     ("首屏主张：", "Hero: "), ("标题：", "Title: "), ("描述：", "Description: "), ("区块数：", "Sections: "),
     ("结构：", "Structure: "), ("导航：", "Nav: "), ("页面具备：", "Page has: "), ("首屏: ", "Hero: "), (" 存档：", " snapshot: "),
-    ("收费模式：", "Pricing model: "), ("月付 ", "monthly "), ("，年付折合 ", ", billed annually per month "), ("/笔", "/transaction"),
+    ("收费模式：", "Pricing model: "), ("月付 ", "monthly "), ("，年付折合 ", ", billed annually per month "), ("仅年付，折合每月 ", "billed annually only, per month "), ("/笔", "/transaction"),
     ("：粉丝 ", ": followers "), ("，关注 ", ", following "), ("，累计发帖 ", ", posts "), ("，注册于 ", ", joined "),
     ("，简介：", ", bio: "), ("平均互动（赞+评+转）", "avg engagement (likes+replies+reposts) "),
     ("，平均互动率 ", ", avg engagement rate "), ("高互动帖（", "Top post ("), ("：赞 ", ": likes "), ("、转 ", ", reposts "),

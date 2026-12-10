@@ -87,6 +87,9 @@ async def _pricing(reg: Registry, ent: dict):
         if t.get("fee_percent") is not None:
             tiers.append(f"{t.get('name')}: {t.get('fee_percent')}% + ${t.get('fee_fixed_usd')}/笔")
         else:
+            if t.get("annual_only"):
+                tiers.append(f"{t.get('name')}: 仅年付，折合每月 {t.get('price_annual_monthly')}")
+                continue
             annual = f"，年付折合 {t.get('price_annual_monthly')}" if t.get("price_annual_monthly") else ""
             tiers.append(f"{t.get('name')}: 月付 {t.get('price_monthly')}{annual}")
     yes_no = lambda v: "有" if v else "无"
