@@ -137,7 +137,7 @@ class Engine:
     a_chapters, b_chapters = C.chapter_set()
     rubric = S.RUBRIC
 
-    def __init__(self, brand: dict, competitors: list, *, lang="zh", market_db="us", target=SELL_SCORE, max_rounds=3,
+    def __init__(self, brand: dict, competitors: list, *, lang="zh", market_db=None, target=SELL_SCORE, max_rounds=3,
                  data_budget_usd=4.0, concurrency=12, progress=None, on_draft=None, kind="plan"):
         self.on_draft = on_draft
         self.kind = kind

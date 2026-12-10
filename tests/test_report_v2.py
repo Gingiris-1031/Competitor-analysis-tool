@@ -171,6 +171,51 @@ class PriceCardTests(unittest.TestCase):
         tier = _regex_extract_tiers("Basic\n$10/month billed annually")[0]
         self.assertEqual((tier["price_annual_monthly"], tier.get("annual_only")), (10.0, True))
 
+    def test_semrush_database_follows_the_country_with_the_most_data(self):
+        import asyncio
+        from modules.report_v2.collect import _seo, semrush_dbs
+        from modules.report_v2.evidence import Registry
+
+        self.assertEqual(semrush_dbs("shop.in")[:2], ["in", "us"])
+        self.assertEqual(semrush_dbs("shop.co.uk")[0], "uk")
+        self.assertEqual(semrush_dbs("tool.ai")[0], "us")
+
+        class Client:
+            calls = []
+            async def seo_overview(self, dom, db):
+                data = {"in": {"Organic Keywords": "22", "Organic Traffic": "24"},
+                        "us": {"Organic Keywords": "1", "Organic Traffic": "0"}}
+                return data.get(db), (None if db in data else "empty")
+            async def organic_keywords(self, dom, db):
+                self.calls.append(db)
+                return [{"Keyword": "boxes", "Position": "3"}], None
+            async def organic_competitors(self, dom, db):
+                return [], None
+
+        reg = Registry("2026-12-10")
+        asyncio.run(_seo(reg, {"name": "AP", "url": "https://www.shop.in"}, Client(), None))
+        self.assertEqual(Client.calls, ["in"])
+        self.assertTrue(all("IN 库" in i["source"] for i in reg.items))
+        self.assertIn("在 IN 库数据最多", reg.items[0]["claim"])
+        self.assertFalse(reg.gaps)
+
+    def test_semrush_gap_never_reads_as_zero_traffic(self):
+        import asyncio
+        from modules.report_v2.collect import _seo
+        from modules.report_v2.evidence import Registry
+        from modules.report_v2.quick import _GAP_AS_FACT
+
+        class Empty:
+            async def seo_overview(self, dom, db):
+                return None, "empty"
+
+        reg = Registry("2026-12-10")
+        asyncio.run(_seo(reg, {"name": "B", "url": "https://b.com"}, Empty(), None))
+        self.assertFalse(reg.items)
+        self.assertIn("不代表没有搜索流量", reg.gaps[0]["reason"])
+        self.assertTrue(_GAP_AS_FACT.search("B has no search data in Semrush"))
+        self.assertTrue(_GAP_AS_FACT.search("B 没有搜索数据"))
+
     def test_text_fallback_keeps_same_named_plans_with_different_prices(self):
         from modules.pricing import _regex_extract_tiers
         tiers = _regex_extract_tiers("Pro\nPersonal\n$10/month\nPro\nCommercial\n$20/month")

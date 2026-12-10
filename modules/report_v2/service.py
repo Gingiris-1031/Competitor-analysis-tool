@@ -146,6 +146,7 @@ async def _homepage_summary(url: str) -> str:
 async def suggest_competitors(url: str, limit: int = 3) -> list[str]:
     """Up to `limit` direct competitors: homepage text plus Semrush overlap, picked by the LLM."""
     from . import aisa
+    from .collect import best_semrush_db
     from .llm import LLM
 
     ent = _entity(url)
@@ -155,8 +156,9 @@ async def suggest_competitors(url: str, limit: int = 3) -> list[str]:
     hit = _suggest_cache.get(own)
     if hit and time.time() - hit[0] < 86400:
         return hit[1][:limit]
-    summary, (rows, _) = await asyncio.gather(
-        _homepage_summary(ent["url"]), aisa.AisaClient(budget_usd=0.2).organic_competitors(own, "us", limit=15))
+    client = aisa.AisaClient(budget_usd=0.2)
+    summary, (db, _, _) = await asyncio.gather(_homepage_summary(ent["url"]), best_semrush_db(client, own))
+    rows, _ = await client.organic_competitors(own, db, limit=15) if db else ([], None)
     overlap = [str(r.get("Domain") or "").lower().removeprefix("www.") for r in rows]
     overlap = [d for d in overlap if d and d != own and d not in _GENERIC_DOMAINS]
     prompt = (f"Product domain: {own}\nHomepage: {summary or 'unavailable'}\n"
