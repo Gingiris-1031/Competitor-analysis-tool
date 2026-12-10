@@ -23,6 +23,15 @@ change, and what happened afterwards. Fill in "After" when the result is in.
 
 ---
 
+## D6 · 2026-12-10 · Email sign-in uses one-time codes; no passwords
+
+- **Decision (Iris):** "我建议全部改成验证码登陆" / "密码根本记不住😂" / "Devin也是没有密码，直接验证码登陆，我觉得这样比较友好+安全"
+- **Data:** a user who had signed up with Google tried to register the same email with a password, got a silent fake success, then "Invalid login credentials".
+- **Change:** the sign-in modal asks for an email, sends a 6-digit code (valid 15 minutes) and signs in or creates the account; Google stays. Password sign-in and sign-up are removed from the UI. Supabase templates show only `{{ .Token }}`; the sign-in link is left out so mail scanners cannot use the code up.
+- **After:** (fill in after a week of sign-up data)
+
+---
+
 ## D5 · 2026-12-10 · Autopilot checks are paid in credits; Team gets 1,000 credits
 
 - **Decision:** Iris, asked whether Pro makes money ("咱们pro能赚钱吗 我好怀疑"), picked "每次巡检扣 110 积分（推荐）", then: "Team版本赶紧优化一下 把利润率控制在60%以上"
