@@ -23,11 +23,7 @@ _WARNING = {"low", "unknown"}
 # These providers can delay reports, block email delivery, or incur variable
 # spend. Optional integrations without a configured key are intentionally not
 # emailed, otherwise a first check would create noisy false alarms.
-_ALERTED_PROVIDERS = {
-    "AIsa", "DataForSEO", "SEOReviewTools", "SerpAPI", "Apify", "Brave Search",
-    "TinyFish", "DeepSeek", "OpenRouter", "OrcaRouter", "Resend",
-    "TwitterAPI.io",
-}
+_ALERTED_PROVIDERS = {"AIsa", "OpenRouter", "TinyFish", "Resend"}
 _MEMORY_STATE: dict[str, dict] = {}
 
 

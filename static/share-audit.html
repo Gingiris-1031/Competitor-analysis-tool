@@ -169,134 +169,6 @@
   .diag-badge.red  { color:#B42318; border-color:rgba(180,35,24,0.35); background:#FEF3F2; }
   .diag-badge.green { color:#3F5A1E; border-color:var(--green); background:#F2F7E8; }
 
-  /* ── Q&A widget ─────────────────────────────────────────────── */
-  .qa-bubble {
-    position:fixed; right:24px; bottom:24px; z-index:9000;
-    width:56px; height:56px; border-radius:50%;
-    background:var(--green); color:#000000;
-    box-shadow:0 6px 20px rgba(0,0,0,0.12);
-    display:flex; align-items:center; justify-content:center;
-    cursor:pointer; transition:transform .15s ease, box-shadow .15s;
-    border:1px solid #000000; font-size:24px;
-  }
-  .qa-bubble:hover { transform:scale(1.06); }
-  .qa-bubble .qa-pulse {
-    position:absolute; inset:-2px; border-radius:50%;
-    border:2px solid var(--green); opacity:0;
-    animation:qa-pulse 2.4s infinite;
-  }
-  @keyframes qa-pulse {
-    0% { opacity:.7; transform:scale(1); }
-    100% { opacity:0; transform:scale(1.4); }
-  }
-  .qa-panel {
-    position:fixed; right:0; top:0; bottom:0; z-index:9100;
-    width:min(420px, 100vw);
-    background:#FFFFFF; border-left:1px solid var(--border-strong);
-    display:flex; flex-direction:column;
-    transform:translateX(100%); transition:transform .26s cubic-bezier(.32,.72,.27,1);
-    box-shadow:-8px 0 32px rgba(0,0,0,0.12);
-  }
-  .qa-panel.open { transform:translateX(0); }
-  .qa-panel header {
-    padding:18px 20px;
-    border-bottom:1px solid var(--border);
-    display:flex; align-items:center; justify-content:space-between;
-    gap:12px;
-  }
-  .qa-panel header h3 {
-    margin:0; font-family:"Josefin Slab",Georgia,serif;
-    font-size:22px; font-style:italic; font-weight:400; color:var(--ink);
-  }
-  .qa-panel header .qa-close {
-    background:none; border:none; color:var(--ink-muted);
-    font-size:24px; cursor:pointer; padding:4px 10px; line-height:1;
-    border-radius:6px;
-  }
-  .qa-panel header .qa-close:hover { background:rgba(0,0,0,0.05); color:var(--ink); }
-  .qa-panel .qa-sub {
-    font-size:12px; color:var(--ink-faint); padding:0 20px 12px;
-    line-height:1.5;
-  }
-  .qa-panel .qa-thread {
-    flex:1; overflow-y:auto; padding:16px 20px 20px;
-    display:flex; flex-direction:column; gap:14px;
-  }
-  .qa-msg {
-    display:flex; flex-direction:column; gap:6px;
-    animation:qa-fade .26s ease;
-  }
-  @keyframes qa-fade {
-    from { opacity:0; transform:translateY(4px); }
-    to   { opacity:1; transform:translateY(0); }
-  }
-  .qa-msg .qa-role {
-    font-size:10px; letter-spacing:0.12em; text-transform:uppercase;
-    color:var(--ink-faint); font-family:"JetBrains Mono",Menlo,monospace;
-  }
-  .qa-msg .qa-bubble-box {
-    padding:11px 14px; border-radius:11px; font-size:14px; line-height:1.6;
-    background:var(--elev); color:var(--ink); border:1px solid var(--border);
-    white-space:pre-wrap; word-wrap:break-word;
-  }
-  .qa-msg.user .qa-bubble-box {
-    background:#F2F7E8; color:var(--ink);
-    border-color:var(--green); align-self:flex-end;
-    max-width:88%;
-  }
-  .qa-msg.assistant .qa-bubble-box { max-width:100%; }
-  .qa-cite {
-    font-size:10px; color:#3F5A1E; letter-spacing:0.05em;
-    text-transform:uppercase; padding-top:4px; font-family:"JetBrains Mono",Menlo,monospace;
-  }
-  .qa-empty {
-    text-align:center; padding:30px 16px; color:var(--ink-faint);
-    font-size:13px; line-height:1.7;
-  }
-  .qa-empty strong { color:var(--ink-muted); font-weight:500; }
-  .qa-suggestions { display:flex; flex-direction:column; gap:7px; margin-top:14px; }
-  .qa-suggestion {
-    text-align:left; background:#FFFFFF; border:1px solid var(--border);
-    color:var(--ink-muted); padding:9px 13px; border-radius:8px;
-    font-size:12px; cursor:pointer; transition:all .12s;
-  }
-  .qa-suggestion:hover { color:var(--ink); border-color:var(--border-strong); }
-  .qa-input-row {
-    border-top:1px solid var(--border); padding:14px 18px 18px;
-    display:flex; gap:8px; align-items:flex-end;
-  }
-  .qa-input-row textarea {
-    flex:1; background:#FFFFFF; color:var(--ink);
-    border:1px solid var(--border); border-radius:9px;
-    padding:10px 12px; font:inherit; font-size:14px;
-    resize:none; outline:none; min-height:38px; max-height:140px;
-    line-height:1.5;
-  }
-  .qa-input-row textarea:focus { border-color:var(--border-strong); }
-  .qa-input-row .qa-send {
-    background:#000000; color:#FFFFFF;
-    border:none; border-radius:999px; padding:10px 16px;
-    font-weight:600; font-size:13px; cursor:pointer;
-    transition:opacity .12s;
-  }
-  .qa-input-row .qa-send:disabled { opacity:0.4; cursor:not-allowed; }
-  .qa-meta {
-    font-size:10px; color:var(--ink-faint); padding:0 20px 10px;
-    font-family:"JetBrains Mono",Menlo,monospace;
-  }
-  .qa-typing {
-    display:inline-flex; gap:4px; padding:6px 0;
-  }
-  .qa-typing span {
-    width:6px; height:6px; border-radius:50%; background:var(--ink-faint);
-    animation:qa-dot 1.2s infinite ease-in-out;
-  }
-  .qa-typing span:nth-child(2) { animation-delay:.18s; }
-  .qa-typing span:nth-child(3) { animation-delay:.36s; }
-  @keyframes qa-dot {
-    0%,80%,100% { opacity:.3; transform:scale(.8); }
-    40% { opacity:1; transform:scale(1); }
-  }
 </style>
     <script src="/js/posthog.js?v=20261210"></script>
 <link href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-regular.css" rel="stylesheet"/><link href="/css/analook-vis.css?v=20261207b" rel="stylesheet"/><link href="/css/site-chrome.css?v=20261207" rel="stylesheet"/>
@@ -341,41 +213,12 @@
       <div class="cta-card">
         <div>
           <h3 data-ui="cta_h" data-html="1">Want one for <em>your</em> product?</h3>
-          <p data-ui="cta_p">Same 3 reports for your own URL.</p>
+          <p data-ui="cta_p">An evidence-led growth audit of your own URL.</p>
         </div>
         <a href="https://www.analook.com/growth-audit.html?utm_source=share_audit&utm_medium=cta_card&utm_campaign=audit_share" class="cta-run" data-ui="cta_btn">Start audit →</a>
       </div>
     </div>
 
-    <!-- Q&A floating bubble + slide panel -->
-    <button id="qa-bubble" class="qa-bubble" aria-label="Ask a question about this audit" title="Ask about this audit" style="display:none">
-      <span class="qa-pulse"></span>
-      💬
-    </button>
-    <aside id="qa-panel" class="qa-panel" aria-hidden="true">
-      <header>
-        <h3 data-ui="qa_title">Ask about this audit</h3>
-        <button class="qa-close" id="qa-close" aria-label="Close">×</button>
-      </header>
-      <div class="qa-sub" data-ui="qa_sub">Powered by DeepSeek. Grounded in the 3 reports above — never makes up numbers.</div>
-      <div id="qa-meta" class="qa-meta"></div>
-      <div id="qa-thread" class="qa-thread">
-        <div class="qa-empty" id="qa-empty">
-          <strong id="qa-empty-title" data-ui="qa_empty_t">What would you like to know?</strong><br>
-          <span id="qa-empty-sub" data-ui="qa_empty_s">Ask in any language — the answer matches yours.</span>
-          <div class="qa-suggestions" id="qa-suggestions">
-            <button class="qa-suggestion" data-lang="en" data-q="What's the single most important thing I should fix this week?">🔧 What's the single most important fix this week?</button>
-            <button class="qa-suggestion" data-lang="en" data-q="How were the traffic numbers in this report estimated?">📊 How were the traffic numbers estimated?</button>
-            <button class="qa-suggestion" data-lang="en" data-q="Which competitor is the biggest threat and why?">🥊 Which competitor is the biggest threat?</button>
-            <button class="qa-suggestion" data-lang="en" data-q="If I had a $500/month budget, how should the action plan change?">💰 With a $500/mo budget, what changes?</button>
-          </div>
-        </div>
-      </div>
-      <div class="qa-input-row">
-        <textarea id="qa-input" rows="1" placeholder="Ask a question…" maxlength="1000"></textarea>
-        <button class="qa-send" id="qa-send" data-ui="qa_send">Send</button>
-      </div>
-    </aside>
 
     <div class="footer">
       <a href="https://www.analook.com">Analook</a>
@@ -484,7 +327,7 @@
         reportEl.innerHTML = md ? marked.parse(md) : '<p style="color:var(--ink-faint);text-align:center;padding:60px 20px">' + (UI[curLang] || UI.en).unavailable + '</p>';
     }
 
-    const UI = {"en": {"hero": "Growth audit for", "powered": "Powered by Gingiris Growth Framework", "tab_exec": "\ud83d\udccb Executive Summary", "tab_diag": "\ud83d\udd2c Diagnosis", "tab_plan": "\ud83c\udfaf 30-Day Plan", "cta_h": "Want one for <em>your</em> product?", "cta_p": "Same 3 reports for your own URL.", "cta_btn": "Start audit \u2192", "qa_title": "Ask about this audit", "qa_sub": "Powered by DeepSeek. Grounded in the 3 reports above \u2014 never makes up numbers.", "qa_empty_t": "What would you like to know?", "qa_empty_s": "Ask in any language \u2014 the answer matches yours.", "qa_send": "Send", "wechat": "WeChat 15290810236", "foot": "\u00a9 Analook \u2014 read-only shared view, not indexed.", "placeholder": "Ask a question\u2026", "unavailable": "This section is unavailable."}, "zh": {"hero": "\u589e\u957f\u8bca\u65ad\uff1a", "powered": "\u57fa\u4e8e Gingiris \u589e\u957f\u6846\u67b6", "tab_exec": "\ud83d\udccb \u6267\u884c\u6458\u8981", "tab_diag": "\ud83d\udd2c \u5b8c\u6574\u8bca\u65ad", "tab_plan": "\ud83c\udfaf 30 \u5929\u884c\u52a8\u8ba1\u5212", "cta_h": "\u4e5f\u7ed9<em>\u4f60\u7684</em>\u4ea7\u54c1\u505a\u4e00\u4efd\uff1f", "cta_p": "\u586b\u4f60\u7684\u7f51\u5740\uff0c\u5f97\u5230\u540c\u6837\u7684 3 \u4efd\u62a5\u544a\u3002", "cta_btn": "\u5f00\u59cb\u8bca\u65ad \u2192", "qa_title": "\u5c31\u8fd9\u4efd\u8bca\u65ad\u63d0\u95ee", "qa_sub": "\u7531 DeepSeek \u56de\u7b54\uff0c\u53ea\u4f9d\u636e\u4e0a\u9762 3 \u4efd\u62a5\u544a\uff0c\u4e0d\u7f16\u9020\u6570\u5b57\u3002", "qa_empty_t": "\u60f3\u4e86\u89e3\u4ec0\u4e48\uff1f", "qa_empty_s": "\u4e2d\u82f1\u6587\u90fd\u53ef\u4ee5\u95ee\uff0c\u7528\u54ea\u79cd\u8bed\u8a00\u95ee\u5c31\u7528\u54ea\u79cd\u8bed\u8a00\u7b54\u3002", "qa_send": "\u53d1\u9001", "wechat": "\u5fae\u4fe1 15290810236", "foot": "\u00a9 Analook \u00b7 \u53ea\u8bfb\u5206\u4eab\u9875\uff0c\u4e0d\u88ab\u641c\u7d22\u5f15\u64ce\u6536\u5f55\u3002", "placeholder": "\u8f93\u5165\u4f60\u7684\u95ee\u9898\u2026", "unavailable": "\u8fd9\u4e00\u90e8\u5206\u6682\u65f6\u6ca1\u6709\u5185\u5bb9\u3002"}};
+    const UI = {"en": {"hero": "Growth audit for", "powered": "Powered by Gingiris Growth Framework", "tab_exec": "\ud83d\udccb Executive Summary", "tab_diag": "\ud83d\udd2c Diagnosis", "tab_plan": "\ud83c\udfaf 30-Day Plan", "cta_h": "Want one for <em>your</em> product?", "cta_p": "An evidence-led growth audit of your own URL.", "cta_btn": "Start audit \u2192", "qa_title": "Ask about this audit", "qa_sub": "Powered by DeepSeek. Grounded in the 3 reports above \u2014 never makes up numbers.", "qa_empty_t": "What would you like to know?", "qa_empty_s": "Ask in any language \u2014 the answer matches yours.", "qa_send": "Send", "wechat": "WeChat 15290810236", "foot": "\u00a9 Analook \u2014 read-only shared view, not indexed.", "placeholder": "Ask a question\u2026", "unavailable": "This section is unavailable."}, "zh": {"hero": "\u589e\u957f\u8bca\u65ad\uff1a", "powered": "\u57fa\u4e8e Gingiris \u589e\u957f\u6846\u67b6", "tab_exec": "\ud83d\udccb \u6267\u884c\u6458\u8981", "tab_diag": "\ud83d\udd2c \u5b8c\u6574\u8bca\u65ad", "tab_plan": "\ud83c\udfaf 30 \u5929\u884c\u52a8\u8ba1\u5212", "cta_h": "\u4e5f\u7ed9<em>\u4f60\u7684</em>\u4ea7\u54c1\u505a\u4e00\u4efd\uff1f", "cta_p": "\u586b\u4f60\u7684\u7f51\u5740\uff0c\u5f97\u5230\u4e00\u4efd\u6709\u8bc1\u636e\u7684\u589e\u957f\u8bca\u65ad\u3002", "cta_btn": "\u5f00\u59cb\u8bca\u65ad \u2192", "qa_title": "\u5c31\u8fd9\u4efd\u8bca\u65ad\u63d0\u95ee", "qa_sub": "\u7531 DeepSeek \u56de\u7b54\uff0c\u53ea\u4f9d\u636e\u4e0a\u9762 3 \u4efd\u62a5\u544a\uff0c\u4e0d\u7f16\u9020\u6570\u5b57\u3002", "qa_empty_t": "\u60f3\u4e86\u89e3\u4ec0\u4e48\uff1f", "qa_empty_s": "\u4e2d\u82f1\u6587\u90fd\u53ef\u4ee5\u95ee\uff0c\u7528\u54ea\u79cd\u8bed\u8a00\u95ee\u5c31\u7528\u54ea\u79cd\u8bed\u8a00\u7b54\u3002", "qa_send": "\u53d1\u9001", "wechat": "\u5fae\u4fe1 15290810236", "foot": "\u00a9 Analook \u00b7 \u53ea\u8bfb\u5206\u4eab\u9875\uff0c\u4e0d\u88ab\u641c\u7d22\u5f15\u64ce\u6536\u5f55\u3002", "placeholder": "\u8f93\u5165\u4f60\u7684\u95ee\u9898\u2026", "unavailable": "\u8fd9\u4e00\u90e8\u5206\u6682\u65f6\u6ca1\u6709\u5185\u5bb9\u3002"}};
     function applyChrome() {
         const t = UI[curLang] || UI.en;
         document.documentElement.lang = curLang === 'zh' ? 'zh-CN' : 'en';
@@ -493,14 +336,6 @@
             if (v == null) return;
             if (el.dataset.html) el.innerHTML = v; else el.textContent = v;
         });
-        const qi = document.getElementById('qa-input');
-        if (qi) qi.placeholder = t.placeholder;
-        syncSuggestions();
-    }
-    function syncSuggestions() {
-        const chips = Array.from(document.querySelectorAll('#qa-suggestions .qa-suggestion'));
-        const any = chips.some(b => b.dataset.lang === curLang);
-        chips.forEach(b => { b.style.display = (!any || b.dataset.lang === curLang) ? '' : 'none'; });
     }
     const langBtn = document.getElementById('lang-toggle');
     const headerLang = document.querySelector('.ac-header .ac-lang');
@@ -564,212 +399,8 @@
     document.getElementById('content').style.display = 'block';
     renderTab('exec');
 
-    // ─── Dynamic Q&A suggestion from executive_summary ───────────────
-    const execMd = reports.executive_summary || '';
-    // Matches both ZH "### \u95ee\u9898 1\uff1a..." and EN "### Problem 1: ..."
-    // headings. CJK kept as \u escapes so page source stays CJK-free.
-    const problemMatch = execMd.match(new RegExp('###\\s*(?:\u95ee\u9898|Problem)\\s*\\d[\uff1a:]\\s*([^\\n]+)'));
-    if (problemMatch) {
-        const firstProblem = problemMatch[1].replace(/\*\*/g, '').trim().slice(0, 40);
-        const btn = document.querySelector('.qa-suggestion');
-        if (btn) {
-            const isZh = /[\u4e00-\u9fff]/.test(firstProblem);
-            const suffix = isZh ? ' \u5177\u4f53\u8be5\u600e\u4e48\u4fee\uff1f' : ' — how exactly do I fix this?';
-            btn.dataset.q = `"${firstProblem}"` + suffix;
-            btn.dataset.lang = isZh ? 'zh' : 'en';
-            btn.textContent = `\ud83d\udd0d "${firstProblem}"` + suffix;
-        }
-    }
-
-    // ─── Q&A widget — reveal once the report has rendered ────────────
-
-    // ZH suggestion chips; syncSuggestions() shows the set matching the report language.
-    // Strings are \u-escaped so the page source carries no raw CJK
-    // (the EN site was rejected twice by a directory reviewer for stray
-    // Chinese; source-level greps must stay clean).
-    (function () {
-      var box = document.getElementById('qa-suggestions');
-      if (!box) return;
-      var zh = [
-        '\u8fd9\u5468\u6211\u6700\u8be5\u4f18\u5148\u4fee\u54ea\u4e00\u4ef6\u4e8b\uff1f',
-        '\u62a5\u544a\u91cc\u7684 traffic \u6570\u5b57\u662f\u600e\u4e48\u4f30\u51fa\u6765\u7684\uff1f',
-        '\u5982\u679c\u6211\u6709 $500/\u6708\u9884\u7b97\uff0c\u884c\u52a8\u8ba1\u5212\u8be5\u600e\u4e48\u6539\uff1f'
-      ];
-      zh.forEach(function (q) {
-        var b = document.createElement('button');
-        b.className = 'qa-suggestion';
-        b.dataset.q = q;
-        b.dataset.lang = 'zh';
-        b.textContent = '💬 ' + q;
-        box.appendChild(b);
-      });
-    })();
-    syncSuggestions();
-
-    initQaWidget(jobId);
 })();
 
-// =======================  Q&A widget  ====================================
-function initQaWidget(jobId) {
-    const bubble = document.getElementById('qa-bubble');
-    const panel  = document.getElementById('qa-panel');
-    const closeBtn = document.getElementById('qa-close');
-    const thread = document.getElementById('qa-thread');
-    const empty  = document.getElementById('qa-empty');
-    const input  = document.getElementById('qa-input');
-    const send   = document.getElementById('qa-send');
-    const meta   = document.getElementById('qa-meta');
-    if (!bubble || !panel) return;
-
-    bubble.style.display = 'flex';
-
-    // Stable visitor id for anon rate-limiting (matches what /api/audit/qa expects).
-    let visitorId = '';
-    try {
-        visitorId = localStorage.getItem('analook_visitor_id') || '';
-        if (!visitorId) {
-            visitorId = ([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g, c =>
-                (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
-            localStorage.setItem('analook_visitor_id', visitorId);
-        }
-    } catch (e) { visitorId = 'v-' + Math.random().toString(36).slice(2, 12); }
-
-    const history = [];
-
-    function open() {
-        panel.classList.add('open');
-        panel.setAttribute('aria-hidden', 'false');
-        setTimeout(() => input.focus(), 280);
-        loadHistory();
-    }
-    function close() {
-        panel.classList.remove('open');
-        panel.setAttribute('aria-hidden', 'true');
-    }
-    bubble.addEventListener('click', open);
-    closeBtn.addEventListener('click', close);
-    document.addEventListener('keydown', e => {
-        if (e.key === 'Escape' && panel.classList.contains('open')) close();
-    });
-
-    // Suggestion buttons
-    document.querySelectorAll('.qa-suggestion').forEach(b => {
-        b.addEventListener('click', () => {
-            input.value = b.dataset.q || b.textContent;
-            input.dispatchEvent(new Event('input'));
-            ask();
-        });
-    });
-
-    // Auto-grow textarea
-    input.addEventListener('input', () => {
-        input.style.height = 'auto';
-        input.style.height = Math.min(input.scrollHeight, 140) + 'px';
-    });
-    input.addEventListener('keydown', e => {
-        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(); }
-    });
-    send.addEventListener('click', ask);
-
-    async function loadHistory() {
-        try {
-            const r = await fetch(`/api/audit/qa/${encodeURIComponent(jobId)}?visitor_id=${encodeURIComponent(visitorId)}`);
-            if (!r.ok) return;
-            const j = await r.json();
-            (j.history || []).forEach(turn => {
-                history.push({role:'user', content:turn.question});
-                history.push({role:'assistant', content:turn.answer});
-                appendMsg('user', turn.question);
-                appendMsg('assistant', turn.answer, turn.cited_section);
-            });
-            if ((j.history || []).length) {
-                empty.style.display = 'none';
-                thread.scrollTop = thread.scrollHeight;
-            }
-        } catch (e) { /* fail silent */ }
-    }
-
-    function appendMsg(role, content, cite) {
-        const wrap = document.createElement('div');
-        wrap.className = 'qa-msg ' + role;
-        const roleEl = document.createElement('div');
-        roleEl.className = 'qa-role';
-        roleEl.textContent = role === 'user' ? 'You' : 'Iris (audit AI)';
-        const box = document.createElement('div');
-        box.className = 'qa-bubble-box';
-        box.textContent = content;
-        wrap.appendChild(roleEl);
-        wrap.appendChild(box);
-        if (cite && role === 'assistant') {
-            const cm = document.createElement('div');
-            cm.className = 'qa-cite';
-            const label = {exec:'Executive Summary', diag:'Diagnosis Report', plan:'30-Day Action Plan', mixed:'Multiple sections'}[cite] || cite;
-            cm.textContent = '✦ Source: ' + label;
-            wrap.appendChild(cm);
-        }
-        thread.appendChild(wrap);
-        thread.scrollTop = thread.scrollHeight;
-        return wrap;
-    }
-
-    function setTyping(on) {
-        let t = document.getElementById('qa-typing-msg');
-        if (on) {
-            if (t) return;
-            const w = appendMsg('assistant', '');
-            w.id = 'qa-typing-msg';
-            const box = w.querySelector('.qa-bubble-box');
-            box.innerHTML = '<span class="qa-typing"><span></span><span></span><span></span></span>';
-        } else if (t) { t.remove(); }
-    }
-
-    async function ask() {
-        const q = input.value.trim();
-        if (!q) return;
-        empty.style.display = 'none';
-        input.value = '';
-        input.style.height = 'auto';
-        appendMsg('user', q);
-        history.push({role:'user', content:q});
-        send.disabled = true;
-        setTyping(true);
-
-        try {
-            const r = await fetch('/api/audit/qa', {
-                method:'POST',
-                headers:{'Content-Type':'application/json'},
-                body:JSON.stringify({
-                    job_id:jobId, question:q,
-                    history:history.slice(-12),
-                    visitor_id:visitorId,
-                }),
-            });
-            const data = await r.json();
-            setTyping(false);
-
-            if (!r.ok) {
-                appendMsg('assistant',
-                    data.error || 'Something went wrong. Try again in a moment.',
-                    null);
-                if (r.status === 429) {
-                    meta.textContent = `Rate limit reached: ${data.used}/${data.limit} this hour.`;
-                }
-                return;
-            }
-            appendMsg('assistant', data.answer || '', data.cited_section);
-            history.push({role:'assistant', content:data.answer || ''});
-            if (data.used && data.limit) {
-                meta.textContent = `${data.used}/${data.limit} questions this hour · answer in ${data.latency_ms || '?'}ms`;
-            }
-        } catch (e) {
-            setTyping(false);
-            appendMsg('assistant', 'Network error. Try again.', null);
-        } finally {
-            send.disabled = false;
-            input.focus();
-        }
-    }
-}
 </script>
 <!-- ac:footer --><footer class="ac-footer"><div class="ac-wrap"><div class="ac-about"><a class="ac-brand" href="/">Analook</a><p>Analook is an evidence-led competitor research and growth diagnosis tool by Gingiris, the growth team behind 30+ Product Hunt #1 launches. Every finding links to a public source and states its gaps instead of guessing.</p><a class="ac-gingiris" href="https://gingiris.com/" rel="noopener" target="_blank">A Gingiris product ↗</a></div><div class="ac-cols"><div><h2>Product</h2><ul><li><a href="/workspace.html">Competitor report</a></li><li><a href="/growth-audit.html">Growth Audit</a></li><li><a href="/open-source-growth-attribution.html">Open-source diagnosis</a></li><li><a href="/autopilot.html">Growth Autopilot</a></li><li><a href="/timeline.html">Website timeline</a></li><li><a href="/scorecard.html">Growth scorecard</a></li><li><a href="/docs/mcp.html">MCP & API</a></li><li><a href="/pricing.html">Pricing</a></li></ul></div><div><h2>Reports & research</h2><ul><li><a href="/reports/">All sample reports</a></li><li><a href="/reports/cursor.html">Cursor teardown</a></li><li><a href="/reports/linear.html">Linear teardown</a></li><li><a href="/reports/vercel.html">Vercel teardown</a></li><li><a href="/research/">Research</a></li><li><a href="/research/competitive-intelligence-market-2026.html">CI market map 2026</a></li></ul></div><div><h2>Compare</h2><ul><li><a href="/compare/similarweb.html">Analook vs SimilarWeb</a></li><li><a href="/compare/semrush.html">Analook vs Semrush</a></li><li><a href="/compare/ahrefs.html">Analook vs Ahrefs</a></li><li><a href="/compare/crayon.html">Analook vs Crayon</a></li><li><a href="/compare/klue.html">Analook vs Klue</a></li><li><a href="/compare/visualping.html">Analook vs Visualping</a></li><li><a href="/compare/owler.html">Analook vs Owler</a></li><li><a href="/comparison.html">All comparisons</a></li></ul></div><div><h2>Alternatives</h2><ul><li><a href="/alternatives/similarweb.html">SimilarWeb alternatives</a></li><li><a href="/alternatives/semrush.html">Semrush alternatives</a></li><li><a href="/alternatives/ahrefs.html">Ahrefs alternatives</a></li><li><a href="/alternatives/klue.html">Klue alternatives</a></li><li><a href="/alternatives/crayon.html">Crayon alternatives</a></li><li><a href="/alternatives/moz.html">Moz alternatives</a></li><li><a href="/alternatives/spyfu.html">SpyFu alternatives</a></li><li><a href="/alternatives/">All alternatives</a></li></ul></div><div><h2>Resources</h2><ul><li><a href="/blog/">Blog</a></li><li><a href="/blog/competitive-analysis-guide-2026.html">Competitive analysis guide</a></li><li><a href="/blog/competitive-analysis-template-2026.html">Competitive analysis template</a></li><li><a href="/blog/how-to-find-competitor-traffic-sources.html">Find competitor traffic sources</a></li><li><a href="/blog/product-hunt-launch-strategy.html">Product Hunt launch strategy</a></li><li><a href="https://gingiris.tools/" rel="noopener" target="_blank">Gingiris growth playbooks</a></li><li><a href="/llms.txt">llms.txt</a></li></ul></div><div><h2>Company</h2><ul><li><a href="https://gingiris.com/" rel="noopener" target="_blank">Gingiris</a></li><li><a href="/contact.html">Contact</a></li><li><a href="/partners.html">Partners</a></li><li><a href="/terms.html">Terms</a></li><li><a href="/privacy.html">Privacy</a></li></ul></div></div><div class="ac-legal"><span>© 2026 Gingiris. All rights reserved.</span><span>analook.com</span></div></div></footer><!-- /ac:footer -->
 </body>

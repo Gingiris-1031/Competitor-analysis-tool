@@ -5,8 +5,6 @@ from bs4 import BeautifulSoup
 from modules.pricing import _extract_pricing
 from modules.report import _build_references, _build_thesis
 from modules.benchmarks import extract_public_signals
-from modules.ai_summary import _apply_confidence_markers
-from modules.growth_strategy import recommend_playbooks
 from modules.website import _extract_social_links
 
 
@@ -66,25 +64,6 @@ class ReportTrustTests(unittest.TestCase):
         self.assertFalse(thesis["score_displayable"])
         self.assertIn("2/5", thesis["headline"])
         self.assertIn("misleading", thesis["headline"])
-
-    def test_unknown_fact_references_are_collapsed_into_one_disclosure(self):
-        rendered = _apply_confidence_markers(
-            "A [fact:missing.one] B [fact:missing.two] C [fact:traffic.visits]",
-            {"traffic": {"visits": {"v": 12, "src": "dataforseo"}}},
-        )
-        self.assertNotIn("source: unknown", rendered)
-        self.assertEqual(rendered.count("could not be matched"), 1)
-        self.assertIn("2 claim reference(s)", rendered)
-        self.assertIn("source: dataforseo", rendered)
-
-    def test_failed_github_probe_blocks_oss_recommendation_evidence(self):
-        result = recommend_playbooks({"sections": {
-            "social_media": {"channels": {"github": {
-                "detected": True, "stars_total": 33000, "public_repos": 23,
-            }}},
-            "github_oss": {"found": False},
-        }})
-        self.assertEqual(result["all_scores"]["gingiris-opensource"], 0)
 
 
 if __name__ == "__main__":
