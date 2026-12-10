@@ -351,6 +351,7 @@ class Engine:
     async def preview(self, col: dict) -> dict:
         """Free preview of a growth plan: the verdict card and A0 written straight from the evidence, one fix pass."""
         self.reg, self.audit_date = col["registry"], col["audit_date"]
+        self.reg.lang = self.lang
         await self._card()
         await self._write("A0")
         issues = R.check({"A0": self.chapters["A0"]}, self.card, self.reg.ids(), self.lang, self.audit_date,
@@ -362,7 +363,7 @@ class Engine:
         return {"card": self.card, "markdown": self.preview_markdown(), "llm_usage": self.llm.usage}
 
     def preview_markdown(self) -> str:
-        from .quick import source_label
+        from .quick import claim_label, source_label
         en = self.lang == "en"
         names = (", " if en else "、").join(c["name"] for c in self.competitors)
         title = (f"# {self.brand['name']} × {names}: competitor research and execution plan" if en
@@ -377,7 +378,7 @@ class Engine:
                 "\n".join(["| ID | Entity | Source | Date | Claim | Link |" if en else "| ID | 主体 | 来源 | 日期 | 内容 | 链接 |",
                            "|---|---|---|---|---|---|"] +
                           [f"| {i['id']} | {i['entity']} | {source_label(i['source'], self.lang)} | {i['date']} | "
-                           f"{i['claim'][:140].replace('|', '/')} | {i['url']} |" for i in rows]), "</details>"]
+                           f"{claim_label(i['claim'], self.lang)[:140].replace('|', '/')} | {i['url']} |" for i in rows]), "</details>"]
         md = "\n\n".join(body)
         return re.sub(r"(?m)^(\s*\|.*)$", lambda m: TAG_PIPE.sub(r"\1 \\| ", m.group(1)), md) if en else md
 
@@ -404,7 +405,7 @@ class Engine:
         return "\n\n".join(body)
 
     def _markdown_en(self) -> str:
-        from .quick import source_label
+        from .quick import claim_label, source_label
         names = ", ".join(c["name"] for c in self.competitors)
         if self.kind == "oss":
             title, role, part_a = (f"# {names}: open-source growth attribution and 30-day launch plan",
@@ -424,7 +425,7 @@ class Engine:
         body += ["# B Execution plan"] + [self.chapters[c] for c in order if c.startswith("B") and c in self.chapters]
         body += ["## Appendix: Evidence table", "| ID | Entity | Type | Source | Date | Claim | Link |", "|---|---|---|---|---|---|---|"]
         body += [f"| {i['id']} | {i['entity']} | {i['kind']} | {source_label(i['source'], 'en')} | {i['date']} | "
-                 f"{i['claim'][:140].replace('|', '/')} | {i['url']} |" for i in self.reg.items]
+                 f"{claim_label(i['claim'], 'en')[:140].replace('|', '/')} | {i['url']} |" for i in self.reg.items]
         # A confidence tag inside a table cell must not split the cell.
         return re.sub(r"(?m)^(\s*\|.*)$", lambda m: TAG_PIPE.sub(r"\1 \\| ", m.group(1)), "\n\n".join(body))
 
@@ -443,6 +444,7 @@ class Engine:
             col = await collect(self.brand, self.competitors, market_db=self.market_db, data_budget_usd=self.data_budget,
                                 use_similarweb="brand" if self.kind == "audit" else True)
         self.reg, self.audit_date = col["registry"], col["audit_date"]
+        self.reg.lang = self.lang
         self.progress("collected", len(self.reg.items))
         t_collect = time.time() - t0
         await asyncio.gather(*[self._write(c[0]) for c in self.a_chapters])

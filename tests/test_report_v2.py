@@ -109,6 +109,99 @@ class TransactionFeePricingTests(unittest.TestCase):
         self.assertEqual(result["transaction_fee"]["fixed_usd"], 0.5)
 
 
+class PriceCardTests(unittest.TestCase):
+    def test_yearly_total_is_not_read_as_the_monthly_price(self):
+        from bs4 import BeautifulSoup
+        from modules.pricing import _extract_pricing
+        html = ("<section><div><h3>Business</h3><span>$39.99</span><span>/month</span><p>Save 20%</p>"
+                "<p>Billed $479.88 Annually</p><ul><li>10,000 credits</li></ul></div>"
+                "<div><h3>Pro</h3><span>$25.49</span><span>/month</span><p>Billed $299.88 Annually</p>"
+                "<ul><li>5,000 credits</li></ul></div></section>")
+        soup = BeautifulSoup(html, "html.parser")
+        tiers = _extract_pricing(soup, soup.get_text("\n", strip=True), "https://x.test/pricing", "T")["tiers"]
+        self.assertEqual([(t["name"], t["price_monthly"], t["price_annual_monthly"]) for t in tiers],
+                         [("Business", 39.99, None), ("Pro", 25.49, None)])
+
+    def test_monthly_and_annual_rate_in_one_card(self):
+        from bs4 import BeautifulSoup
+        from modules.pricing import _extract_pricing
+        html = "<div><h3>Basic</h3><p>$9.99/month</p><p>$8.99/month billed yearly</p><ul><li>1,000 credits</li></ul></div>"
+        soup = BeautifulSoup(html, "html.parser")
+        tier = _extract_pricing(soup, soup.get_text("\n", strip=True), "https://x.test/pricing", "T")["tiers"][0]
+        self.assertEqual((tier["price_monthly"], tier["price_annual_monthly"]), (9.99, 8.99))
+
+
+    def test_annual_only_rate_is_not_called_monthly(self):
+        from bs4 import BeautifulSoup
+        from modules.pricing import _extract_pricing
+        html = "<div><h3>Basic</h3><p>$10/month billed annually</p><ul><li>1 seat</li></ul></div>"
+        soup = BeautifulSoup(html, "html.parser")
+        tier = _extract_pricing(soup, soup.get_text("\n", strip=True), "https://x.test/pricing", "T")["tiers"][0]
+        self.assertEqual((tier["price_annual_monthly"], tier.get("annual_only")), (10.0, True))
+
+    def test_billed_annually_label_goes_to_the_nearest_amount(self):
+        from modules.pricing import _card_prices
+        self.assertEqual(_card_prices("Pro $39.99/month billed annually ($479.88)"), [(39.99, "annual_rate"), (479.88, "year")])
+        self.assertEqual(_card_prices("$12/month Billed annually $10/month"), [(12.0, "month"), (10.0, "annual_rate")])
+        self.assertEqual(_card_prices("Business $39.99 /month Billed $479.88 Annually"), [(39.99, "month"), (479.88, "year")])
+        self.assertEqual(_card_prices("$120 annually $15/month"), [(120.0, "year"), (15.0, "month")])
+
+    def test_text_fallback_keeps_annual_only_plans(self):
+        from modules.pricing import _regex_extract_tiers
+        tier = _regex_extract_tiers("Basic\n$10/month billed annually")[0]
+        self.assertEqual((tier["price_annual_monthly"], tier.get("annual_only")), (10.0, True))
+
+    def test_text_fallback_does_not_borrow_a_neighbouring_plan_price(self):
+        from modules.pricing import _regex_extract_tiers
+        tiers = _regex_extract_tiers("Basic\n$9.99/month\nPro\nBilled $299.88 Annually\nBusiness\n$49.99/month")
+        self.assertEqual([(t["name"], t["price_monthly"]) for t in tiers], [("Basic", 9.99), ("Business", 49.99)])
+
+
+class CurrentSiteFetchTests(unittest.TestCase):
+    def _run(self, rendered, raw):
+        from modules import website
+        resp = mock.Mock(status_code=200, text=raw)
+        client = mock.AsyncMock()
+        client.__aenter__.return_value.get = mock.AsyncMock(return_value=resp)
+        with mock.patch("modules.tinyfish.is_available", return_value=True), \
+             mock.patch("modules.tinyfish.fetch_html", mock.AsyncMock(return_value={"text": rendered})), \
+             mock.patch("modules.website.httpx.AsyncClient", return_value=client):
+            return asyncio.run(website._analyze_current_site("https://a.test"))
+
+    def test_title_comes_from_the_raw_page_when_rendered_html_drops_head(self):
+        cur = self._run("<body><h1>Packaging you can trust</h1></body>",
+                        "<html><head><title>Authentic Packaging</title><meta name='description' content='Jars'></head></html>")
+        self.assertEqual((cur["title"], cur["meta_description"]), ("Authentic Packaging", "Jars"))
+
+    def test_bot_check_title_is_not_copied_over_a_good_capture(self):
+        cur = self._run("<body><h1>Packaging you can trust</h1></body>",
+                        "<html><head><title>Just a moment...</title></head><body>Checking your browser</body></html>")
+        self.assertNotIn("moment", cur.get("title", ""))
+        self.assertEqual(cur["slogan"], "Packaging you can trust")
+
+
+class CollectWordingTests(unittest.TestCase):
+    def test_unread_site_fields_are_left_out(self):
+        from modules.report_v2 import collect
+        reg = Registry("2026-12-10")
+        site = {"current_site": {"title": "N/A", "slogan": "Packaging you can trust", "meta_description": "",
+                                 "section_count": 8}, "first_seen": "2026-12-10"}
+        with mock.patch("modules.website.analyze_website", mock.AsyncMock(return_value=site)):
+            asyncio.run(collect._site(reg, {"name": "A", "url": "https://a.test"}))
+        claim = reg.items[0]["claim"]
+        self.assertNotIn("标题", claim)
+        self.assertNotIn("描述", claim)
+        self.assertIn("首屏主张：Packaging you can trust", claim)
+        self.assertFalse(any(i["kind"] == "site_history" and "Wayback" in i["claim"] for i in reg.items))
+
+    def test_english_evidence_has_no_chinese_labels(self):
+        from modules.report_v2.quick import claim_label
+        out = claim_label("收费模式：subscription｜免费版：无｜试用：有｜Basic: 月付 9.99，年付折合 8.99", "en")
+        self.assertEqual(out, "Pricing model: subscription | Free plan: no | Trial: yes | Basic: monthly 9.99, billed annually per month 8.99")
+        out = claim_label("自然关键词 6732 个；自然流量估算 2504/月；流量价值 $1738；付费关键词 0 个；Semrush 排名 559249", "en")
+        self.assertIsNone(re.search(r"[\u4e00-\u9fff]", out))
+
+
 class GroundingTests(unittest.TestCase):
     def test_table_numbers_found_in_evidence_and_cited_future_dates_pass(self):
         from modules.report_v2 import redlines as R
@@ -701,6 +794,36 @@ class QuickTakeTests(unittest.TestCase):
         {"id": "E2", "entity": "Paddle", "source": "Similarweb", "date": "2026-11", "url": "https://x.test/2",
          "claim": "月访问 769,679"},
     ]
+
+    def test_drops_points_that_turn_a_gap_into_a_site_fact(self):
+        from modules.report_v2.quick import validate
+        q = validate({"headline": "Fix the site", "points": [
+            {"text": "Its current website returns a fetch error [E1]", "evidence": ["E1"]},
+            {"text": "The site has no title tag and no meta description [E1]", "evidence": ["E1"]},
+            {"text": "Paddle 月访问 769,679 [E2]", "evidence": ["E2"]}]}, self.ITEMS, "en")
+        self.assertEqual([p["text"] for p in q["points"]], ["Paddle 月访问 769,679 [E2]"])
+
+    def test_english_take_drops_copied_chinese_labels_but_keeps_quoted_names(self):
+        from modules.report_v2.quick import validate
+        items = [{"id": "E1", "entity": "Topvox", "source": "定价页实抓", "date": "2026-12", "url": "https://x.test",
+                  "claim": "收费模式：subscription｜Basic: 月付 9.99"},
+                 {"id": "E2", "entity": "知乎", "source": "官网实抓", "date": "2026-12", "url": "https://y.test",
+                  "claim": "标题：知乎 - 有问题，就会有答案"}]
+        q = validate({"headline": "", "points": [
+            {"text": "Topvox charges 月付 9.99 [E1]", "evidence": ["E1"]},
+            {"text": "知乎 leads with the hero '有问题，就会有答案' [E2]", "evidence": ["E2"],
+             "so_what": "Copy this 打法"}]}, items, "en")
+        self.assertEqual([p["text"] for p in q["points"]], ["知乎 leads with the hero '有问题，就会有答案' [E2]"])
+        self.assertEqual(q["points"][0]["so_what"], "")
+
+    def test_english_evidence_rendered_for_the_model_has_no_chinese_labels(self):
+        reg = Registry("2026-12-10")
+        reg.add("Topvox", "pricing", "收费模式：subscription｜免费版：无｜Basic: 月付 9.99", source="定价页实抓")
+        reg.gap("Topvox", "site_history", "没有可用的历史存档", "A1")
+        item, header, gap = reg.render(lang="en").split("\n")[-3:]
+        self.assertIsNone(re.search(r"[\u4e00-\u9fff]", item + header), item + header)
+        self.assertIn("没有可用的历史存档", gap)
+        self.assertIn("收费模式", reg.render())
 
     def test_keeps_sourced_points_and_attaches_evidence(self):
         from modules.report_v2.quick import validate

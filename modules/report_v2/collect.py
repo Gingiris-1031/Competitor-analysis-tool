@@ -20,6 +20,10 @@ def _handle(value) -> str:
     return m.group(1) if m else ""
 
 
+def _known(value) -> bool:
+    return value not in (None, "", "N/A", "None", 0) and str(value).strip() not in ("", "N/A")
+
+
 async def _timed(coro, seconds):
     try:
         return await asyncio.wait_for(coro, seconds), None
@@ -34,19 +38,21 @@ async def _site(reg: Registry, ent: dict):
     name, url = ent["name"], ent["url"]
     data, err = await _timed(analyze_website(url), 70)
     if err or not isinstance(data, dict):
-        reg.gap(name, "site_current", f"官网抓取失败（{err}）", "A1/A3 置信度下降")
+        reg.gap(name, "site_current", f"我方抓取官网失败（{err}），不代表网站打不开", "A1/A3 置信度下降")
         return {}
     cur = data.get("current_site") or {}
     bad = blocked_reason(cur.get("title"), cur.get("slogan"), cur.get("meta_description")) if not cur.get("error") else "fetch_error"
     if bad:
-        reg.gap(name, "site_current", f"当前官网返回的不是产品页面（{bad}）", "A1 只能依赖其它来源")
+        reg.gap(name, "site_current", f"我方没抓到官网内容（{bad}：被拦截、超时或返回验证页），不代表网站打不开或缺少标题",
+                "A1 只能依赖其它来源")
     else:
         feats = [k for k, v in (cur.get("features") or {}).items() if v]
         nav = [n.get("text") if isinstance(n, dict) else str(n) for n in (cur.get("nav_links") or [])][:12]
-        reg.add(name, "site_current",
-                f"标题：{cur.get('title')}｜首屏主张：{cur.get('slogan')}｜描述：{cur.get('meta_description')}｜"
-                f"区块数：{cur.get('section_count')}｜结构：{', '.join(map(str, (cur.get('structure_summary') or [])[:10]))}｜"
-                f"导航：{', '.join(map(str, nav))}｜页面具备：{', '.join(feats)}", url, source="官网实抓")
+        parts = [("标题", cur.get("title")), ("首屏主张", cur.get("slogan")), ("描述", cur.get("meta_description")),
+                 ("区块数", cur.get("section_count")), ("结构", ", ".join(map(str, (cur.get("structure_summary") or [])[:10]))),
+                 ("导航", ", ".join(map(str, nav))), ("页面具备", ", ".join(feats))]
+        # A field we could not read is left out, so it is never reported as missing from the site.
+        reg.add(name, "site_current", "｜".join(f"{k}：{v}" for k, v in parts if _known(v)), url, source="官网实抓")
     social = cur.get("social_links") or {}
     if social:
         links = {p: (v.get("url") if isinstance(v, dict) else v) for p, v in social.items()}
@@ -63,7 +69,7 @@ async def _site(reg: Registry, ent: dict):
                 snap.get("archive_url") or "", date=str(snap.get("date") or "")[:10], source="Wayback 存档")
     if not kept:
         reg.gap(name, "site_history", "没有可用的历史存档（或存档均为验证页/停放页）", "A3 版本对比只能用当前版本")
-    if data.get("first_seen"):
+    if _known(data.get("first_seen")) and str(data["first_seen"])[:10] < reg.audit_date:
         reg.add(name, "site_history", f"Wayback 最早有效存档：{data.get('first_seen')}（不等于上线日期）"
                 + (f"；{data.get('ownership_note')}" if data.get("ownership_note") else ""),
                 f"https://web.archive.org/web/*/{domain_of(url)}", source="Wayback 索引", confidence="medium")
@@ -81,8 +87,13 @@ async def _pricing(reg: Registry, ent: dict):
         if t.get("fee_percent") is not None:
             tiers.append(f"{t.get('name')}: {t.get('fee_percent')}% + ${t.get('fee_fixed_usd')}/笔")
         else:
-            tiers.append(f"{t.get('name')}: 月付 {t.get('price_monthly')}，年付折合 {t.get('price_annual_monthly')}")
-    reg.add(ent["name"], "pricing", f"收费模式：{data.get('model')}｜免费版：{data.get('free_plan')}｜试用：{data.get('free_trial')}｜"
+            if t.get("annual_only"):
+                tiers.append(f"{t.get('name')}: 仅年付，折合每月 {t.get('price_annual_monthly')}")
+                continue
+            annual = f"，年付折合 {t.get('price_annual_monthly')}" if t.get("price_annual_monthly") else ""
+            tiers.append(f"{t.get('name')}: 月付 {t.get('price_monthly')}{annual}")
+    yes_no = lambda v: "有" if v else "无"
+    reg.add(ent["name"], "pricing", f"收费模式：{data.get('model')}｜免费版：{yes_no(data.get('free_plan'))}｜试用：{yes_no(data.get('free_trial'))}｜"
             + "；".join(tiers[:6]), data.get("source_url") or ent["url"], source="定价页实抓")
 
 

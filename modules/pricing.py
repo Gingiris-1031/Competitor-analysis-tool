@@ -63,6 +63,47 @@ def _find_transaction_fee(plain: str) -> dict | None:
     return {"percent": percent, "fixed_usd": fixed}
 
 
+_PERIOD_AFTER_RE = re.compile(r'\s*(?:usd)?\s*(?:/|per\s+|a\s+)?\s*(mo\b|month|yr\b|year|annual|lifetime|one[- ]time)', re.I)
+
+
+def _card_prices(text: str) -> list[tuple[float, str]]:
+    """Each $ amount in a card with its billing period.
+
+    month, year (a yearly total), annual_rate (a per-month figure paid yearly), once, or "" when unstated.
+    A "billed annually" label belongs to the nearest amount; on a tie, to the one after it (labels head what they describe).
+    """
+    spans = []
+    for m in _DOLLAR_RE.finditer(text):
+        after = _PERIOD_AFTER_RE.match(text[m.end():m.end() + 30])
+        spans.append((m, after.group(1).lower() if after else "", m.end() + (after.end() if after else 0)))
+    labelled = set()
+    for lab in re.finditer(r"(?:billed|paid)\s+(?:annually|yearly)", text, re.I):
+        prev = [k for k, (m, _, end) in enumerate(spans) if end <= lab.start()]
+        nxt = [k for k, (m, _, _) in enumerate(spans) if m.start() >= lab.end()]
+        d_prev = lab.start() - spans[prev[-1]][2] if prev else float("inf")
+        d_next = spans[nxt[0]][0].start() - lab.end() if nxt else float("inf")
+        if prev or nxt:
+            labelled.add(prev[-1] if d_prev < d_next else nxt[0])
+    out = []
+    for k, (m, word, _) in enumerate(spans):
+        # Only the words since the previous amount, so "$120 annually $15/month" does not make $15 yearly.
+        before = text[max(0, m.start() - 20, spans[k - 1][2] if k else 0):m.start()]
+        tail = text[m.end():m.end() + 30]
+        if word in ("lifetime", "one-time", "one time"):
+            period = "once"
+        elif k in labelled:
+            period = "annual_rate" if word in ("mo", "month") else "year"
+        elif (word in ("yr", "year", "annual") or re.search(r"(?:billed|annually|yearly|per year)\W*$", before, re.I)
+                or re.match(r"\s*(?:billed\s+)?(?:annually|yearly)", tail, re.I)):
+            period = "year"
+        elif word in ("mo", "month"):
+            period = "month"
+        else:
+            period = ""
+        out.append((_parse_price(m.group(1)), period))
+    return out
+
+
 def _parse_price(s: str) -> float:
     """Parse a price string like '2,100.00' or '19' into a float."""
     return float(s.replace(',', ''))
@@ -276,10 +317,16 @@ def _find_price_cards(soup: BeautifulSoup) -> list:
         # Extract price from card.  Do not turn generic "try for free"
         # marketing copy into a Free plan: a wrong pricing card destroys more
         # trust than an explicit "no public pricing verified" result.
-        dollar_match = _DOLLAR_RE.search(card_text)
-        if not dollar_match:
+        # Yearly totals ("Billed $479.88 annually") and lifetime prices are not monthly prices.
+        card_prices = _card_prices(card_text)
+        monthly = [v for v, period in card_prices if period in ("month", "")]
+        annual_rates = [v for v, period in card_prices if period == "annual_rate"]
+        if not monthly and not annual_rates:
             continue
-        price = _parse_price(dollar_match.group(1))
+        distinct = sorted(set(monthly))
+        if len(distinct) > 2 or len(set(annual_rates)) > 1:
+            continue  # a container holding several plans, not one plan card
+        price = monthly[0] if monthly else annual_rates[0]
         
         # Extract name from headings — prefer short, plan-name-like headings
         headings = card.find_all(["h1", "h2", "h3", "h4", "h5", "strong", "b"])
@@ -316,10 +363,6 @@ def _find_price_cards(soup: BeautifulSoup) -> list:
             if txt and len(txt) < 100 and txt not in features:
                 features.append(txt)
         
-        # Determine if annual price mentioned
-        annual_match = _DOLLAR_RE.findall(card_text)
-        prices_in_card = [_parse_price(p) for p in annual_match]
-        
         tier = {
             "name": plan_name,
             "price_monthly": price,
@@ -328,12 +371,14 @@ def _find_price_cards(soup: BeautifulSoup) -> list:
             "highlight": "free" in plan_name.lower() or price == 0,
         }
         
-        # If two prices, smaller one is likely annual/mo
-        if len(prices_in_card) >= 2:
-            prices_in_card_sorted = sorted(set(prices_in_card))
-            if len(prices_in_card_sorted) >= 2:
-                tier["price_annual_monthly"] = prices_in_card_sorted[0]
-                tier["price_monthly"] = prices_in_card_sorted[-1]
+        # Two monthly prices in one card: the lower is the annual-billing rate, if it is a plausible discount.
+        if annual_rates:
+            tier["price_annual_monthly"] = annual_rates[0]
+            if not monthly:
+                tier["annual_only"] = True
+        elif len(distinct) == 2 and distinct[0] > 0 and distinct[1] <= distinct[0] * 2:
+            tier["price_annual_monthly"] = distinct[0]
+            tier["price_monthly"] = distinct[1]
         
         tiers.append(tier)
     
@@ -356,34 +401,43 @@ def _regex_extract_tiers(plain: str) -> list:
     
     tiers = []
     lines = plain.split("\n")
-    
-    for i, line in enumerate(lines):
+
+    def is_plan(line: str) -> bool:
         line_lower = line.lower().strip()
-        if not line_lower or len(line_lower) > 80:
-            continue
-        
-        # Check if line looks like a plan name
-        is_plan = any(kw == line_lower or line_lower.startswith(kw) for kw in plan_keywords)
-        if not is_plan:
+        return bool(line_lower) and len(line_lower) <= 80 and any(
+            kw == line_lower or line_lower.startswith(kw) for kw in plan_keywords)
+
+    for i, line in enumerate(lines):
+        if not is_plan(line):
             continue
         
         # Look for a price in surrounding lines (±5)
-        window = lines[max(0, i-2):i+8]
+        # Only lines after the plan name, so the previous plan's price is not picked up;
+        # yearly totals and lifetime prices are not monthly prices.
+        window = [line]
+        for nxt in lines[i + 1:i + 8]:
+            if is_plan(nxt):
+                break
+            window.append(nxt)
         window_text = " ".join(window)
-        dollar_match = _DOLLAR_RE.search(window_text)
-        
+        prices = _card_prices(window_text)
+        monthly = [v for v, period in prices if period in ("month", "")]
+        annual_rates = [v for v, period in prices if period == "annual_rate"]
+
         # Same fail-closed rule as card extraction: plan labels alone are
         # insufficient evidence for a real free tier.
-        if not dollar_match:
+        if not monthly and not annual_rates:
             continue
-        price = _parse_price(dollar_match.group(1))
-        
-        tiers.append({
+        price = monthly[0] if monthly else annual_rates[0]
+        tier = {
             "name": line.strip()[:40],
             "price_monthly": price,
-            "price_annual_monthly": None,
+            "price_annual_monthly": annual_rates[0] if annual_rates else None,
             "features": [],
             "highlight": price == 0,
-        })
+        }
+        if not monthly:
+            tier["annual_only"] = True
+        tiers.append(tier)
     
     return tiers[:5]
