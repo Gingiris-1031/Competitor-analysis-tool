@@ -67,19 +67,34 @@ _PERIOD_AFTER_RE = re.compile(r'\s*(?:usd)?\s*(?:/|per\s+|a\s+)?\s*(mo\b|month|y
 
 
 def _card_prices(text: str) -> list[tuple[float, str]]:
-    """Each $ amount in a card with its billing period: month, year, once or "" when unstated."""
-    out = []
+    """Each $ amount in a card with its billing period.
+
+    month, year (a yearly total), annual_rate (a per-month figure paid yearly), once, or "" when unstated.
+    A "billed annually" label belongs to the nearest amount; on a tie, to the one after it (labels head what they describe).
+    """
+    spans = []
     for m in _DOLLAR_RE.finditer(text):
-        before = text[max(0, m.start() - 12):m.start()].lower()
         after = _PERIOD_AFTER_RE.match(text[m.end():m.end() + 30])
-        word = after.group(1).lower() if after else ""
-        tail = text[m.end():m.end() + 40]
-        if "billed" in before or word in ("yr", "year", "annual") or re.match(r"\s*(?:billed\s+)?(?:annually|yearly)", tail, re.I):
-            period = "year"
-        elif word in ("mo", "month") and re.search(r"^[^$]*?\b(?:billed|paid)\s+(?:annually|yearly)", tail, re.I):
-            period = "annual_rate"  # "$10/month billed annually": a per-month figure that is only paid yearly
-        elif word in ("lifetime", "one-time", "one time"):
+        spans.append((m, after.group(1).lower() if after else "", m.end() + (after.end() if after else 0)))
+    labelled = set()
+    for lab in re.finditer(r"(?:billed|paid)\s+(?:annually|yearly)", text, re.I):
+        prev = [k for k, (m, _, end) in enumerate(spans) if end <= lab.start()]
+        nxt = [k for k, (m, _, _) in enumerate(spans) if m.start() >= lab.end()]
+        d_prev = lab.start() - spans[prev[-1]][2] if prev else float("inf")
+        d_next = spans[nxt[0]][0].start() - lab.end() if nxt else float("inf")
+        if prev or nxt:
+            labelled.add(prev[-1] if d_prev < d_next else nxt[0])
+    out = []
+    for k, (m, word, _) in enumerate(spans):
+        before = text[max(0, m.start() - 20):m.start()]
+        tail = text[m.end():m.end() + 30]
+        if word in ("lifetime", "one-time", "one time"):
             period = "once"
+        elif k in labelled:
+            period = "annual_rate" if word in ("mo", "month") else "year"
+        elif (word in ("yr", "year", "annual") or re.search(r"(?:billed|annually|yearly|per year)\W*$", before, re.I)
+                or re.match(r"\s*(?:billed\s+)?(?:annually|yearly)", tail, re.I)):
+            period = "year"
         elif word in ("mo", "month"):
             period = "month"
         else:

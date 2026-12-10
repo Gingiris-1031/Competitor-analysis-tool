@@ -139,6 +139,17 @@ class PriceCardTests(unittest.TestCase):
         tier = _extract_pricing(soup, soup.get_text("\n", strip=True), "https://x.test/pricing", "T")["tiers"][0]
         self.assertEqual((tier["price_annual_monthly"], tier.get("annual_only")), (10.0, True))
 
+    def test_billed_annually_label_goes_to_the_nearest_amount(self):
+        from modules.pricing import _card_prices
+        self.assertEqual(_card_prices("Pro $39.99/month billed annually ($479.88)"), [(39.99, "annual_rate"), (479.88, "year")])
+        self.assertEqual(_card_prices("$12/month Billed annually $10/month"), [(12.0, "month"), (10.0, "annual_rate")])
+        self.assertEqual(_card_prices("Business $39.99 /month Billed $479.88 Annually"), [(39.99, "month"), (479.88, "year")])
+
+    def test_text_fallback_keeps_annual_only_plans(self):
+        from modules.pricing import _regex_extract_tiers
+        tier = _regex_extract_tiers("Basic\n$10/month billed annually")[0]
+        self.assertEqual((tier["price_annual_monthly"], tier.get("annual_only")), (10.0, True))
+
     def test_text_fallback_does_not_borrow_a_neighbouring_plan_price(self):
         from modules.pricing import _regex_extract_tiers
         tiers = _regex_extract_tiers("Basic\n$9.99/month\nPro\nBilled $299.88 Annually\nBusiness\n$49.99/month")
