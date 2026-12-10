@@ -21,7 +21,8 @@ class SharePageBrandTests(unittest.TestCase):
     def test_auth_email_templates_are_bilingual(self):
         for path in (ROOT / "docs/email-templates/supabase-auth").glob("*.html"):
             body = path.read_text(encoding="utf-8")
-            self.assertEqual(2, body.count("{{ .ConfirmationURL }}"), path.name)
+            code_only = path.name in {"magic_link.html", "confirm_signup.html"}
+            self.assertEqual(0 if code_only else 2, body.count("{{ .ConfirmationURL }}"), path.name)
             self.assertIn("#C0D696", body)
             self.assertIn("A Gingiris product", body)
 

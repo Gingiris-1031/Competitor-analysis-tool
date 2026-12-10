@@ -396,11 +396,20 @@ class ClinkWebhookTests(unittest.IsolatedAsyncioTestCase):
         await self.cp.handle_webhook_event(self.ev("order.succeeded", sessionId="s1", orderId="o1"))
         self.assertEqual(100, self.balance["u1"])
 
-    async def test_plan_unlock_grants_once_per_preview(self):
+    async def test_plan_unlock_grants_once_per_paid_checkout(self):
         meta = {"user_id": "u1", "product_key": "plan_unlock", "preview_id": "gp-abc"}
         await self.cp.handle_webhook_event(self.ev("session.complete", sessionId="s20", metadata=dict(meta)))
-        await self.cp.handle_webhook_event(self.ev("session.complete", sessionId="s21", metadata=dict(meta)))
+        await self.cp.handle_webhook_event(self.ev("order.succeeded", sessionId="s20", orderId="o20", metadata=dict(meta)))
         self.assertEqual(235, self.balance["u1"])
+        await self.cp.handle_webhook_event(self.ev("session.complete", sessionId="s21", metadata=dict(meta)))
+        self.assertEqual(470, self.balance["u1"])
+
+    async def test_retired_topup_matched_by_product_id(self):
+        with patch.dict(self.cp.CLINK_RETIRED_PRODUCTS, {"topup_10": "prod_old10"}):
+            await self.cp.handle_webhook_event({"id": "evt_old", "type": "session.complete", "data": {"object": {
+                "sessionId": "s30", "status": "complete", "productId": "prod_old10",
+                "metadata": {"user_id": "u1"}}}})
+        self.assertEqual(100, self.balance["u1"])
 
     async def test_subscription_grants_per_paid_invoice_only(self):
         await self.cp.handle_webhook_event(self.ev("session.complete", plan="pro", sessionId="s2"))
