@@ -356,8 +356,7 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
     });
     document.getElementById('auth-magiclink-btn')?.addEventListener('click', async () => {
       _clearAuthError();
-      const email = (document.getElementById('auth-email')?.value
-                  || document.getElementById('auth-signup-email')?.value || '').trim();
+      const email = _activeAuthEmail();
       if (!email) return _setAuthError(_t('Enter your email above, then click "Email me a magic link"', '先在上面填邮箱，再点"发送邮箱登录链接"'));
       _setLoading(true);
       _rememberAuthReturn();
@@ -426,6 +425,14 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
     if (code === 'over_email_send_rate_limit' || error?.status === 429) return _t(
       'Too many emails just now. Please wait a minute and try again.', '发送太频繁了，请等一分钟再试。');
     return error?.message || _t('Something went wrong. Please try again.', '出错了，请重试。');
+  }
+
+  // Prefer the email on the visible tab so a magic link goes to the address just typed.
+  function _activeAuthEmail() {
+    const signupOpen = !document.getElementById('auth-tab-signup')?.classList.contains('hidden');
+    const first = signupOpen ? 'auth-signup-email' : 'auth-email';
+    const second = signupOpen ? 'auth-email' : 'auth-signup-email';
+    return (document.getElementById(first)?.value || document.getElementById(second)?.value || '').trim();
   }
 
   function _setAuthError(msg) {
@@ -506,8 +513,7 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
     // don't want a password and don't have / want to use OAuth providers.
     document.getElementById('auth-magiclink-btn')?.addEventListener('click', async () => {
       _clearAuthError();
-      const email = (document.getElementById('auth-email')?.value
-                  || document.getElementById('auth-signup-email')?.value || '').trim();
+      const email = _activeAuthEmail();
       if (!email) return _setAuthError(_t('Enter your email above, then click the magic-link button', '请先填邮箱再点击「邮件登录」'));
       _setLoading(true);
       _rememberAuthReturn();
