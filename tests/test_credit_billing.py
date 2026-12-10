@@ -295,6 +295,20 @@ class PlanCreditsByPricingVersion(unittest.TestCase):
             self.assertEqual(cp.plan_amount_usd("team"), 99)
             self.assertEqual(cp.plan_amount_usd("topup_30"), 30)
 
+    def test_v2_entry_pack_and_one_off_purchases(self):
+        from modules import clink_payment as cp
+        with patch.dict(os.environ, {"ANALOOK_CREDIT_PRICING": "v2"}):
+            self.assertEqual(cp.plan_credits("topup_15"), 150)
+            self.assertEqual(cp.plan_amount_usd("topup_15"), 15)
+            self.assertEqual(cp.plan_credits("topup_10"), 100)  # retired pack: in-flight checkouts still credited
+            self.assertFalse(cp.plan_available("topup_10"))
+            self.assertEqual((cp.plan_amount_usd("audit_once"), cp.plan_credits("audit_once")), (10, 110))
+            self.assertEqual((cp.plan_amount_usd("plan_unlock"), cp.plan_credits("plan_unlock")), (15, 235))
+            self.assertTrue(cp.plan_available("plan_unlock"))
+        with patch.dict(os.environ, {"ANALOOK_CREDIT_PRICING": ""}):
+            self.assertFalse(cp.plan_available("audit_once"))
+            self.assertEqual(cp.plan_credits("plan_unlock"), 0)
+
     def test_v2_checkout_total_matches_line_item(self):
         from modules import clink_payment as cp
         sent = {}
@@ -381,6 +395,12 @@ class ClinkWebhookTests(unittest.IsolatedAsyncioTestCase):
         self.cp._seen_events.clear()  # another machine / restart
         await self.cp.handle_webhook_event(self.ev("order.succeeded", sessionId="s1", orderId="o1"))
         self.assertEqual(100, self.balance["u1"])
+
+    async def test_plan_unlock_grants_once_per_preview(self):
+        meta = {"user_id": "u1", "product_key": "plan_unlock", "preview_id": "gp-abc"}
+        await self.cp.handle_webhook_event(self.ev("session.complete", sessionId="s20", metadata=dict(meta)))
+        await self.cp.handle_webhook_event(self.ev("session.complete", sessionId="s21", metadata=dict(meta)))
+        self.assertEqual(235, self.balance["u1"])
 
     async def test_subscription_grants_per_paid_invoice_only(self):
         await self.cp.handle_webhook_event(self.ev("session.complete", plan="pro", sessionId="s2"))

@@ -13,6 +13,16 @@ change, and what happened afterwards. Fill in "After" when the result is in.
 
 ---
 
+## D7 · 2026-12-10 · $15 entry pack; one report on its own: Growth Audit $10, full plan $15
+
+- **Decision (Iris):** "最小的充值包改成15美金吧；单份报告10美金能做吗" → "那就增长诊断10美金 完整报告15美金？" Margin floor: "利润率60%以上".
+- **Data (estimates, to recheck with a week of per-report cost records):** Growth Audit $2–4 per run, full plan $4–6. Clink fee 3.9% + $0.30. Growth Audit at $10: ~63% margin at $3 cost, ~53% at $4. Full plan at $15: ~61% at $5 cost, ~67% at $4. $15 / 150 credits: ~67% at the costliest use.
+- **Change:** top-up packs start at $15 / 150 credits (the $10 pack is retired; in-flight checkouts are still credited). `audit_once` ($10) grants the 110 credits of one Growth Audit and the page starts it after payment. `plan_unlock` ($15) is sold only against the buyer's own locked free preview, grants the 235 unlock credits once per preview, and the page unlocks it after payment.
+- **Known trade-off:** 250 credits for a full plan list at $25, so the $15 unlock undercuts packs and Pro for that one report. Kept because it is limited to one preview per account.
+- **After:** (recheck margins with a week of cost records)
+
+---
+
 ## D5 · 2026-12-10 · Autopilot checks are paid in credits; Team gets 1,000 credits
 
 - **Decision:** Iris, asked whether Pro makes money ("咱们pro能赚钱吗 我好怀疑"), picked "每次巡检扣 110 积分（推荐）", then: "Team版本赶紧优化一下 把利润率控制在60%以上"

@@ -44,11 +44,23 @@ MAX_GROWTH_PLAN_COMPETITORS = 3
 MAX_SCREENSHOT_PAGES = 20
 
 TOPUP_PACKS = (
-    {"usd": 10, "credits": 100},
+    {"usd": 15, "credits": 150},
     {"usd": 30, "credits": 330},
     {"usd": 100, "credits": 1150},
     {"usd": 300, "credits": 3600},
 )
+
+# Retired packs still credit checkouts that were opened before they were removed.
+RETIRED_TOPUP_PACKS = (
+    {"usd": 10, "credits": 100},
+)
+
+# One report bought on its own. The grant equals the task price, so the job starts or unlocks right after payment.
+# ``less``: credits already paid for the free preview of the same plan.
+ONE_OFF_PURCHASES = {
+    "audit_once": {"usd": 10, "task": "run_growth_audit"},
+    "plan_unlock": {"usd": 15, "task": "run_growth_plan", "less": "quick_scan"},
+}
 
 SUBSCRIPTIONS = {
     "pro": {"usd_per_month": 29, "credits_per_month": 350},
@@ -86,6 +98,11 @@ def task_credits(task: str, *, pages: int = 1) -> int:
     return credits
 
 
+def one_off_credits(plan: str) -> int:
+    spec = ONE_OFF_PURCHASES[plan]
+    return task_credits(spec["task"]) - (task_credits(spec["less"]) if spec.get("less") else 0)
+
+
 def estimate(task: str, *, competitors: int = 0, pages: int = 1) -> dict:
     """Quote a task before running it. Never charges."""
     if task not in _TASKS:
@@ -115,6 +132,7 @@ def catalogue() -> dict:
         "pricing_version": pricing_version(),
         "tasks": {name: estimate(name, competitors=1) for name in _TASKS},
         "topup_packs": list(TOPUP_PACKS),
+        "one_off": {k: {"usd": v["usd"], "task": v["task"]} for k, v in ONE_OFF_PURCHASES.items()},
         "subscriptions": SUBSCRIPTIONS,
         "refund_policy": REFUND_POLICY,
     }

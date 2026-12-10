@@ -476,6 +476,25 @@ async def create_checkout_session(request: Request):
         user_email = user.get("email", "")
         user_id = user.get("id", "")
 
+    metadata = None
+    if plan == "plan_unlock":
+        # Sold only against the buyer's own locked preview, so it cannot be bought as cheap credits.
+        from modules.report_v2 import service as report_v2
+        preview_id = str(body.get("preview_id") or "")
+        if not user:
+            return JSONResponse({"error": _msg("Please sign in first", "请先登录"), "code": "AUTH_REQUIRED"}, status_code=401)
+        if preview_id and preview_id not in report_v2.jobs:
+            replay = _fly_replay_if_foreign(request)
+            if replay:
+                return replay
+        found = await asyncio.to_thread(_load_report_v2, preview_id) if preview_id else None
+        view = (found or {}).get("view") or {}
+        if (not found or str(found["user_id"]) != str(user_id) or view.get("status") != "locked"
+                or not view.get("preview") or view.get("converted")):
+            return JSONResponse({"error": _msg("This preview has expired. Please start again.", "预览已失效，请重新开始"),
+                                 "code": "PREVIEW_EXPIRED"}, status_code=409)
+        metadata = {"preview_id": preview_id}
+
     success_url = body.get("success_url", "https://www.analook.com/?payment=success")
     cancel_url = body.get("cancel_url", "https://www.analook.com/pricing.html?payment=canceled")
 
@@ -486,6 +505,7 @@ async def create_checkout_session(request: Request):
             user_id=user_id,
             success_url=success_url,
             cancel_url=cancel_url,
+            metadata=metadata,
         )
     else:
         result = await _polar_create_checkout(

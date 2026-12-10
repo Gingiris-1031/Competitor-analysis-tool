@@ -102,7 +102,7 @@
               "name": "How much does a Growth Audit cost?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "110 credits per audit, refunded in full if the audit fails or misses the quality bar (70/100, no hard red lines). Credits can be purchased as top-up packs (e.g. $10 = 100 credits) or via the Pro plan ($29/month, 350 credits). The Team plan ($99/month, 1,200 credits, 5 seats) suits higher-volume use."
+                "text": "110 credits per audit, refunded in full if the audit fails or misses the quality bar (70/100, no hard red lines). Credits can be purchased as top-up packs (e.g. $15 = 150 credits) or via the Pro plan ($29/month, 350 credits). The Team plan ($99/month, 1,000 credits, 5 seats) suits higher-volume use."
               }
             },
             {
@@ -367,7 +367,7 @@
         return t;
     }
 
-    async function startAudit() {
+    async function startAudit(tries = 0) {
         const urlInput = document.getElementById('url-input').value.trim();
         const nameInput = document.getElementById('name-input')?.value.trim();
         if (!urlInput) {
@@ -392,8 +392,12 @@
             if (resp.status === 401) { window._analookAuth?.showModal?.(); return; }
             if (resp.status === 402) {
                 const need = data.required_credits || 110;
-                showToast({ kind: 'info', title: `积分不足，需要 ${need} 积分`, message: `一份增长诊断需要 ${need} 积分，正在跳转到定价页…`, duration: 3500 });
-                setTimeout(() => { window.location.href = '/zh/pricing.html'; }, 1800);
+                if (tries > 0) {
+                    showToast({ kind: 'info', title: '付款成功了吗？正在等积分到账…', duration: 4000 });
+                    setTimeout(() => startAudit(tries - 1), 5000);
+                    return;
+                }
+                showBuyAudit(need, urlInput, nameInput || '');
                 return;
             }
             if (!resp.ok) {
@@ -410,9 +414,41 @@
         }
     }
 
+    function showBuyAudit(need, url, name) {
+        let box = document.getElementById('ga-buy');
+        if (!box) {
+            box = document.createElement('div');
+            box.id = 'ga-buy';
+            box.className = 'mt-4 rounded-2xl border border-[color:var(--border)] bg-white p-4 text-left text-sm text-[color:var(--ink)]';
+            document.getElementById('start-btn').parentElement.after(box);
+        }
+        box.replaceChildren();
+        const p = document.createElement('p'); p.className = 'mb-3'; p.textContent = `积分不足：一份增长诊断需要 ${need} 积分。`;
+        const row = document.createElement('div'); row.className = 'flex flex-wrap items-center gap-3';
+        const buy = document.createElement('button'); buy.type = 'button'; buy.textContent = '单买这份诊断 · $10';
+        buy.className = 'bg-[color:var(--ink)] text-[color:var(--cream-bg)] font-medium px-5 py-2.5 rounded-full';
+        buy.onclick = async () => {
+            window.analookTrack?.('checkout_started', { plan: 'audit_once', surface: 'growth_audit' });
+            const back = location.origin + location.pathname + '?url=' + encodeURIComponent(url) + '&name=' + encodeURIComponent(name);
+            const r = await fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${window._analookAuth?.getToken?.() || ''}` },
+                body: JSON.stringify({ plan: 'audit_once', success_url: back + '&run=1', cancel_url: back }) });
+            const j = await r.json().catch(() => ({}));
+            if (j.url) location.href = j.url; else showToast({ kind: 'error', title: '没能打开付款页，请重试。' });
+        };
+        const plans = document.createElement('a'); plans.href = '/zh/pricing.html'; plans.textContent = '查看全部套餐'; plans.className = 'underline';
+        row.append(buy, plans); box.append(p, row);
+        window.analookTrack?.('paywall_viewed', { surface: 'growth_audit' });
+    }
+
     const params = new URLSearchParams(window.location.search);
     if (params.get('url')) {
         document.getElementById('url-input').value = params.get('url').replace(/^https?:\/\//, '');
+    }
+    if (params.get('name') && document.getElementById('name-input')) document.getElementById('name-input').value = params.get('name');
+    if (params.get('run') === '1' && params.get('url')) {
+        history.replaceState(null, '', location.pathname + '?url=' + encodeURIComponent(params.get('url')));
+        const go = () => window._analookAuth?.getToken?.() ? startAudit(12) : setTimeout(go, 500);
+        setTimeout(go, 800);
     }
     </script>
 <!-- ac:footer --><footer class="ac-footer"><div class="ac-wrap"><div class="ac-about"><a class="ac-brand" href="/zh/">Analook</a><p>Analook 是 Gingiris 出品的竞品研究与增长诊断工具。Gingiris 团队操盘过 30+ 次 Product Hunt 日榜第一。每条结论都对应公开来源，缺的数据如实说明，不靠猜。</p><a class="ac-gingiris" href="https://gingiris.com/" rel="noopener" target="_blank">Gingiris 出品 ↗</a></div><div class="ac-cols"><div><h2>产品</h2><ul><li><a href="/zh/workspace.html">竞品研究报告</a></li><li><a href="/zh/growth-audit.html">产品增长诊断</a></li><li><a href="/zh/open-source-growth-attribution.html">开源项目诊断</a></li><li><a href="/zh/autopilot.html">增长自动巡检</a></li><li><a href="/zh/timeline">官网演进时间线</a></li><li><a href="/zh/scorecard">增长记分卡</a></li><li><a href="/zh/docs/mcp.html">MCP 与 API</a></li><li><a href="/zh/pricing.html">定价</a></li></ul></div><div><h2>报告与研究</h2><ul><li><a href="/zh/reports/">全部样例报告</a></li><li><a href="/reports/cursor.html">Cursor 拆解</a></li><li><a href="/reports/linear.html">Linear 拆解</a></li><li><a href="/reports/vercel.html">Vercel 拆解</a></li><li><a href="/research/">研究</a></li><li><a href="/research/competitive-intelligence-market-2026.html">2026 竞品情报市场地图</a></li></ul></div><div><h2>对比</h2><ul><li><a href="/compare/similarweb.html">Analook 对比 SimilarWeb</a></li><li><a href="/compare/semrush.html">Analook 对比 Semrush</a></li><li><a href="/compare/ahrefs.html">Analook 对比 Ahrefs</a></li><li><a href="/compare/crayon.html">Analook 对比 Crayon</a></li><li><a href="/compare/klue.html">Analook 对比 Klue</a></li><li><a href="/compare/visualping.html">Analook 对比 Visualping</a></li><li><a href="/compare/owler.html">Analook 对比 Owler</a></li><li><a href="/zh/comparison.html">全部对比</a></li></ul></div><div><h2>替代方案</h2><ul><li><a href="/alternatives/similarweb.html">SimilarWeb 替代方案</a></li><li><a href="/alternatives/semrush.html">Semrush 替代方案</a></li><li><a href="/alternatives/ahrefs.html">Ahrefs 替代方案</a></li><li><a href="/alternatives/klue.html">Klue 替代方案</a></li><li><a href="/alternatives/crayon.html">Crayon 替代方案</a></li><li><a href="/alternatives/moz.html">Moz 替代方案</a></li><li><a href="/alternatives/spyfu.html">SpyFu 替代方案</a></li><li><a href="/alternatives/">全部替代方案</a></li></ul></div><div><h2>资源</h2><ul><li><a href="/zh/blog/">博客</a></li><li><a href="/blog/competitive-analysis-guide-2026.html">竞品分析指南</a></li><li><a href="/blog/competitive-analysis-template-2026.html">竞品分析模板</a></li><li><a href="/blog/how-to-find-competitor-traffic-sources.html">查竞品流量来源</a></li><li><a href="/blog/product-hunt-launch-strategy.html">Product Hunt 发布策略</a></li><li><a href="https://gingiris.tools/" rel="noopener" target="_blank">Gingiris 增长手册</a></li><li><a href="/llms.txt">llms.txt</a></li></ul></div><div><h2>公司</h2><ul><li><a href="https://gingiris.com/" rel="noopener" target="_blank">Gingiris</a></li><li><a href="/zh/contact.html">联系我们</a></li><li><a href="/zh/partners.html">合作伙伴</a></li><li><a href="/zh/terms.html">服务条款</a></li><li><a href="/zh/privacy.html">隐私政策</a></li></ul></div></div><div class="ac-legal"><span>© 2026 Gingiris. 保留所有权利。</span><span>analook.com</span></div></div></footer><!-- /ac:footer -->
