@@ -62,5 +62,21 @@ class AisaBalanceTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(("ok", 387.42), (ok["status"], ok["balance_usd"]))
 
 
+class OpenRouterBalanceTest(unittest.IsolatedAsyncioTestCase):
+    async def test_unlimited_key_reports_account_credits(self):
+        import httpx
+        from modules import api_balances
+
+        def reply(req):
+            if req.url.path.endswith("/credits"):
+                return httpx.Response(200, json={"data": {"total_credits": 60, "total_usage": 39.79}})
+            return httpx.Response(200, json={"data": {"usage": 14.2, "limit": None}})
+
+        client = httpx.AsyncClient(transport=httpx.MockTransport(reply))
+        with patch.dict("os.environ", {"OPENROUTER_API_KEY": "k"}):
+            result = await api_balances._openrouter(client)
+        self.assertEqual(20.21, result["balance_usd"])
+
+
 if __name__ == "__main__":
     unittest.main()

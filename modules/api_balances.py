@@ -117,6 +117,11 @@ async def _openrouter(c: httpx.AsyncClient) -> dict:
         usage = float(data.get("usage") or 0)
         limit = data.get("limit")
         balance = (float(limit) - usage) if limit is not None else None
+        if balance is None:
+            cr = await c.get("https://openrouter.ai/api/v1/credits", headers={"Authorization": f"Bearer {key}"})
+            if cr.status_code == 200:
+                credits = (cr.json() or {}).get("data") or {}
+                balance = round(float(credits.get("total_credits") or 0) - float(credits.get("total_usage") or 0), 2)
         return {
             "provider":     "OpenRouter",
             "status":       "ok",
