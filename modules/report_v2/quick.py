@@ -85,6 +85,8 @@ _CLAIM_EN = [
     (re.compile(r"自然流量估算 (\S+)/月"), r"organic traffic (est.) \1/mo"),
     (re.compile(r"付费关键词 (\S+) 个"), r"paid keywords \1"),
     (re.compile(r"最近 (\d+) 条帖子"), r"Last \1 posts"),
+    (re.compile(r"Wayback 显示域名最早 (\S+)，但有 (\S+) 年快照空档,当前运营可能从 (\S+) 起,不是 (\S+)"),
+     r"Wayback shows the domain first seen at \1, but with a \2-year snapshot gap; current operation likely started around \3, not \4"),
     (re.compile(r"(免费版|试用)：(有|无|True|False)"), lambda m: ("Free plan: " if m.group(1) == "免费版" else "Trial: ")
      + ("yes" if m.group(2) in ("有", "True") else "no")),
 ] + [(re.compile(re.escape(zh)), en) for zh, en in (
@@ -121,6 +123,16 @@ _GAP_AS_FACT = re.compile(
     r"打不开|无法访问|访问不了|没有标题|缺少标题|无标题|没有(?:meta )?描述|缺少描述", re.I)
 
 
+_CJK = re.compile(r"[\u3400-\u9fff]+")
+
+
+def _foreign_cjk(text: str, items: list[dict]) -> bool:
+    """English text with Chinese that is not quoted from the captured evidence (a copied label, not a name)."""
+    captured = " ".join(f"{i.get('entity', '')} {claim_label(i.get('claim', ''), 'en')}" for i in items)
+    captured = " ".join(_CJK.findall(captured))
+    return any(run not in captured for run in _CJK.findall(text))
+
+
 def source_label(source: str, lang: str) -> str:
     if lang != "en":
         return source
@@ -138,13 +150,16 @@ def validate(raw: dict, items: list[dict], lang: str = "zh") -> dict | None:
         text = str(p.get("text") or "").strip()
         if not text or not ids or any(e not in by_id for e in ids) or _GAP_AS_FACT.search(text):
             continue
+        if lang == "en" and _foreign_cjk(text, items):
+            continue
         cited = re.findall(r"E\d+", text)
         if any(e not in by_id for e in cited):
             continue
         if not _numbers_sourced(text, [by_id[e] for e in set(ids) | set(cited)]):
             continue
         so_what = str(p.get("so_what") or "").strip()
-        if so_what and (not _numbers_sourced(so_what, items) or _GAP_AS_FACT.search(so_what)):
+        if so_what and (not _numbers_sourced(so_what, items) or _GAP_AS_FACT.search(so_what)
+                        or (lang == "en" and _foreign_cjk(so_what, items))):
             so_what = ""
         points.append({
             "text": text,
@@ -156,7 +171,7 @@ def validate(raw: dict, items: list[dict], lang: str = "zh") -> dict | None:
     if not points:
         return None
     headline = str(raw.get("headline") or "").strip()
-    if not _numbers_sourced(headline, items) or _GAP_AS_FACT.search(headline):
+    if not _numbers_sourced(headline, items) or _GAP_AS_FACT.search(headline) or (lang == "en" and _foreign_cjk(headline, items)):
         headline = ""
     if not headline:
         lead = next((p for p in points if p["so_what"]), None)
@@ -173,7 +188,7 @@ async def take(llm, registry, brand: str, competitors: list[str], lang: str) -> 
     rivals = ", ".join(competitors) or ("its closest alternatives" if en else "同类产品")
     system = _SYSTEM["en" if en else "zh"].format(brand=brand, competitors=rivals)
     text = await asyncio.wait_for(
-        llm.chat(system, "证据表 / Evidence table:\n" + registry.render(), role="quick", max_tokens=900, retries=1),
+        llm.chat(system, "证据表 / Evidence table:\n" + registry.render(lang=lang), role="quick", max_tokens=900, retries=1),
         timeout=QUICK_TIMEOUT_S,
     )
     return validate(_parse(text), registry.items, lang)

@@ -791,6 +791,27 @@ class QuickTakeTests(unittest.TestCase):
             {"text": "Paddle 月访问 769,679 [E2]", "evidence": ["E2"]}]}, self.ITEMS, "en")
         self.assertEqual([p["text"] for p in q["points"]], ["Paddle 月访问 769,679 [E2]"])
 
+    def test_english_take_drops_copied_chinese_labels_but_keeps_quoted_names(self):
+        from modules.report_v2.quick import validate
+        items = [{"id": "E1", "entity": "Topvox", "source": "定价页实抓", "date": "2026-12", "url": "https://x.test",
+                  "claim": "收费模式：subscription｜Basic: 月付 9.99"},
+                 {"id": "E2", "entity": "知乎", "source": "官网实抓", "date": "2026-12", "url": "https://y.test",
+                  "claim": "标题：知乎 - 有问题，就会有答案"}]
+        q = validate({"headline": "", "points": [
+            {"text": "Topvox charges 月付 9.99 [E1]", "evidence": ["E1"]},
+            {"text": "知乎 leads with the hero '有问题，就会有答案' [E2]", "evidence": ["E2"],
+             "so_what": "Copy this 打法"}]}, items, "en")
+        self.assertEqual([p["text"] for p in q["points"]], ["知乎 leads with the hero '有问题，就会有答案' [E2]"])
+        self.assertEqual(q["points"][0]["so_what"], "")
+
+    def test_english_evidence_rendered_for_the_model_has_no_chinese_labels(self):
+        reg = Registry("2026-12-10")
+        reg.add("Topvox", "pricing", "收费模式：subscription｜免费版：无｜Basic: 月付 9.99", source="定价页实抓")
+        reg.gap("Topvox", "site_history", "没有可用的历史存档", "A1")
+        out = reg.render(lang="en")
+        self.assertIsNone(re.search(r"[\u4e00-\u9fff]", out), out)
+        self.assertIn("收费模式", reg.render())
+
     def test_keeps_sourced_points_and_attaches_evidence(self):
         from modules.report_v2.quick import validate
         q = validate({"headline": "Paddle 更大", "points": [

@@ -351,6 +351,7 @@ class Engine:
     async def preview(self, col: dict) -> dict:
         """Free preview of a growth plan: the verdict card and A0 written straight from the evidence, one fix pass."""
         self.reg, self.audit_date = col["registry"], col["audit_date"]
+        self.reg.lang = self.lang
         await self._card()
         await self._write("A0")
         issues = R.check({"A0": self.chapters["A0"]}, self.card, self.reg.ids(), self.lang, self.audit_date,
@@ -443,6 +444,7 @@ class Engine:
             col = await collect(self.brand, self.competitors, market_db=self.market_db, data_budget_usd=self.data_budget,
                                 use_similarweb="brand" if self.kind == "audit" else True)
         self.reg, self.audit_date = col["registry"], col["audit_date"]
+        self.reg.lang = self.lang
         self.progress("collected", len(self.reg.items))
         t_collect = time.time() - t0
         await asyncio.gather(*[self._write(c[0]) for c in self.a_chapters])
