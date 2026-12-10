@@ -13,6 +13,13 @@ change, and what happened afterwards. Fill in "After" when the result is in.
 
 ---
 
+## D4 · 2026-12-10 · Retire the legacy engine; AIsa is the only model and data provider
+
+- **Decision:** Iris: "旧版本就可以删了"; "直接全部都是新的 旧版本不用保留"; on the migration: "开始做吧"
+- **Data:** every new report (growth plan, Growth Audit, quick scan, OSS diagnosis; web and MCP) already ran on the v2 engine. The old engine was still reachable through Growth Autopilot (0 subscriptions on 2026-12-10), Q&A and translation on pre-v2 reports, and two debug endpoints. Those paths were the only users of DeepSeek, DataForSEO, SerpAPI, UnifAPI and OrcaRouter.
+- **Change:** Autopilot now runs a v2 Growth Audit each period (not billed), diffs the 3 next actions and 3 things to avoid from its conclusion card, and writes the recap with the v2 LLM. Q&A on old reports is removed; old reports stay readable, shareable and downloadable, and only translations already saved can still be switched. About 9,000 lines of legacy code deleted; balance checks cover AIsa, OpenRouter, TinyFish, Resend, GitHub and Polar.
+- **After:** DataForSEO, DeepSeek, SerpAPI, UnifAPI and OrcaRouter usage should stay at $0 after deploy; then their keys can be removed from Fly and the accounts left to lapse.
+
 ## D3 · 2026-12-10 · Free preview = verdict card + A0, the rest behind the paywall
 
 - **Decision:** Iris: "现在30积分能看整体报告的10%吗 余下的让用户付费解锁"; "或者你可以出第一章节 + 关键结论，放在最开头，然后触发paywall引导付费"; on the plan: "可以 按照这个做吧 成本控制在1美金每个用户"

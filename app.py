@@ -15,7 +15,6 @@ from traceroot import observe
 from typing import Optional
 from urllib.parse import quote, urlparse
 
-from modules.growth_strategy import build_qa_playbook_context
 from modules.supabase_client import (
     verify_token_and_get_user,
     get_user_profile, save_report_to_db, list_user_reports,
@@ -377,16 +376,7 @@ async def health_check():
     from modules.supabase_client import get_supabase, supabase_required
 
     keys = {
-        "ORCAROUTER_API_KEY": bool(os.environ.get("ORCAROUTER_API_KEY", "").strip()),
         "OPENROUTER_API_KEY":  bool(os.environ.get("OPENROUTER_API_KEY", "").strip()),
-        "DEEPSEEK_API_KEY": bool(os.environ.get("DEEPSEEK_API_KEY", "").strip()),
-        "TWITTERAPI_IO_KEY": bool(os.environ.get("TWITTERAPI_IO_KEY", "").strip()),
-        "SERPAPI_KEY": bool(os.environ.get("SERPAPI_KEY", "").strip()),
-        "DATAFORSEO_B64": bool(os.environ.get("DATAFORSEO_B64", "").strip()),
-        "BRAVE_SEARCH_API_KEY": bool(os.environ.get("BRAVE_SEARCH_API_KEY", "").strip()),
-        "APIFY_API_TOKEN": bool(os.environ.get("APIFY_API_TOKEN", "").strip()),
-        "SEOREVIEWTOOLS_KEY": bool(os.environ.get("SEOREVIEWTOOLS_KEY", "").strip()),
-        "PRODUCTHUNT_TOKEN": bool(os.environ.get("PRODUCTHUNT_TOKEN", "").strip()),
         "SUPABASE_URL": bool(os.environ.get("SUPABASE_URL", "").strip()),
         "POLAR_ACCESS_TOKEN": bool(os.environ.get("POLAR_ACCESS_TOKEN", "").strip()),
         "CLINK_SECRET_KEY": bool(os.environ.get("CLINK_SECRET_KEY", "").strip()),
@@ -405,13 +395,6 @@ async def health_check():
         "keys": keys,
     }
 
-    # Cache stats — surface cache_hit_rate so we can verify the TTL cache
-    # is actually saving DataForSEO bills. Cheap call (one COUNT/SUM query).
-    try:
-        from modules.audit_cache import stats as _cache_stats
-        body["audit_cache"] = await _cache_stats()
-    except Exception:
-        body["audit_cache"] = {"sources": {}, "available": False}
     if degraded:
         body["warning"] = (
             "SUPABASE_URL is set but client failed to initialize — "
@@ -469,30 +452,6 @@ async def health_check_live():
     """Liveness probe — process is up. Always 200. Use this for Railway's
     container healthcheck if you want one."""
     return {"status": "live"}
-
-
-@app.get("/api/test-llm")
-async def test_llm():
-    """Debug: direct LLM test to diagnose AI failure."""
-    from modules.ai_summary import _call_llm
-    result = await _call_llm("Reply with exactly: PONG")
-    return result
-
-
-@app.get("/api/test-llm-full")
-async def test_llm_full():
-    """Debug: test full generate_ai_summary with minimal data."""
-    try:
-        from modules.ai_summary import generate_ai_summary
-        result = await generate_ai_summary(
-            "TestProduct", "https://test.com",
-            {"domain": "test.com", "current_site": {"slogan": "Test product"}},
-            {"channels": {}}, {}, {},
-        )
-        return {"ai_success": result.get("success"), "ai_source": result.get("source"),
-                "ai_len": len(result.get("content", "")), "ai_note": result.get("note", "")[:200]}
-    except Exception as e:
-        return {"error": str(e)[:200]}
 
 
 # =========================================================================
@@ -975,46 +934,6 @@ def _growth_audit_response(job: dict) -> dict:
     if job["status"] == "failed":
         response["error"] = job.get("error", "Unknown error")
     return response
-
-
-async def _checkpoint_growth_audit(job_id: str, job: dict) -> None:
-    """Persist enough state to resume an audit after a Fly machine rolls.
-
-    Growth Audit work is deliberately asynchronous, so a rolling deploy can
-    otherwise kill the task between poll requests. The completed report already
-    uses this table; saving the initial checkpoint makes the unfinished state
-    recoverable too.
-    """
-    try:
-        from modules.supabase_client import get_supabase
-        sb = get_supabase()
-        if not sb:
-            return
-        state = {
-            "_partial": True,
-            "lang": job.get("lang", "zh"),
-            "_growth_audit_job": {
-                "status": job.get("status", "running"),
-                "progress": job.get("progress") or {},
-                "timing": job.get("timing") or {},
-                "credit_charge": job.get("credit_charge"),
-            },
-        }
-        sb.table("reports").upsert({
-            "id": job_id,
-            "user_id": job.get("user_id"),
-            "url": job.get("url"),
-            "product_name": job.get("product_name") or "Growth Audit",
-            "report": state,
-            "markdown": "",
-            "is_public": True,
-            "status": "running",
-        }).execute()
-    except Exception as exc:
-        # The live in-memory path remains available if persistence is briefly
-        # unavailable; do not reject an already-paid audit for a checkpoint IO
-        # failure.
-        log.error("Failed to checkpoint growth audit %s: %s", job_id, exc)
 
 
 async def _mark_growth_audit_failed(job_id: str, job: dict | None = None) -> None:
@@ -1907,99 +1826,6 @@ async def autopilot_dashboard(sub_id: str, request: Request):
     }
 
 
-@app.post("/api/audit/qa")
-async def audit_qa(request: Request):
-    """Q&A endpoint for the share-audit page. Asks DeepSeek a question
-    grounded in the audit's three reports + site_data_summary.
-
-    Auth: optional. Anonymous viewers (no JWT) get a smaller rate-limit.
-    """
-    try:
-        body = await request.json()
-    except Exception:
-        return JSONResponse({"error": "Invalid JSON body."}, status_code=400)
-
-    job_id   = (body.get("job_id") or "").strip()
-    question = (body.get("question") or "").strip()
-    history  = body.get("history") or []
-    if not job_id or not question:
-        return JSONResponse({"error": "job_id and question are required."}, status_code=400)
-
-    # Identity — JWT preferred, fallback to a visitor cookie/header.
-    user = await _extract_user(request)
-    user_id = user["id"] if user else None
-    plan    = None
-    if user_id:
-        try:
-            from modules.supabase_client import get_supabase
-            sb = get_supabase()
-            if sb:
-                rs = sb.table("profiles").select("plan_type").eq("id", user_id).execute()
-                plan = (rs.data or [{}])[0].get("plan_type")
-        except Exception:
-            pass
-
-    # Visitor ID for anon rate limiting. We accept a client-supplied id
-    # (a hash kept in localStorage); falls back to IP + UA.
-    visitor_id = (body.get("visitor_id") or "").strip()
-    if not visitor_id:
-        ip = (request.headers.get("x-forwarded-for") or request.client.host or "").split(",")[0].strip()
-        ua = (request.headers.get("user-agent") or "")[:120]
-        import hashlib as _hl
-        visitor_id = _hl.sha1((ip + "::" + ua).encode("utf-8")).hexdigest()[:24]
-
-    from modules.audit_qa import answer_question
-    result = await answer_question(
-        job_id=job_id,
-        question=question,
-        history=history,
-        user_id=user_id,
-        visitor_id=visitor_id,
-        plan=plan,
-        jobs_dict=_growth_audit_jobs,
-    )
-
-    if result.get("status") == "rate_limited":
-        return JSONResponse(result, status_code=429)
-    if result.get("status") == "not_found":
-        return JSONResponse(result, status_code=404)
-    if result.get("status") in ("llm_error", "empty"):
-        return JSONResponse(result, status_code=503 if result.get("status") == "llm_error" else 400)
-    return result
-
-
-@app.get("/api/audit/qa/{job_id}")
-async def audit_qa_history(job_id: str, request: Request):
-    """Return the most recent Q&A exchanges for an audit so the slide-in
-    panel can re-hydrate when a user reloads the share page."""
-    try:
-        from modules.supabase_client import get_supabase
-        sb = get_supabase()
-        if not sb:
-            return {"history": []}
-        # Identity gate — we return only the caller's own exchanges. For
-        # anonymous viewers, this means filtering by their visitor_id which
-        # the client passes back. Logged-in users get their own user_id.
-        user = await _extract_user(request)
-        user_id = user["id"] if user else None
-        visitor_id = (request.query_params.get("visitor_id") or "").strip()
-
-        q = sb.table("audit_qa").select(
-            "question,answer,cited_section,created_at,refused"
-        ).eq("audit_job_id", job_id).order("created_at", desc=False).limit(20)
-        if user_id:
-            q = q.eq("user_id", user_id)
-        elif visitor_id:
-            q = q.eq("visitor_id", visitor_id).is_("user_id", "null")
-        else:
-            return {"history": []}
-        rs = q.execute()
-        return {"history": rs.data or []}
-    except Exception as e:
-        log.warning("audit_qa_history failed: %s", e)
-        return {"history": []}
-
-
 @app.get("/api/admin/api-balances")
 async def admin_api_balances(request: Request):
     """Return live balance / health for every third-party API the app uses.
@@ -2338,6 +2164,9 @@ async def admin_user_metrics(request: Request):
     }
 
 
+_background_ticks: set = set()
+
+
 @app.post("/api/admin/autopilot/tick")
 async def autopilot_tick(request: Request):
     """Cron entry point — runs the autopilot worker for due subscriptions.
@@ -2361,9 +2190,11 @@ async def autopilot_tick(request: Request):
     from modules.autopilot_worker import tick_due
     from modules.provider_alerts import check_and_alert
     provider_health = await check_and_alert()
-    result = await tick_due(limit=limit)
-    result["provider_health"] = provider_health
-    return result
+    # Each subscription is a ~10 minute v2 audit: run them after the response, not inside the cron request.
+    task = asyncio.create_task(tick_due(limit=limit, persist=_persist_report_v2))
+    _background_ticks.add(task)
+    task.add_done_callback(_background_ticks.discard)
+    return {"started": True, "limit": limit, "provider_health": provider_health}
 
 
 
@@ -2906,11 +2737,6 @@ async def public_reports():
     return {"reports": (await _public_reports_data())[:_GALLERY_LIMIT]}
 
 
-# In-flight (job_id, target) translation runs on THIS machine — prevents
-# duplicate LLM spend when the frontend polls while a run is active.
-_translations_inflight: set = set()
-
-
 @app.post("/api/report/{job_id}/translate")
 async def translate_report(job_id: str, request: Request):
     """One-click report language toggle (Iris 2026-07-07 feature).
@@ -2973,63 +2799,9 @@ async def translate_report(job_id: str, request: Request):
     if cached:
         return {"target": target, "docs": cached, "cached": True}
 
-    # ── Collect the translatable documents by shape ──
-    if isinstance(report.get("reports"), dict):          # growth-audit
-        docs = {k: v for k, v in report["reports"].items()
-                if isinstance(v, str) and v.strip()}
-    else:                                                 # competitor analysis
-        ai = ((report.get("sections") or {}).get("ai_insights") or {})
-        docs = {}
-        if isinstance(ai.get("content"), str) and ai["content"].strip():
-            docs["ai_insights"] = ai["content"]
-    if not docs:
-        return JSONResponse({"error": "Nothing translatable in this report"}, status_code=422)
-
-    # ── Async translation (NB: MUST NOT translate inline). Full-document
-    # LLM translation takes 60-180s; Fly's proxy idle-timeout kills the
-    # response first (observed 2026-07-07: curl got empty bodies at 240s).
-    # Instead: mark in-flight, run in background, persist to Supabase, and
-    # let the frontend re-POST this endpoint every few seconds — the cache
-    # branch above returns the finished docs once persisted. The inflight
-    # guard is per-machine only; a poll landing on the sibling machine may
-    # start a duplicate LLM run (~$0.01 wasted, results converge) — known
-    # trade-off, acceptable at current traffic.
-    inflight_key = (job_id, target)
-    if inflight_key in _translations_inflight:
-        return JSONResponse({"status": "translating", "target": target}, status_code=202)
-
-    _translations_inflight.add(inflight_key)
-
-    async def _translate_and_persist():
-        try:
-            from modules.translate_report import translate_docs
-            translated = await translate_docs(docs, target)
-            report.setdefault("_translations", {})[target] = translated
-            try:
-                path = os.path.join(REPORTS_DIR, f"{job_id}.json")
-                if os.path.exists(path):
-                    with open(path, "r", encoding="utf-8") as f:
-                        data = _json.load(f)
-                    data["report"] = report
-                    with open(path, "w", encoding="utf-8") as f:
-                        _json.dump(data, f, ensure_ascii=False, default=str)
-            except Exception:
-                pass
-            try:
-                from modules.supabase_client import get_supabase
-                sb = get_supabase()
-                if sb:
-                    sb.table("reports").update({"report": report}).eq("id", job_id).execute()
-            except Exception as e:
-                log.warning("Translation persisted to disk only (Supabase update failed): %s", e)
-            log.info("Report %s translated → %s (%d docs)", job_id, target, len(translated))
-        except Exception as e:
-            log.error("Report translation failed for %s → %s: %s", job_id, target, e)
-        finally:
-            _translations_inflight.discard(inflight_key)
-
-    asyncio.create_task(_translate_and_persist())
-    return JSONResponse({"status": "translating", "target": target}, status_code=202)
+    return JSONResponse({"error": _msg("This older report has no translation. New reports can switch language.",
+                                       "这份旧报告没有译文，新版报告可以一键切换语言。"),
+                         "code": "TRANSLATION_UNAVAILABLE"}, status_code=404)
 
 
 @app.get("/api/export/{job_id}")
@@ -3195,79 +2967,6 @@ async def shared_report_page_zh(job_id: str, request: Request):
         qs = ("?" + request.url.query) if request.url.query else ""
         return RedirectResponse(url=f"/share/audit/{job_id}{qs}", status_code=302)
     return await _serve_report_shell("static/zh/workspace.html", job_id, zh=True)
-
-
-class QARequest(BaseModel):
-    job_id: str
-    question: str
-
-
-@app.post("/api/qa")
-async def ask_question(req: QARequest):
-    job = jobs.get(req.job_id)
-    if not job or not job["report"]:
-        return JSONResponse({"error": "Report not ready"}, status_code=202)
-
-    from modules.ai_summary import _build_context, _call_llm
-    from modules.web_search import search_and_summarize
-
-    context = _build_context(
-        job["product_name"], job["url"],
-        job["results"].get("website", {}),
-        job["results"].get("social", {}),
-        job["results"].get("traffic", {}),
-        job["results"].get("producthunt", {}),
-    )
-    prev_insights = job["results"].get("ai_summary", {}).get("content", "")
-
-    triggers = ["复盘", "怎么做", "如何", "案例", "策略", "时间线", "历史", "故事", "经历", "方法", "用户", "interview", "100", "决策", "做对", "为什么", "增长", "渠道", "launch", "发布", "融资", "团队", "创始人", "起步", "早期"]
-    needs_search = any(t in req.question for t in triggers)
-
-    web_context = ""
-    search_results = []
-    if needs_search:
-        web_data = await search_and_summarize(f"{job['product_name']} {req.question}")
-        if web_data.get("success"):
-            search_results = web_data.get("search_results", [])
-            pages = web_data.get("fetched_pages", [])
-            web_context = "\n\n".join(
-                f"### [{p['title']}]({p['url']})\n{p.get('content', p.get('snippet', ''))[:1500]}"
-                for p in pages[:3]
-            )
-
-    growth_strategy = job["results"].get("growth_strategy", {})
-    playbook_context = build_qa_playbook_context(growth_strategy, req.question)
-
-    prompt = f"""你是一位资深的出海产品增长顾问（拥有帮助产品从 0 到 60K GitHub stars 的实战经验）。用户正在分析竞品 **{job['product_name']}** ({job['url']})。
-
-## 已有调研数据
-{context}
-
-## 之前的分析总结
-{prev_insights[:1500]}
-"""
-    if web_context:
-        prompt += f"""
-## 联网搜索结果
-{web_context[:4000]}
-"""
-    if playbook_context:
-        prompt += playbook_context
-
-    prompt += f"""
-
-## 用户追问
-{req.question}
-
-请基于以上所有数据精准回答。如果引用了搜索结果，标注来源链接。中文回答，简洁直接，有数据支撑。"""
-
-    result = await _call_llm(prompt)
-    return {
-        "answer": result.get("content", ""),
-        "success": result.get("success", False),
-        "web_searched": needs_search,
-        "sources": [{"title": s["title"], "url": s["url"]} for s in search_results[:5]] if search_results else [],
-    }
 
 
 # Serve static files

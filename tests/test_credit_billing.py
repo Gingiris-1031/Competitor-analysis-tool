@@ -226,32 +226,6 @@ if __name__ == "__main__":
     unittest.main()
 
 
-class GrowthAuditResumeTest(unittest.IsolatedAsyncioTestCase):
-    async def test_checkpoint_keeps_charge_for_resumed_refund(self):
-        import app as app_module
-
-        charge = {"charge_id": "c1", "user_id": "u1", "amount": 60, "source": "profile",
-                  "key_id": None, "refunded": 0}
-        sb = MagicMock()
-        with patch("modules.supabase_client.get_supabase", return_value=sb):
-            await app_module._checkpoint_growth_audit("ga-1", {
-                "status": "running", "url": "https://x.com", "user_id": "u1", "credit_charge": charge,
-            })
-        saved = sb.table.return_value.upsert.call_args.args[0]["report"]
-        sb.table.return_value.select.return_value.eq.return_value.limit.return_value.execute.return_value = \
-            SimpleNamespace(data=[{"id": "ga-1", "user_id": None, "url": "https://x.com",
-                                   "product_name": "x", "report": saved, "status": "running"}])
-        app_module._growth_audit_jobs.pop("ga-1", None)
-        refund = AsyncMock()
-        with patch("modules.supabase_client.get_supabase", return_value=sb), \
-                patch.object(app_module, "_refund_job_charge", refund), \
-                patch.object(app_module, "_mark_growth_audit_failed", AsyncMock()):
-            job = await app_module._restore_growth_audit("ga-1")
-        app_module._growth_audit_jobs.pop("ga-1", None)
-        self.assertEqual(("failed", charge), (job["status"], job["credit_charge"]))
-        refund.assert_awaited_once_with(job, "growth_audit_failed_refund")
-
-
 class ReportPrivacyTest(unittest.TestCase):
     def test_resume_checkpoint_is_not_served(self):
         import app as app_module

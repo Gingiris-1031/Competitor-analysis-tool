@@ -18,7 +18,7 @@ Tools:
   - get_report(job_id)                             owner-only → full JSON
   - get_report_markdown(job_id)                    owner-only → markdown text
   - list_my_reports()                              auth-required → user's history
-  - run_growth_audit(url, product_name?, lang?)    auth-required → 3-report audit (10 credits)
+  - run_growth_audit(url, product_name?, lang?)    auth-required → v2 Growth Audit
   - get_growth_audit(job_id)                       owner-only → audit reports
   - browse_public_reports(category?, limit?, offset?) public → gallery discovery
 """

@@ -16,8 +16,7 @@ class SharePageBrandTests(unittest.TestCase):
         html = (ROOT / "static/share-audit.html").read_text(encoding="utf-8")
         self.assertIn("function applyChrome()", html)
         self.assertIn('"tab_exec": "\\ud83d\\udccb \\u6267\\u884c\\u6458\\u8981"', html)
-        self.assertIn("syncSuggestions();\n    }", html)
-        self.assertEqual(4, html.count('data-lang="en" data-q='))
+        self.assertNotIn("/api/audit/qa", html)
 
     def test_auth_email_templates_are_bilingual(self):
         for path in (ROOT / "docs/email-templates/supabase-auth").glob("*.html"):

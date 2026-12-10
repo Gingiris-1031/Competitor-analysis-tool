@@ -52,7 +52,7 @@ class AutopilotDigestLanguage(unittest.TestCase):
     def test_fallback_summary_is_chinese(self):
         async def none(*a, **k):
             return None
-        with patch.object(w, "_try_openrouter", none), patch.object(w, "_try_deepseek", none):
+        with patch.object(w, "_llm_recap", none):
             text = asyncio.run(w._weekly_summary_prose("Acme", DIFF, "https://acme.dev", "zh"))
         self.assertIn("已解决 1 个", text)
 

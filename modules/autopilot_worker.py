@@ -1,10 +1,10 @@
 """Autopilot Phase 2 — worker that ticks due subscriptions.
 
 Pipeline per due subscription:
-  1. run_growth_audit(target_url)
-  2. extract findings → insert snapshot
+  1. v2 Growth Audit of target_url (report_v2 engine, not billed)
+  2. findings from its conclusion card → insert snapshot
   3. diff against previous snapshot
-  4. LLM weekly-summary prose (DeepSeek; OpenRouter fallback)
+  4. LLM weekly-summary prose (report_v2 LLM, deterministic fallback)
   5. send digest email via Resend
   6. reschedule next_run_at + reset/inc failure counter
 
@@ -35,7 +35,7 @@ from . import autopilot as ap
 log = logging.getLogger(__name__)
 
 
-# ─── LLM (DeepSeek primary, OpenRouter fallback) ─────────────────────────────
+# ─── Weekly summary ──────────────────────────────────────────────────────────
 
 
 async def _weekly_summary_prose(product_name: str, diff: dict, target_url: str, lang: str = "en") -> str:
@@ -71,18 +71,7 @@ async def _weekly_summary_prose(product_name: str, diff: dict, target_url: str, 
         f"DATA:\n{facts}\n\nWRITE THE RECAP:"
     )
 
-    # Same resilient 0→A→B→C chain as growth_audit._call_llm_long: OrcaRouter
-    # free → OpenRouter deepseek-v4-flash → DeepSeek direct → OpenRouter Claude.
-    # Deterministic template below is the ultimate fallback if all are unreachable.
-    from .orcarouter import try_orca
-    orca = await try_orca([{"role": "user", "content": prompt}],
-                          max_tokens=400, temperature=0.4, title="Analook Autopilot")
-    text = (
-        (orca or {}).get("content")
-        or await _try_openrouter(prompt, "deepseek/deepseek-v4-flash")
-        or await _try_deepseek(prompt)
-        or await _try_openrouter(prompt, "anthropic/claude-sonnet-4")
-    )
+    text = await _llm_recap(prompt)
     if text:
         return text.strip()
 
@@ -117,65 +106,45 @@ async def _weekly_summary_prose(product_name: str, diff: dict, target_url: str, 
     return " ".join(parts)
 
 
-# Fast-failover timeout: ~10s connect (dead provider → next path fast),
-# generous read for the short generation. One attempt per provider.
-_LLM_TIMEOUT = httpx.Timeout(connect=10.0, read=45.0, write=10.0, pool=10.0)
-
-
-def _final_content(data: dict) -> Optional[str]:
-    """Read ONLY the answer text — never DeepSeek V4's reasoning_content."""
-    msg = ((data.get("choices") or [{}])[0] or {}).get("message", {}) or {}
-    return msg.get("content") or None
-
-
-async def _try_deepseek(prompt: str) -> Optional[str]:
-    key = (os.environ.get("DEEPSEEK_API_KEY") or "").strip()
-    if not key:
-        return None
-    model = os.environ.get("DEEPSEEK_MODEL", "deepseek-v4-flash")
+async def _llm_recap(prompt: str) -> Optional[str]:
+    from .report_v2.llm import LLM
     try:
-        async with httpx.AsyncClient(timeout=_LLM_TIMEOUT) as c:
-            r = await c.post(
-                "https://api.deepseek.com/chat/completions",
-                headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
-                json={
-                    "model": model,
-                    "messages": [{"role": "user", "content": prompt}],
-                    "temperature": 0.4,
-                    "max_tokens": 400,
-                },
-            )
-            if r.status_code != 200:
-                log.warning("deepseek weekly-summary http %s: %s", r.status_code, r.text[:200])
-                return None
-            return _final_content(r.json())
+        return await LLM().chat("You write short weekly growth recaps.", prompt, role="quick",
+                                max_tokens=400, temperature=0.4, retries=1)
     except Exception as e:
-        log.warning("deepseek weekly-summary error: %s", e)
+        log.warning("autopilot weekly-summary LLM failed: %s", e)
         return None
 
 
-async def _try_openrouter(prompt: str, model: str = "deepseek/deepseek-v4-flash") -> Optional[str]:
-    key = (os.environ.get("OPENROUTER_API_KEY") or "").strip()
-    if not key:
-        return None
-    try:
-        async with httpx.AsyncClient(timeout=_LLM_TIMEOUT) as c:
-            r = await c.post(
-                "https://openrouter.ai/api/v1/chat/completions",
-                headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json",
-                         "HTTP-Referer": "https://www.analook.com", "X-Title": "Analook Autopilot"},
-                json={
-                    "model": model,
-                    "messages": [{"role": "user", "content": prompt}],
-                    "temperature": 0.4,
-                    "max_tokens": 400,
-                },
-            )
-            if r.status_code != 200:
-                return None
-            return _final_content(r.json())
-    except Exception:
-        return None
+_CONF_SEVERITY = {"高": "high", "high": "high", "中": "medium", "medium": "medium", "低": "low", "low": "low"}
+
+
+def findings_from_card(card: dict) -> list:
+    """Snapshot findings from a v2 conclusion card: the 3 next actions and the 3 things to avoid."""
+    out = []
+    for category, key, field in (("action", "actions", "action"), ("risk", "avoid", "text")):
+        for item in (card or {}).get(key) or []:
+            title = str(item.get(field) or "").strip()
+            if title:
+                out.append({"category": category, "title": title[:200],
+                            "severity": _CONF_SEVERITY.get(str(item.get("confidence") or "").strip().lower(), "medium")})
+    return out
+
+
+async def _run_audit(sub: dict, lang: str, persist) -> dict:
+    """Run a v2 Growth Audit for the subscription (no credit charge) and return its finished job."""
+    from .report_v2 import service as report_v2
+    spec, err = report_v2.validate({"own_url": sub.get("target_url"), "own_name": sub.get("product_name"),
+                                    "competitor_urls": (sub.get("competitor_urls") or [])[:3], "lang": lang}, "audit")
+    if err:
+        return {"error": err}
+    # No email on the user dict: the digest below replaces the "audit ready" email.
+    job_id = report_v2.start({"id": sub.get("user_id")}, spec, None, persist or (lambda *_: None), surface="autopilot")
+    job = report_v2.jobs[job_id]
+    await job["task"]
+    if job["status"] not in ("completed", "below_bar") or not job.get("card"):
+        return {"error": job.get("error") or f"audit {job['status']}", "job_id": job_id}
+    return {"job_id": job_id, "job": job}
 
 
 # ─── Email digest (cream-on-dark brand, matches EDM voice) ───────────────────
@@ -389,7 +358,7 @@ async def _send_digest_email(
 # ─── Worker ──────────────────────────────────────────────────────────────────
 
 
-async def run_one(sub: dict) -> dict:
+async def run_one(sub: dict, persist=None) -> dict:
     """Process one due subscription. Returns a {ok, sub_id, …} result.
 
     Does NOT raise — it converts exceptions into ok=False so the cron loop
@@ -407,27 +376,22 @@ async def run_one(sub: dict) -> dict:
 
     log.info("autopilot run_one: %s %s", sub_id, target_url)
     try:
-        from .growth_audit import run_growth_audit
-        # Use a unique job_id so the dashboard doesn't trample regular audits.
-        job_id = f"ap-{sub_id[:8]}-{int(datetime.now(timezone.utc).timestamp())}"
-        result = await run_growth_audit(
-            target_url, product_name=product_name, job_id=job_id, jobs_dict=None, lang=lang,
-        )
-
-        if result.get("error"):
+        audit = await _run_audit(sub, lang, persist)
+        if audit.get("error"):
             ap.reschedule(sub_id, frequency, ok=False)
-            return {"ok": False, "sub_id": sub_id, "error": result["error"]}
-
-        diagnosis_md = result.get("diagnosis_report") or ""
-        findings = ap.extract_findings_from_diagnosis(diagnosis_md)
+            return {"ok": False, "sub_id": sub_id, "error": audit["error"]}
+        job_id, job = audit["job_id"], audit["job"]
+        result = job.get("result") or {}
+        findings = findings_from_card(job["card"])
 
         snapshot = ap.insert_snapshot(
             sub_id, job_id,
-            site_data=result.get("site_data") or {},
+            site_data={"url": target_url},
             findings=findings,
             metrics={
-                "report_word_count": len(diagnosis_md),
-                "sources":           result.get("sources"),
+                "score":          result.get("score"),
+                "sellable":       job["status"] == "completed",
+                "evidence_count": len(result.get("evidence") or []),
             },
         )
 
@@ -457,14 +421,14 @@ async def run_one(sub: dict) -> dict:
             subject = _copy(lang)["subject"].format(
                 mark=subject_emoji, product=product_name, resolved=n_resolved, new=n_new,
             )
-            audit_share_url = f"https://www.analook.com/share/audit/{job_id}"
+            viewer = "/zh/growth-plan.html" if lang == "zh" else "/growth-plan.html"
             html = _digest_html(
                 product_name=product_name,
                 target_url=target_url,
                 summary_md=summary_md,
                 diff=diff,
                 sub_id=sub_id,
-                audit_share_url=audit_share_url,
+                audit_share_url=f"https://www.analook.com{viewer}?job={job_id}",
                 lang=lang,
             )
             sent_id = await _send_digest_email(
@@ -475,6 +439,7 @@ async def run_one(sub: dict) -> dict:
         return {
             "ok":          True,
             "sub_id":      sub_id,
+            "job_id":      job_id,
             "snapshot_id": snapshot.get("id"),
             "resolved":    len(diff.get("resolved") or []),
             "new":         len(diff.get("new") or []),
@@ -491,23 +456,28 @@ async def run_one(sub: dict) -> dict:
         return {"ok": False, "sub_id": sub_id, "error": str(e)[:200]}
 
 
-async def tick_due(limit: int = 10) -> dict:
-    """Pop the N most-overdue subscriptions and process them sequentially.
+_running: set = set()
 
-    We don't parallelize because each audit hits DataForSEO / TinyFish /
-    DeepSeek and we don't want a 10× spike on those APIs. With weekly
-    frequency and (current) <50 active subs, sequential at hourly cron
-    handles ~240/day worst case — plenty of headroom.
+
+async def tick_due(limit: int = 10, persist=None) -> dict:
+    """Process the N most-overdue subscriptions sequentially (each is a ~10 minute audit).
+
+    Called in the background by the hourly tick; subscriptions still running from an
+    earlier tick, or still queued in it, are skipped so they never run twice.
     """
-    due = ap.pick_due(limit=limit)
+    due = [s for s in ap.pick_due(limit=limit) if s.get("id") not in _running]
+    ids = {s.get("id") for s in due}
+    _running.update(ids)
     out = {"ran": 0, "ok": 0, "failed": 0, "details": []}
-    for sub in due:
-        res = await run_one(sub)
-        out["ran"] += 1
-        out["ok" if res.get("ok") else "failed"] += 1
-        out["details"].append(res)
-        # Tiny breather so a burst of audits doesn't slam the LLM at once.
-        await asyncio.sleep(2)
+    try:
+        for sub in due:
+            res = await run_one(sub, persist)
+            _running.discard(sub.get("id"))
+            out["ran"] += 1
+            out["ok" if res.get("ok") else "failed"] += 1
+            out["details"].append(res)
+    finally:
+        _running.difference_update(ids)
     return out
 
 

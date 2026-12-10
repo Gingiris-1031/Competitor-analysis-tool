@@ -1,7 +1,7 @@
 """Growth Autopilot — recurring audit + diff + weekly digest pipeline.
 
 A user subscribes a product URL. We periodically (weekly by default) re-run
-the existing growth_audit pipeline, snapshot the result, diff against the
+a v2 Growth Audit, snapshot the result, diff against the
 previous snapshot, and email a digest of "what got resolved / what's new /
 what's still open." Over time the user sees compounding progress they can
 brag about — and is much less likely to churn.

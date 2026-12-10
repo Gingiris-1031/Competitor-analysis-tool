@@ -9,19 +9,12 @@ Conservative timeouts (8s each) and parallel via asyncio.gather so the
 whole report comes back in under 10s even if half the providers are slow.
 
 Providers covered:
-  - DeepSeek (chat LLM) — has /user/balance endpoint
-  - OpenRouter (LLM fallback) — /auth/key returns balance + limit
-  - DataForSEO (SEO data) — /v3/appendix/user_data shows balance
-  - Apify (web scraping) — /v2/users/me with current plan + usage
-  - Brave Search — no public balance, returns "check dashboard"
+  - AIsa (LLM + data APIs) — /v1/credits/balance, "low" below AISA_LOW_BALANCE_USD (default $10)
+  - OpenRouter (LLM fallback when AIsa is not configured) — /credits
   - TinyFish (web fetch) — no public balance, returns "check dashboard"
   - Resend (email) — no balance API, returns "free tier 3000/mo, check dashboard"
-  - ProductHunt — GraphQL, no balance API
-  - Polar — usage-based, no balance
   - GitHub — rate limit endpoint
-  - SerpAPI — /account?api_key= returns plan + remaining
-  - AIsa (LLM + data APIs) — /v1/credits/balance, "low" below AISA_LOW_BALANCE_USD (default $10)
-  - Caravo — TBD
+  - Polar — usage-based, no balance
 """
 import asyncio
 import logging
@@ -49,57 +42,6 @@ def _missing(provider: str) -> dict:
 
 
 # ─── Per-provider checkers ───────────────────────────────────────────────────
-
-
-async def _deepseek(c: httpx.AsyncClient) -> dict:
-    key = _key("DEEPSEEK_API_KEY")
-    if not key:
-        return _missing("DeepSeek")
-    try:
-        r = await c.get(
-            "https://api.deepseek.com/user/balance",
-            headers={"Authorization": f"Bearer {key}", "Accept": "application/json"},
-        )
-        if r.status_code != 200:
-            return {"provider": "DeepSeek", "status": "error", "note": f"HTTP {r.status_code}: {r.text[:120]}"}
-        data = r.json()
-        # Response: {is_available: bool, balance_infos:[{currency, total_balance, granted_balance, topped_up_balance}]}
-        infos = data.get("balance_infos") or []
-        usd_info = next((i for i in infos if i.get("currency") == "USD"), infos[0] if infos else {})
-        total = float(usd_info.get("total_balance") or 0)
-        return {
-            "provider":      "DeepSeek",
-            "status":        "ok" if data.get("is_available") else "low",
-            "balance_usd":   total,
-            "currency":      usd_info.get("currency", "USD"),
-            "note":          f"granted={usd_info.get('granted_balance')} topped_up={usd_info.get('topped_up_balance')}",
-        }
-    except Exception as e:
-        return {"provider": "DeepSeek", "status": "error", "note": str(e)[:120]}
-
-
-async def _orcarouter(c: httpx.AsyncClient) -> dict:
-    key = _key("ORCAROUTER_API_KEY")
-    if not key:
-        return _missing("OrcaRouter")
-    try:
-        r = await c.get(
-            "https://api.orcarouter.ai/v1/balance",
-            headers={"Authorization": f"Bearer {key}"},
-        )
-        if r.status_code != 200:
-            return {"provider": "OrcaRouter", "status": "error", "note": f"HTTP {r.status_code}: {r.text[:120]}"}
-        data = r.json() or {}
-        # {object:"balance", paid_balance: float, free_credit: [], promo_credits: []}
-        paid = float(data.get("paid_balance") or 0)
-        return {
-            "provider":     "OrcaRouter",
-            "status":       "ok",  # free tier works even at $0 paid balance
-            "balance_usd":  paid,
-            "note":         "free tier (orcarouter/free) is $0 — paid balance only backs paid model ids",
-        }
-    except Exception as e:
-        return {"provider": "OrcaRouter", "status": "error", "note": str(e)[:120]}
 
 
 async def _openrouter(c: httpx.AsyncClient) -> dict:
@@ -132,83 +74,6 @@ async def _openrouter(c: httpx.AsyncClient) -> dict:
         }
     except Exception as e:
         return {"provider": "OpenRouter", "status": "error", "note": str(e)[:120]}
-
-
-async def _dataforseo(c: httpx.AsyncClient) -> dict:
-    b64 = _key("DATAFORSEO_B64")
-    if not b64:
-        return _missing("DataForSEO")
-    try:
-        r = await c.get(
-            "https://api.dataforseo.com/v3/appendix/user_data",
-            headers={"Authorization": f"Basic {b64}", "Accept": "application/json"},
-        )
-        if r.status_code != 200:
-            return {"provider": "DataForSEO", "status": "error", "note": f"HTTP {r.status_code}: {r.text[:120]}"}
-        data = r.json() or {}
-        tasks = (data.get("tasks") or [{}])[0]
-        result = (tasks.get("result") or [{}])[0]
-        money = result.get("money") or {}
-        balance = float(money.get("balance") or 0)
-        return {
-            "provider":     "DataForSEO",
-            "status":       "ok" if balance > 5 else ("exhausted" if balance <= 0 else "low"),
-            "balance_usd":  balance,
-            "currency":     money.get("currency", "USD"),
-            "note":         f"login={result.get('login')} rates={list((result.get('rates') or {}).keys())[:3]}",
-        }
-    except Exception as e:
-        return {"provider": "DataForSEO", "status": "error", "note": str(e)[:120]}
-
-
-async def _apify(c: httpx.AsyncClient) -> dict:
-    tok = _key("APIFY_API_TOKEN")
-    if not tok:
-        return _missing("Apify")
-    try:
-        account, monthly = await asyncio.gather(
-            c.get("https://api.apify.com/v2/users/me", headers={"Authorization": f"Bearer {tok}"}),
-            c.get("https://api.apify.com/v2/users/me/usage/monthly", headers={"Authorization": f"Bearer {tok}"}),
-        )
-        if account.status_code != 200 or monthly.status_code != 200:
-            return {"provider": "Apify", "status": "error", "note": f"HTTP account={account.status_code} usage={monthly.status_code}"}
-        data = (account.json() or {}).get("data") or {}
-        plan = data.get("plan") or {}
-        monthly_data = (monthly.json() or {}).get("data") or {}
-        limit = float(data.get("limits", {}).get("maxMonthlyUsageUsd") or plan.get("monthlyUsageCreditsUsd") or 0)
-        usage = float(monthly_data.get("totalUsageCreditsUsdAfterVolumeDiscount") or 0)
-        remaining = max(0.0, limit - usage) if limit else None
-        return {
-            "provider":     "Apify",
-            "status":       "ok" if remaining is None or remaining > max(3.0, limit * 0.10) else ("exhausted" if remaining <= 0 else "low"),
-            "balance_usd":  remaining,
-            "limit_usd":    limit,
-            "usage_usd":    usage,
-            "note":         f"plan={plan.get('id')} monthly cycle usage",
-        }
-    except Exception as e:
-        return {"provider": "Apify", "status": "error", "note": str(e)[:120]}
-
-
-async def _brave(c: httpx.AsyncClient) -> dict:
-    key = _key("BRAVE_SEARCH_API_KEY")
-    if not key:
-        return _missing("Brave Search")
-    # No public balance endpoint. Test with a 1-result call to confirm key works.
-    try:
-        r = await c.get(
-            "https://api.search.brave.com/res/v1/web/search?q=test&count=1",
-            headers={"X-Subscription-Token": key, "Accept": "application/json"},
-        )
-        if r.status_code == 200:
-            return {"provider": "Brave Search", "status": "ok", "note": "Key valid; balance not exposed via API. Check api.search.brave.com dashboard."}
-        if r.status_code == 401:
-            return {"provider": "Brave Search", "status": "error", "note": "Key invalid (401)"}
-        if r.status_code == 429:
-            return {"provider": "Brave Search", "status": "low", "note": "Rate limited or quota exhausted (429)"}
-        return {"provider": "Brave Search", "status": "error", "note": f"HTTP {r.status_code}: {r.text[:120]}"}
-    except Exception as e:
-        return {"provider": "Brave Search", "status": "error", "note": str(e)[:120]}
 
 
 async def _tinyfish(c: httpx.AsyncClient) -> dict:
@@ -255,57 +120,6 @@ async def _resend(c: httpx.AsyncClient) -> dict:
         return {"provider": "Resend", "status": "error", "note": str(e)[:120]}
 
 
-async def _serpapi(c: httpx.AsyncClient) -> dict:
-    key = _key("SERPAPI_KEY")
-    if not key:
-        return _missing("SerpAPI")
-    try:
-        r = await c.get(f"https://serpapi.com/account?api_key={key}")
-        if r.status_code != 200:
-            return {"provider": "SerpAPI", "status": "error", "note": f"HTTP {r.status_code}"}
-        data = r.json() or {}
-        used = data.get("this_month_usage") or 0
-        plan_limit = data.get("plan_searches_left")
-        return {
-            "provider":     "SerpAPI",
-            "status":       "ok" if (plan_limit or 1) > 100 else "low",
-            "searches_left":plan_limit,
-            "used_month":   used,
-            "note":         f"plan={data.get('plan_name')}",
-        }
-    except Exception as e:
-        return {"provider": "SerpAPI", "status": "error", "note": str(e)[:120]}
-
-
-async def _seoreviewtools(c: httpx.AsyncClient) -> dict:
-    """Check the free credit endpoint without making a metered SEO query."""
-    key = _key("SEOREVIEWTOOLS_KEY")
-    if not key:
-        return _missing("SEOReviewTools")
-    try:
-        r = await c.get("https://api.seoreviewtools.com/credits/", params={"key": key})
-        if r.status_code in (401, 403):
-            return {"provider": "SEOReviewTools", "status": "error", "note": f"Authentication failed (HTTP {r.status_code})"}
-        if r.status_code != 200:
-            return {"provider": "SEOReviewTools", "status": "error", "note": f"HTTP {r.status_code}"}
-        data = r.json() or {}
-        credits = data.get("credits_available")
-        if credits is None:
-            credits = data.get("credits")
-        try:
-            credits = float(credits)
-        except (TypeError, ValueError):
-            credits = None
-        return {
-            "provider": "SEOReviewTools",
-            "status": "ok" if credits is None or credits > 10 else ("exhausted" if credits <= 0 else "low"),
-            "credits": credits,
-            "note": "Credit balance verified",
-        }
-    except Exception as e:
-        return {"provider": "SEOReviewTools", "status": "error", "note": str(e)[:120]}
-
-
 async def _github(c: httpx.AsyncClient) -> dict:
     tok = _key("GITHUB_TOKEN")
     if not tok:
@@ -327,61 +141,6 @@ async def _github(c: httpx.AsyncClient) -> dict:
         }
     except Exception as e:
         return {"provider": "GitHub PAT", "status": "error", "note": str(e)[:120]}
-
-
-async def _producthunt(c: httpx.AsyncClient) -> dict:
-    tok = _key("PRODUCTHUNT_TOKEN")
-    if not tok:
-        return _missing("ProductHunt")
-    try:
-        # Minimal GraphQL viewer query.
-        r = await c.post(
-            "https://api.producthunt.com/v2/api/graphql",
-            headers={"Authorization": f"Bearer {tok}", "Content-Type": "application/json"},
-            json={"query": "{ viewer { user { id name } } }"},
-        )
-        if r.status_code == 200 and not (r.json() or {}).get("errors"):
-            return {"provider": "ProductHunt", "status": "ok", "note": "Free. Rate-limit 1000 calls/15min."}
-        return {"provider": "ProductHunt", "status": "error", "note": f"HTTP {r.status_code}: {r.text[:120]}"}
-    except Exception as e:
-        return {"provider": "ProductHunt", "status": "error", "note": str(e)[:120]}
-
-
-async def _twitterapi_io(c: httpx.AsyncClient) -> dict:
-    key = _key("TWITTERAPI_IO_KEY") or _key("TWITTER_API_IO_KEY")
-    if not key:
-        return _missing("TwitterAPI.io")
-    try:
-        # Cheap liveness check: user info for the public @x account
-        r = await c.get(
-            "https://api.twitterapi.io/twitter/user/info",
-            params={"userName": "x"},
-            headers={"x-api-key": key},
-        )
-        if r.status_code == 200:
-            return {
-                "provider": "TwitterAPI.io",
-                "status":   "ok",
-                "note":     "Key valid. KOL discovery fallback. Check usage at twitterapi.io dashboard.",
-            }
-        if r.status_code in (401, 403):
-            return {"provider": "TwitterAPI.io", "status": "error", "note": f"Auth fail HTTP {r.status_code}"}
-        if r.status_code == 402:
-            return {"provider": "TwitterAPI.io", "status": "exhausted", "note": "Credits depleted (402)"}
-        return {"provider": "TwitterAPI.io", "status": "unknown", "note": f"HTTP {r.status_code}: {r.text[:120]}"}
-    except Exception as e:
-        return {"provider": "TwitterAPI.io", "status": "error", "note": str(e)[:120]}
-
-
-async def _unifapi(c: httpx.AsyncClient) -> dict:
-    """Probe UnifAPI via the cheapest 200-returning call. Reuses
-    modules.unifapi.probe_balance() so the format matches all the
-    other entries."""
-    try:
-        from .unifapi import probe_balance
-        return await probe_balance()
-    except Exception as e:
-        return {"provider": "UnifAPI", "status": "error", "note": str(e)[:120]}
 
 
 async def _polar(c: httpx.AsyncClient) -> dict:
@@ -429,20 +188,10 @@ async def check_all() -> dict:
     async with httpx.AsyncClient(timeout=_TIMEOUT) as c:
         results = await asyncio.gather(
             _aisa(c),
-            _deepseek(c),
-            _orcarouter(c),
             _openrouter(c),
-            _dataforseo(c),
-            _apify(c),
-            _brave(c),
             _tinyfish(c),
             _resend(c),
-            _serpapi(c),
-            _seoreviewtools(c),
             _github(c),
-            _producthunt(c),
-            _twitterapi_io(c),
-            _unifapi(c),
             _polar(c),
             return_exceptions=True,
         )
