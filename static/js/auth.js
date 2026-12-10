@@ -267,115 +267,113 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
   }
 
   // ── Modal ─────────────────────────────────────────────────────────────────
-  // Inject modal HTML dynamically if not present (pages other than index.html)
+  // Sign-in is an emailed one-time code (new emails get an account) or Google; no passwords.
   function _ensureModal() {
     if (document.getElementById('auth-modal')) return;
     const div = document.createElement('div');
+    const btn = 'w-full bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-medium py-2.5 rounded-lg transition-colors text-sm';
+    const field = 'w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 text-sm';
     div.innerHTML = `
       <div id="auth-modal" class="hidden fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
         <div class="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-md p-6 relative shadow-2xl">
-          <button id="auth-close-btn" class="absolute top-4 right-4 text-gray-500 hover:text-gray-300 text-xl leading-none">✕</button>
+          <button id="auth-close-btn" aria-label="${_t('Close', '关闭')}" class="absolute top-4 right-4 text-gray-500 hover:text-gray-300 text-xl leading-none">✕</button>
           <div class="text-center mb-6">
             <span class="text-2xl font-bold text-white" style="font-family:'Josefin Slab','LXGW WenKai',serif">Analook</span>
-            <p class="text-xs text-gray-500 mt-1">${_t('Sign in to get 30 free credits', '登录即送 30 积分')}</p>
-          </div>
-          <div class="flex gap-4 border-b border-gray-700 mb-5 text-sm font-medium">
-            <button id="auth-tab-btn-login" class="pb-2 text-blue-400 border-b-2 border-blue-400 -mb-px transition-colors">${_t('Sign In', '登录')}</button>
-            <button id="auth-tab-btn-signup" class="pb-2 text-gray-400 hover:text-gray-200 transition-colors">${_t('Sign Up', '注册')}</button>
+            <p class="text-xs text-gray-500 mt-1">${_t('Sign in or sign up with your email. New accounts get 30 free credits.', '用邮箱登录或注册，新账号送 30 积分')}</p>
           </div>
           <div id="auth-error" class="hidden mb-4 text-sm text-red-400 bg-red-900/20 border border-red-800/40 rounded-lg px-3 py-2"></div>
-          <div id="auth-tab-login" class="space-y-3">
-            <input id="auth-email" type="email" placeholder="${_t('Email', '邮箱')}" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 text-sm">
-            <input id="auth-password" type="password" placeholder="${_t('Password', '密码')}" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 text-sm">
-            <button id="auth-login-btn" class="w-full bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-medium py-2.5 rounded-lg transition-colors text-sm">${_t('Sign In', '登录')}</button>
+          <div id="auth-step-email" class="space-y-3">
+            <input id="auth-email" type="email" autocomplete="email" placeholder="${_t('Email', '邮箱')}" class="${field}">
+            <button id="auth-send-code-btn" class="${btn}">${_t('Email me a sign-in code', '发送验证码')}</button>
           </div>
-          <div id="auth-tab-signup" class="hidden space-y-3">
-            <input id="auth-signup-email" type="email" placeholder="${_t('Email', '邮箱')}" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 text-sm">
-            <input id="auth-signup-password" type="password" placeholder="${_t('Password (min 6 characters)', '密码（至少 6 位）')}" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 text-sm">
-            <button id="auth-signup-btn" class="w-full bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-medium py-2.5 rounded-lg transition-colors text-sm">${_t('Sign Up Free — 30 credits included', '免费注册，送 30 积分')}</button>
+          <div id="auth-step-code" class="hidden space-y-3">
+            <p id="auth-code-hint" class="text-sm text-gray-400"></p>
+            <input id="auth-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="${_t('6-digit code', '6 位验证码')}" class="${field} text-center tracking-widest">
+            <button id="auth-verify-btn" class="${btn}">${_t('Sign in', '登录')}</button>
+            <div class="flex justify-between text-xs">
+              <button id="auth-change-email-btn" class="text-gray-500 hover:text-gray-300">${_t('Use another email', '换个邮箱')}</button>
+              <button id="auth-resend-btn" class="text-gray-500 hover:text-gray-300 disabled:opacity-50">${_t('Resend code', '重新发送')}</button>
+            </div>
           </div>
           <div class="flex items-center gap-3 my-4"><div class="flex-1 h-px bg-gray-700"></div><span class="text-xs text-gray-500">${_t('or', '或')}</span><div class="flex-1 h-px bg-gray-700"></div></div>
           <button id="auth-google-btn" class="w-full bg-gray-800 hover:bg-gray-700 border border-gray-700 text-white font-medium py-2.5 rounded-lg transition-colors text-sm flex items-center justify-center gap-2 disabled:opacity-50">
             <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
-            ${_t('Sign in with Google', '使用 Google 登录')}
-          </button>
-          <button id="auth-github-btn" class="w-full bg-gray-800 hover:bg-gray-700 border border-gray-700 text-white font-medium py-2.5 rounded-lg transition-colors text-sm flex items-center justify-center gap-2 disabled:opacity-50 mt-2">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
-            ${_t('Sign in with GitHub', '使用 GitHub 登录')}
-          </button>
-          <button id="auth-magiclink-btn" class="w-full bg-gray-800 hover:bg-gray-700 border border-gray-700 text-white font-medium py-2.5 rounded-lg transition-colors text-sm flex items-center justify-center gap-2 disabled:opacity-50 mt-2">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8l9 6 9-6"/><rect x="3" y="5" width="18" height="14" rx="2"/></svg>
-            ${_t('Email me a magic link', '发送邮箱登录链接')}
+            ${_t('Continue with Google', '使用 Google 登录')}
           </button>
           <p class="text-center text-xs text-gray-600 mt-4">${_t('By signing in you agree to our', '登录即表示你同意')} <a href="/terms.html" class="text-gray-500 hover:text-gray-300">${_t('Terms of Service', '服务条款')}</a> ${_t('and', '和')} <a href="/privacy.html" class="text-gray-500 hover:text-gray-300">${_t('Privacy Policy', '隐私政策')}</a></p>
         </div>
       </div>`;
     document.body.appendChild(div.firstElementChild);
-    // Bind handlers for the dynamically injected modal
-    document.getElementById('auth-close-btn')?.addEventListener('click', _closeModal);
-    document.getElementById('auth-modal')?.addEventListener('click', e => { if (e.target.id === 'auth-modal') _closeModal(); });
-    document.getElementById('auth-tab-btn-login')?.addEventListener('click', () => _switchAuthTab('login'));
-    document.getElementById('auth-tab-btn-signup')?.addEventListener('click', () => _switchAuthTab('signup'));
-    document.getElementById('auth-login-btn')?.addEventListener('click', async () => {
-      _clearAuthError();
-      const email = document.getElementById('auth-email')?.value?.trim();
-      const pass  = document.getElementById('auth-password')?.value;
-      if (!email || !pass) return _setAuthError(_t('Please enter email and password', '请输入邮箱和密码'));
-      _setLoading(true);
-      const { error } = await sb.auth.signInWithPassword({ email, password: pass });
-      _setLoading(false);
-      if (error) return _setAuthError(_authErrorText(error));
-      _closeModal();
-    });
-    document.getElementById('auth-signup-btn')?.addEventListener('click', async () => {
-      _clearAuthError();
-      const email = document.getElementById('auth-signup-email')?.value?.trim();
-      const pass  = document.getElementById('auth-signup-password')?.value;
-      if (!email || !pass) return _setAuthError(_t('Please enter email and password', '请输入邮箱和密码'));
-      if (pass.length < 6) return _setAuthError(_t('Password must be at least 6 characters', '密码至少 6 位'));
-      _setLoading(true);
-      const { data, error } = await sb.auth.signUp({ email, password: pass });
-      _setLoading(false);
-      if (error) return _setAuthError(_authErrorText(error));
-      if (_alreadyRegistered(data)) return _setAuthError(_t(
-        'This email already has an account (maybe created with Google). Sign in with Google, or use "Email me a magic link" below.',
-        '这个邮箱已经注册过（可能是用 Google 注册的）。请点「使用 Google 登录」，或点下面的「发送邮箱登录链接」。'));
-      window.analookTrack?.('sign_up', { method: 'email' });
-      _setAuthError(_t('Registration successful. Check your email to verify.', '注册成功，请到邮箱点验证链接。'));
-      _switchAuthTab('login');
-    });
-    document.getElementById('auth-google-btn')?.addEventListener('click', async () => {
-      _rememberAuthReturn();
-      const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin } });
-      if (error) _setAuthError(error.message);
-    });
-    document.getElementById('auth-github-btn')?.addEventListener('click', async () => {
-      _rememberAuthReturn();
-      const { error } = await sb.auth.signInWithOAuth({ provider: 'github', options: { redirectTo: window.location.origin } });
-      if (error) _setAuthError(error.message);
-    });
-    document.getElementById('auth-magiclink-btn')?.addEventListener('click', async () => {
-      _clearAuthError();
-      const email = _activeAuthEmail();
-      if (!email) return _setAuthError(_t('Enter your email above, then click "Email me a magic link"', '先在上面填邮箱，再点"发送邮箱登录链接"'));
-      _setLoading(true);
-      _rememberAuthReturn();
-      const { error } = await sb.auth.signInWithOtp({
-        email,
-        options: { emailRedirectTo: window.location.origin, shouldCreateUser: true },
-      });
-      _setLoading(false);
-      if (error) return _setAuthError(error.message);
-      _setAuthError(_t(`Magic link sent to ${email}. Click it to sign in.`, `登录链接已发到 ${email}，点开即可登录。`));
-    });
+    const on = (id, ev, fn) => document.getElementById(id)?.addEventListener(ev, fn);
+    on('auth-close-btn', 'click', _closeModal);
+    on('auth-modal', 'click', e => { if (e.target.id === 'auth-modal') _closeModal(); });
+    on('auth-send-code-btn', 'click', _sendCode);
+    on('auth-resend-btn', 'click', _sendCode);
+    on('auth-email', 'keydown', e => { if (e.key === 'Enter') _sendCode(); });
+    on('auth-verify-btn', 'click', _verifyCode);
+    on('auth-code', 'keydown', e => { if (e.key === 'Enter') _verifyCode(); });
+    on('auth-change-email-btn', 'click', () => { _codeEmail = ''; _clearAuthError(); _showStep('email'); });
+    on('auth-google-btn', 'click', _signInWithGoogle);
   }
 
-  function _openModal(tab = 'login') {
+  let _codeEmail = '';
+
+  function _showStep(step) {
+    document.getElementById('auth-step-email')?.classList.toggle('hidden', step !== 'email');
+    document.getElementById('auth-step-code')?.classList.toggle('hidden', step !== 'code');
+    document.getElementById(step === 'code' ? 'auth-code' : 'auth-email')?.focus();
+  }
+
+  async function _sendCode() {
+    _clearAuthError();
+    const email = (_codeEmail || document.getElementById('auth-email')?.value || '').trim();
+    if (!email) return _setAuthError(_t('Please enter your email', '请输入邮箱'));
+    _setLoading(true);
+    _rememberAuthReturn();
+    const { error } = await sb.auth.signInWithOtp({
+      email,
+      options: { shouldCreateUser: true, emailRedirectTo: window.location.origin },
+    });
+    _setLoading(false);
+    if (error) return _setAuthError(_authErrorText(error));
+    _codeEmail = email;
+    const hint = document.getElementById('auth-code-hint');
+    if (hint) hint.textContent = _t(
+      `We sent a code to ${email}. It can take a minute; check spam too.`,
+      `验证码已发到 ${email}，可能要等一分钟，也看看垃圾邮件。`);
+    const code = document.getElementById('auth-code');
+    if (code) code.value = '';
+    _showStep('code');
+  }
+
+  async function _verifyCode() {
+    _clearAuthError();
+    const token = (document.getElementById('auth-code')?.value || '').replace(/\s/g, '');
+    if (!_codeEmail || !token) return _setAuthError(_t('Please enter the code from the email', '请输入邮件里的验证码'));
+    _setLoading(true);
+    const { error } = await sb.auth.verifyOtp({ email: _codeEmail, token, type: 'email' });
+    _setLoading(false);
+    if (error) return _setAuthError(_authErrorText(error));
+    _codeEmail = '';
+    _closeModal();
+  }
+
+  async function _signInWithGoogle() {
+    _clearAuthError();
+    _rememberAuthReturn();
+    const { error } = await sb.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: window.location.origin },
+    });
+    if (error) _setAuthError(_authErrorText(error));
+  }
+
+  function _openModal() {
     _ensureModal();
     const modal = document.getElementById('auth-modal');
     if (modal) {
       modal.classList.remove('hidden');
-      _switchAuthTab(tab);
+      _showStep(_codeEmail ? 'code' : 'email');
     }
   }
 
@@ -385,54 +383,16 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
     _clearAuthError();
   }
 
-  function _switchAuthTab(tab) {
-    document.getElementById('auth-tab-login')?.classList.toggle('hidden', tab !== 'login');
-    document.getElementById('auth-tab-signup')?.classList.toggle('hidden', tab !== 'signup');
-    // Bug fix (Iris 2026-06-18, reported by @Fuuqius on X): the visible
-    // "active" indicator is the blue UNDERLINE — `border-b-2 border-blue-400
-    // -mb-px` in the HTML. Previously we only toggled `text-blue-400`
-    // (text color), so the underline stayed under the originally-active
-    // tab and the modal looked stuck on Login even though the Signup
-    // form was rendered. Now both the text color AND the underline trio
-    // get toggled together.
-    const _login  = document.getElementById('auth-tab-btn-login');
-    const _signup = document.getElementById('auth-tab-btn-signup');
-    const _ACTIVE = ['text-blue-400', 'border-b-2', 'border-blue-400', '-mb-px'];
-    const _INACTIVE = ['text-[color:var(--ink-muted)]'];
-    if (_login) {
-      _ACTIVE.forEach(c => _login.classList.toggle(c, tab === 'login'));
-      _INACTIVE.forEach(c => _login.classList.toggle(c, tab !== 'login'));
-    }
-    if (_signup) {
-      _ACTIVE.forEach(c => _signup.classList.toggle(c, tab === 'signup'));
-      _INACTIVE.forEach(c => _signup.classList.toggle(c, tab !== 'signup'));
-    }
-  }
-
-  // Supabase answers a sign-up for an existing email with a user that has no identities and sends no email.
-  function _alreadyRegistered(data) {
-    return Array.isArray(data?.user?.identities) && data.user.identities.length === 0;
-  }
-
   function _authErrorText(error) {
     const code = error?.code || '';
-    if (code === 'invalid_credentials') return _t(
-      'Wrong email or password. If you signed up with Google, use "Sign in with Google"; otherwise use "Email me a magic link".',
-      '邮箱或密码不对。用 Google 注册的账号请点「使用 Google 登录」；忘了密码可以点「发送邮箱登录链接」。');
-    if (code === 'email_not_confirmed') return _t(
-      'Please confirm your email first. No email? Use "Email me a magic link".',
-      '请先到邮箱点验证链接。没收到的话，点「发送邮箱登录链接」。');
+    if (code === 'otp_expired') return _t(
+      'That code is wrong or has expired. Check the latest email, or resend the code.',
+      '验证码不对或已过期。请看最新一封邮件，或点「重新发送」。');
     if (code === 'over_email_send_rate_limit' || error?.status === 429) return _t(
       'Too many emails just now. Please wait a minute and try again.', '发送太频繁了，请等一分钟再试。');
+    if (code === 'email_address_invalid' || code === 'validation_failed') return _t(
+      'Please check the email address.', '请检查邮箱地址是否正确。');
     return error?.message || _t('Something went wrong. Please try again.', '出错了，请重试。');
-  }
-
-  // Prefer the email on the visible tab so a magic link goes to the address just typed.
-  function _activeAuthEmail() {
-    const signupOpen = !document.getElementById('auth-tab-signup')?.classList.contains('hidden');
-    const first = signupOpen ? 'auth-signup-email' : 'auth-email';
-    const second = signupOpen ? 'auth-email' : 'auth-signup-email';
-    return (document.getElementById(first)?.value || document.getElementById(second)?.value || '').trim();
   }
 
   function _setAuthError(msg) {
@@ -446,7 +406,7 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
   }
 
   function _setLoading(loading) {
-    ['auth-login-btn', 'auth-signup-btn', 'auth-google-btn', 'auth-github-btn', 'auth-magiclink-btn'].forEach(id => {
+    ['auth-send-code-btn', 'auth-verify-btn', 'auth-resend-btn', 'auth-google-btn'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.disabled = loading;
     });
@@ -454,88 +414,7 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
 
   // ── 事件绑定（DOM 已 ready 则立即执行，否则等待）────────────────────────
   function _bindEvents() {
-    // 打开弹窗
-    document.getElementById('auth-btn')?.addEventListener('click', () => _openModal('login'));
-
-    // 关闭弹窗（点背景或 ✕）
-    document.getElementById('auth-modal')?.addEventListener('click', e => {
-      if (e.target.id === 'auth-modal') _closeModal();
-    });
-    document.getElementById('auth-close-btn')?.addEventListener('click', _closeModal);
-
-    // Tab 切换
-    document.getElementById('auth-tab-btn-login')?.addEventListener('click', () => _switchAuthTab('login'));
-    document.getElementById('auth-tab-btn-signup')?.addEventListener('click', () => _switchAuthTab('signup'));
-
-    // 登录
-    document.getElementById('auth-login-btn')?.addEventListener('click', async () => {
-      _clearAuthError();
-      const email = document.getElementById('auth-email')?.value?.trim();
-      const pass  = document.getElementById('auth-password')?.value;
-      if (!email || !pass) return _setAuthError(_t('Please enter email and password', '请输入邮箱和密码'));
-      _setLoading(true);
-      const { error } = await sb.auth.signInWithPassword({ email, password: pass });
-      _setLoading(false);
-      if (error) return _setAuthError(_authErrorText(error));
-      _closeModal();
-    });
-
-    // 注册
-    document.getElementById('auth-signup-btn')?.addEventListener('click', async () => {
-      _clearAuthError();
-      const email = document.getElementById('auth-signup-email')?.value?.trim();
-      const pass  = document.getElementById('auth-signup-password')?.value;
-      if (!email || !pass) return _setAuthError(_t('Please enter email and password', '请输入邮箱和密码'));
-      if (pass.length < 6) return _setAuthError(_t('Password must be at least 6 characters', '密码至少 6 位'));
-      _setLoading(true);
-      const { data, error } = await sb.auth.signUp({ email, password: pass });
-      _setLoading(false);
-      if (error) return _setAuthError(_authErrorText(error));
-      if (_alreadyRegistered(data)) return _setAuthError(_t(
-        'This email already has an account (maybe created with Google). Sign in with Google, or use "Email me a magic link" below.',
-        '这个邮箱已经注册过（可能是用 Google 注册的）。请点「使用 Google 登录」，或点下面的「发送邮箱登录链接」。'));
-      _setAuthError(_t('✅ Registered! Check your email to verify, then sign in.', '✅ 注册成功！请查收验证邮件后登录'));
-      _switchAuthTab('login');
-    });
-
-    // Google OAuth
-    document.getElementById('auth-google-btn')?.addEventListener('click', async () => {
-      _clearAuthError();
-      _rememberAuthReturn();
-      const { error } = await sb.auth.signInWithOAuth({
-        provider: 'google',
-        options: { redirectTo: 'https://www.analook.com' },
-      });
-      if (error) _setAuthError(error.message);
-    });
-
-    // Email magic-link (Supabase OTP) — frictionless option for users who
-    // don't want a password and don't have / want to use OAuth providers.
-    document.getElementById('auth-magiclink-btn')?.addEventListener('click', async () => {
-      _clearAuthError();
-      const email = _activeAuthEmail();
-      if (!email) return _setAuthError(_t('Enter your email above, then click the magic-link button', '请先填邮箱再点击「邮件登录」'));
-      _setLoading(true);
-      _rememberAuthReturn();
-      const { error } = await sb.auth.signInWithOtp({
-        email,
-        options: { emailRedirectTo: 'https://www.analook.com', shouldCreateUser: true },
-      });
-      _setLoading(false);
-      if (error) return _setAuthError(error.message);
-      _setAuthError(_t(`✅ Sent to ${email} — click the magic link in your inbox to sign in`, `✅ 已发送到 ${email}，请到邮箱点击魔法链接登录`));
-    });
-
-    // GitHub OAuth
-    document.getElementById('auth-github-btn')?.addEventListener('click', async () => {
-      _clearAuthError();
-      _rememberAuthReturn();
-      const { error } = await sb.auth.signInWithOAuth({
-        provider: 'github',
-        options: { redirectTo: 'https://www.analook.com' },
-      });
-      if (error) _setAuthError(error.message);
-    });
+    document.getElementById('auth-btn')?.addEventListener('click', () => _openModal());
 
     // 头像点击：切换下拉菜单
     document.getElementById('auth-avatar')?.addEventListener('click', (e) => {
