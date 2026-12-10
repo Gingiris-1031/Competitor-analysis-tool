@@ -68,11 +68,12 @@
     const box = document.getElementById('gp-actions'); if (!box) return;
     box.replaceChildren(); box.classList.remove('gp-hidden');
     const other = el('a', S.other, 'ra-btn'); other.href = otherPage();
+    const shownHere = (d.shown_lang || d.lang) === L;
     if (opts.shared) {
       const note = el('div', S.sharedNote, 'ra-shared'); const own = el('a', S.own); own.href = S.ownHref; note.appendChild(own);
       box.appendChild(note);
       const otherLang = ZH ? 'en' : 'zh';
-      if (d.lang === otherLang || (d.translations || []).includes(otherLang)) {
+      if (shownHere && (d.lang === otherLang || (d.translations || []).includes(otherLang))) {
         const bar = el('div', null, 'ra-bar'); bar.appendChild(other); box.appendChild(bar);
       }
       return;
@@ -86,7 +87,7 @@
     bar.appendChild(el('span', S.download, 'ra-label'));
     const dl = {};
     ['md', 'html', 'pdf'].forEach(f => { dl[f] = btn(S[f]); const p = badge(); if (p) dl[f].appendChild(p); bar.appendChild(dl[f]); });
-    bar.appendChild(other);
+    if (shownHere) bar.appendChild(other);
     box.append(bar, msg, link);
 
     function upgrade() { msg.replaceChildren(document.createTextNode(S.pro + ' ')); const a = el('a', S.upgrade); a.href = S.pricing; msg.appendChild(a); }
