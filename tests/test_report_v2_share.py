@@ -108,3 +108,17 @@ def test_chinese_translation_rejects_dropped_evidence_ids():
 
     with pytest.raises(RuntimeError):
         asyncio.run(T._section(Dropper(), "Claim backed by E3 and E4", asyncio.Semaphore(1), "zh"))
+
+
+def test_card_translation_retries_after_invalid_json():
+    class Flaky:
+        calls = 0
+
+        async def chat(self, sys, text, **k):
+            Flaky.calls += 1
+            if Flaky.calls == 1:
+                return '{"verdict": "引导"bolt.new pricing"流量", "actions": []}'
+            return '{"verdict": "引导「bolt.new pricing」流量", "actions": []}'
+
+    out = asyncio.run(T.translate_card(Flaky(), {"verdict": "Route 'bolt.new pricing' traffic", "actions": []}, "zh"))
+    assert out["verdict"] == "引导「bolt.new pricing」流量" and Flaky.calls == 2

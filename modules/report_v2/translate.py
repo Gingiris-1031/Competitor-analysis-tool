@@ -18,7 +18,8 @@ Rules:
 - Do not add, drop, soften or strengthen any claim. No Chinese characters may remain except inside quoted proper names."""
 
 CARD_SYSTEM = """Translate every human-readable string value in this JSON from Chinese to concise business English.
-Keep keys, structure, evidence IDs, numbers and URLs unchanged. Output only the JSON."""
+Keep keys, structure, evidence IDs, numbers and URLs unchanged. Output only valid JSON:
+never put an ASCII double quote inside a string value; quote terms with single quotes instead."""
 
 
 def _sections(md: str) -> list[str]:
@@ -49,7 +50,8 @@ Rules:
 - Do not add, drop, soften or strengthen any claim."""
 
 CARD_SYSTEM_ZH = """Translate every human-readable string value in this JSON from English to concise Simplified Chinese.
-Keep keys, structure, evidence IDs, numbers and URLs unchanged. Output only the JSON."""
+Keep keys, structure, evidence IDs, numbers and URLs unchanged. Output only valid JSON:
+never put an ASCII double quote inside a string value; quote terms with 「」 instead."""
 
 LATIN = re.compile(r"[A-Za-z]{3,}")
 
@@ -94,12 +96,17 @@ async def translate_card(llm, card: dict, target: str = "en") -> dict:
     if not card:
         return card
     system = CARD_SYSTEM_ZH if target == "zh" else CARD_SYSTEM
-    raw = await llm.chat(system, json.dumps(card, ensure_ascii=False), max_tokens=4000, temperature=0.1)
-    raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw.strip())
-    out = json.loads(raw)
-    if set(out) != set(card) or len(out.get("actions") or []) != len(card.get("actions") or []):
-        raise RuntimeError("card_translation_shape")
-    return _map_conf(_keep_conf(card, out))
+    for _ in range(3):
+        raw = await llm.chat(system, json.dumps(card, ensure_ascii=False), max_tokens=4000, temperature=0.1)
+        raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw.strip())
+        try:
+            out = json.loads(raw)
+        except ValueError:
+            continue
+        if isinstance(out, dict) and set(out) == set(card) and \
+                len(out.get("actions") or []) == len(card.get("actions") or []):
+            return _map_conf(_keep_conf(card, out))
+    raise RuntimeError("card_translation_failed")
 
 
 APPENDIX = "## Appendix: Evidence table"
