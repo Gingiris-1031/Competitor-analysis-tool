@@ -419,20 +419,24 @@ def _regex_extract_tiers(plain: str) -> list:
                 break
             window.append(nxt)
         window_text = " ".join(window)
-        monthly = [v for v, period in _card_prices(window_text) if period in ("month", "")]
+        prices = _card_prices(window_text)
+        monthly = [v for v, period in prices if period in ("month", "")]
+        annual_rates = [v for v, period in prices if period == "annual_rate"]
 
         # Same fail-closed rule as card extraction: plan labels alone are
         # insufficient evidence for a real free tier.
-        if not monthly:
+        if not monthly and not annual_rates:
             continue
-        price = monthly[0]
-        
-        tiers.append({
+        price = monthly[0] if monthly else annual_rates[0]
+        tier = {
             "name": line.strip()[:40],
             "price_monthly": price,
-            "price_annual_monthly": None,
+            "price_annual_monthly": annual_rates[0] if annual_rates else None,
             "features": [],
             "highlight": price == 0,
-        })
+        }
+        if not monthly:
+            tier["annual_only"] = True
+        tiers.append(tier)
     
     return tiers[:5]
