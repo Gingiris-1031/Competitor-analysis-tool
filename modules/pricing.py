@@ -101,7 +101,26 @@ def _card_prices(text: str) -> list[tuple[float, str]]:
         else:
             period = ""
         out.append((_parse_price(m.group(1)), period))
+    # "$8.99/month ... Billed $107.88 Annually": the monthly figure is the yearly total spread over 12 months.
+    if re.search(r"\bbilled\b", text, re.I):
+        totals = [v for v, period in out if period == "year"]
+        out = [(v, "annual_rate") if period == "month" and any(0.95 <= y / (12 * v) <= 1.05 for y in totals if v)
+               else (v, period) for v, period in out]
     return out
+
+
+def _add_tier(tiers: list, tier: dict) -> None:
+    """Monthly and annual tabs repeat each plan name: fold them into one tier."""
+    same = next((t for t in tiers if t["name"] == tier["name"]), None)
+    if not same:
+        tiers.append(tier)
+        return
+    monthly, annual = (same, tier) if tier.get("annual_only") else (tier, same)
+    if monthly.get("annual_only") or not annual.get("annual_only"):
+        return
+    monthly["price_annual_monthly"] = monthly.get("price_annual_monthly") or annual["price_annual_monthly"]
+    if same is annual:
+        tiers[tiers.index(same)] = monthly
 
 
 def _parse_price(s: str) -> float:
@@ -291,7 +310,6 @@ def _find_price_cards(soup: BeautifulSoup) -> list:
     # Many sites use aria-labels or headings near price elements
     price_elements = soup.find_all(string=_PRICE_RE)
     
-    seen_prices = set()
     for el in price_elements[:20]:
         parent = el.parent
         if not parent:
@@ -352,9 +370,8 @@ def _find_price_cards(soup: BeautifulSoup) -> list:
         
         # A generic page heading (or no nearby heading) is not enough
         # evidence to label a price as a plan.
-        if plan_name == "Plan" or plan_name in seen_prices or re.search(r'[$€£]\s*\d', plan_name):
+        if plan_name == "Plan" or re.search(r'[$€£]\s*\d', plan_name):
             continue
-        seen_prices.add(plan_name)
         
         # Extract feature bullets
         features = []
@@ -380,7 +397,7 @@ def _find_price_cards(soup: BeautifulSoup) -> list:
             tier["price_annual_monthly"] = distinct[0]
             tier["price_monthly"] = distinct[1]
         
-        tiers.append(tier)
+        _add_tier(tiers, tier)
     
     # Dedupe by price
     seen = set()
@@ -438,6 +455,6 @@ def _regex_extract_tiers(plain: str) -> list:
         }
         if not monthly:
             tier["annual_only"] = True
-        tiers.append(tier)
+        _add_tier(tiers, tier)
     
     return tiers[:5]

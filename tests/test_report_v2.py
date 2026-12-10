@@ -120,7 +120,22 @@ class PriceCardTests(unittest.TestCase):
         soup = BeautifulSoup(html, "html.parser")
         tiers = _extract_pricing(soup, soup.get_text("\n", strip=True), "https://x.test/pricing", "T")["tiers"]
         self.assertEqual([(t["name"], t["price_monthly"], t["price_annual_monthly"]) for t in tiers],
-                         [("Business", 39.99, None), ("Pro", 25.49, None)])
+                         [("Business", 39.99, 39.99), ("Pro", 25.49, 25.49)])
+        self.assertTrue(all(t.get("annual_only") for t in tiers))
+
+    def test_monthly_and_annual_tabs_fold_into_one_tier(self):
+        from bs4 import BeautifulSoup
+        from modules.pricing import _extract_pricing
+        html = ("<section><div><h3>Basic</h3><span>$9.99</span><span>/month</span><ul><li>1,000 credits</li></ul></div>"
+                "<div><h3>Pro</h3><span>$29.99</span><span>/month</span><ul><li>5,000 credits</li></ul></div></section>"
+                "<section><div><h3>Basic</h3><span>$8.99</span><span>/month</span><p>Billed $107.88 Annually</p>"
+                "<ul><li>1,000 credits</li></ul></div>"
+                "<div><h3>Pro</h3><span>$25.49</span><span>/month</span><p>Billed $299.88 Annually</p>"
+                "<ul><li>5,000 credits</li></ul></div></section>")
+        soup = BeautifulSoup(html, "html.parser")
+        tiers = _extract_pricing(soup, soup.get_text("\n", strip=True), "https://x.test/pricing", "T")["tiers"]
+        self.assertEqual([(t["name"], t["price_monthly"], t["price_annual_monthly"], t.get("annual_only")) for t in tiers],
+                         [("Basic", 9.99, 8.99, None), ("Pro", 29.99, 25.49, None)])
 
     def test_monthly_and_annual_rate_in_one_card(self):
         from bs4 import BeautifulSoup
@@ -143,7 +158,8 @@ class PriceCardTests(unittest.TestCase):
         from modules.pricing import _card_prices
         self.assertEqual(_card_prices("Pro $39.99/month billed annually ($479.88)"), [(39.99, "annual_rate"), (479.88, "year")])
         self.assertEqual(_card_prices("$12/month Billed annually $10/month"), [(12.0, "month"), (10.0, "annual_rate")])
-        self.assertEqual(_card_prices("Business $39.99 /month Billed $479.88 Annually"), [(39.99, "month"), (479.88, "year")])
+        self.assertEqual(_card_prices("Business $39.99 /month Billed $479.88 Annually"), [(39.99, "annual_rate"), (479.88, "year")])
+        self.assertEqual(_card_prices("$15/month or $150/year"), [(15.0, "month"), (150.0, "year")])
         self.assertEqual(_card_prices("$120 annually $15/month"), [(120.0, "year"), (15.0, "month")])
 
     def test_text_fallback_keeps_annual_only_plans(self):
