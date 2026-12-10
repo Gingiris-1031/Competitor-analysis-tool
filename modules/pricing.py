@@ -86,7 +86,8 @@ def _card_prices(text: str) -> list[tuple[float, str]]:
             labelled.add(prev[-1] if d_prev < d_next else nxt[0])
     out = []
     for k, (m, word, _) in enumerate(spans):
-        before = text[max(0, m.start() - 20):m.start()]
+        # Only the words since the previous amount, so "$120 annually $15/month" does not make $15 yearly.
+        before = text[max(0, m.start() - 20, spans[k - 1][2] if k else 0):m.start()]
         tail = text[m.end():m.end() + 30]
         if word in ("lifetime", "one-time", "one time"):
             period = "once"

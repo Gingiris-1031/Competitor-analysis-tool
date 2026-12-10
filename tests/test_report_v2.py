@@ -144,6 +144,7 @@ class PriceCardTests(unittest.TestCase):
         self.assertEqual(_card_prices("Pro $39.99/month billed annually ($479.88)"), [(39.99, "annual_rate"), (479.88, "year")])
         self.assertEqual(_card_prices("$12/month Billed annually $10/month"), [(12.0, "month"), (10.0, "annual_rate")])
         self.assertEqual(_card_prices("Business $39.99 /month Billed $479.88 Annually"), [(39.99, "month"), (479.88, "year")])
+        self.assertEqual(_card_prices("$120 annually $15/month"), [(120.0, "year"), (15.0, "month")])
 
     def test_text_fallback_keeps_annual_only_plans(self):
         from modules.pricing import _regex_extract_tiers
