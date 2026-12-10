@@ -28,7 +28,10 @@ class PasswordlessAuthTests(unittest.TestCase):
     def test_email_templates_show_code(self):
         tpl = ROOT / "docs/email-templates/supabase-auth"
         for name in ("magic_link.html", "confirm_signup.html"):
-            self.assertIn("{{ .Token }}", (tpl / name).read_text(encoding="utf-8"), name)
+            html = (tpl / name).read_text(encoding="utf-8")
+            self.assertIn("{{ .Token }}", html, name)
+            # Link scanners would redeem the token behind the code before the user types it.
+            self.assertNotIn("{{ .ConfirmationURL }}", html, name)
 
 
 if __name__ == "__main__":
