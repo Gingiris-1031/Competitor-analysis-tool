@@ -54,6 +54,8 @@ jobs: dict[str, dict] = {}
 snapshot_hook = None
 SNAPSHOT_EVERY_S = 10
 CACHE_DAYS = int(os.getenv("ANALOOK_REPORT_V2_CACHE_DAYS", "30"))
+# Reports before this read only the US Semrush database; never serve them as copies.
+CACHE_NOT_BEFORE = "2026-12-12T00:00:00"
 CACHED_KINDS = ("plan", "audit")
 MAX_RESUMES = 2
 
@@ -683,7 +685,7 @@ async def find_cached(spec: dict, user_id=None) -> dict | None:
         return None
     from modules import insforge_client
 
-    since = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() - CACHE_DAYS * 86400))
+    since = max(time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() - CACHE_DAYS * 86400)), CACHE_NOT_BEFORE)
     try:
         rows = await asyncio.wait_for(insforge_client.find_report_v2(spec["brand"]["url"], since, owners), timeout=5)
     except Exception:

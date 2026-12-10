@@ -1160,12 +1160,27 @@ def test_find_cached_serves_only_trusted_owners_and_counts_age_from_the_original
                 {"id": "gp-fresh", "created_at": now, "report": {"report_v2": view}}]
 
     with mock.patch.dict(os.environ, {"ANALOOK_REPORT_V2_CACHE_OWNERS": "pre"}), \
+            mock.patch.object(service, "CACHE_NOT_BEFORE", "2020-01-01T00:00:00"), \
             mock.patch("modules.insforge_client.find_report_v2", side_effect=lookup):
         hit = asyncio.run(service.find_cached(spec, "u1"))
     assert seen["owners"] == ["pre", "u1"]
     assert hit["cached_from"] == "gp-fresh"
     with mock.patch.dict(os.environ, {"ANALOOK_REPORT_V2_CACHE_OWNERS": ""}):
         assert asyncio.run(service.find_cached(spec)) is None
+
+
+def test_find_cached_never_serves_reports_from_before_country_databases():
+    spec = {"kind": "plan", "lang": "zh", "brand": {"name": "A", "url": "https://a.com"}, "competitors": []}
+    seen = {}
+
+    async def lookup(url, since, owners):
+        seen["since"] = since
+        return []
+
+    with mock.patch.dict(os.environ, {"ANALOOK_REPORT_V2_CACHE_OWNERS": "pre"}), \
+            mock.patch("modules.insforge_client.find_report_v2", side_effect=lookup):
+        asyncio.run(service.find_cached(spec))
+    assert seen["since"] >= service.CACHE_NOT_BEFORE
 
 
 def test_find_cached_skips_scans_and_survives_lookup_errors():
