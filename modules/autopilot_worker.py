@@ -429,6 +429,8 @@ async def run_one(sub: dict, persist=None) -> dict:
     if not target_url:
         return {"ok": False, "sub_id": sub_id, "error": "no_target_url"}
 
+    if not await asyncio.to_thread(ap.claim, sub):
+        return {"ok": False, "sub_id": sub_id, "skipped": True, "error": "not_due_or_inactive"}
     log.info("autopilot run_one: %s %s", sub_id, target_url)
     try:
         audit = await _run_audit(sub, lang, persist)

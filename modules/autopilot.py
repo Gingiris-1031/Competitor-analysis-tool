@@ -333,6 +333,24 @@ def pick_due(limit: int = 20) -> list:
     return rows.data or []
 
 
+def claim(sub: dict) -> bool:
+    """Move a due, still-active subscription's next_run_at forward before it runs.
+
+    The conditional update succeeds for one caller only, so a check queued on two
+    machines (or paused after the batch was picked) is not run or billed twice.
+    """
+    sb = _sb()
+    if not sb or not sub.get("id"):
+        return False
+    delta = FREQUENCY_DELTA.get(sub.get("frequency") or "weekly", FREQUENCY_DELTA["weekly"])
+    q = sb.table("autopilot_subscriptions").update(
+        {"next_run_at": (datetime.now(timezone.utc) + delta).isoformat()}
+    ).eq("id", sub["id"]).eq("status", "active")
+    if sub.get("next_run_at"):
+        q = q.eq("next_run_at", sub["next_run_at"])
+    return bool(q.execute().data)
+
+
 def reschedule(subscription_id: str, frequency: str, ok: bool) -> None:
     """After a worker run, set next_run_at + bump failure counter."""
     sb = _sb()

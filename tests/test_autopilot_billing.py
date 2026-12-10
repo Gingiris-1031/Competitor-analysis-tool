@@ -17,6 +17,7 @@ class AutopilotBilling(unittest.TestCase):
         with patch("modules.credit_service.charge", charge), \
                 patch.object(report_v2, "start") as start, \
                 patch.object(w, "_notify_no_credits", AsyncMock(return_value=True)) as notify, \
+                patch.object(w.ap, "claim", return_value=True), \
                 patch.object(w.ap, "reschedule") as reschedule:
             out = asyncio.run(w.run_one(dict(SUB)))
         self.assertTrue(out["skipped"])
@@ -26,6 +27,24 @@ class AutopilotBilling(unittest.TestCase):
         self.assertEqual(charge.call_args.args[1], 110)
         self.assertEqual(charge.call_args.kwargs["reason"], w.AUTOPILOT_DEBIT)
         self.assertEqual(notify.call_args.args[2], 110)
+
+    def test_check_claimed_elsewhere_or_paused_is_not_charged(self):
+        charge = AsyncMock()
+        with patch("modules.credit_service.charge", charge), patch.object(w.ap, "claim", return_value=False):
+            out = asyncio.run(w.run_one(dict(SUB)))
+        self.assertTrue(out["skipped"])
+        charge.assert_not_called()
+
+    def test_claim_is_conditional_on_active_and_unchanged_schedule(self):
+        sb = MagicMock()
+        q = sb.table.return_value.update.return_value
+        q.eq.return_value = q
+        q.execute.return_value.data = []
+        with patch.object(w.ap, "_sb", return_value=sb):
+            self.assertFalse(w.ap.claim({**SUB, "next_run_at": "2026-12-10T00:00:00+00:00"}))
+        filters = [c.args for c in q.eq.call_args_list]
+        self.assertIn(("status", "active"), filters)
+        self.assertIn(("next_run_at", "2026-12-10T00:00:00+00:00"), filters)
 
     def test_charge_is_passed_to_the_audit_so_failures_refund(self):
         record = {"charge_id": "c1", "amount": 110}
