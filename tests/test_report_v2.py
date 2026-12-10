@@ -213,6 +213,14 @@ class PriceCardTests(unittest.TestCase):
         asyncio.run(_seo(reg, {"name": "B", "url": "https://b.com"}, Empty(), None))
         self.assertFalse(reg.items)
         self.assertIn("不代表没有搜索流量", reg.gaps[0]["reason"])
+        class Failing:
+            async def seo_overview(self, dom, db):
+                return None, "report_data_budget_reached"
+
+        reg = Registry("2026-12-10")
+        asyncio.run(_seo(reg, {"name": "B", "url": "https://b.com"}, Failing(), None))
+        self.assertIn("没有完成", reg.gaps[0]["reason"])
+        self.assertNotIn("没有收录", reg.gaps[0]["reason"])
         self.assertTrue(_GAP_AS_FACT.search("B has no search data in Semrush"))
         self.assertTrue(_GAP_AS_FACT.search("B 没有搜索数据"))
 

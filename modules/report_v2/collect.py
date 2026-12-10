@@ -138,20 +138,26 @@ def semrush_dbs(dom: str, market_db: str | None = None) -> list[str]:
 
 
 async def best_semrush_db(client: aisa.AisaClient, dom: str, market_db: str | None = None):
-    """(database, overview, probed databases); database is "" when no database has organic keywords."""
+    """(database, overview, databases that answered); database is "" when none has organic keywords.
+    Lookups that failed (budget, HTTP, transport) are left out of the answered list."""
     dbs = semrush_dbs(dom, market_db)
     found = await asyncio.gather(*[client.seo_overview(dom, db) for db in dbs])
+    answered = [db for db, (ov, err) in zip(dbs, found) if ov or err in (None, "empty")]
     ranked = [(_num(ov.get("Organic Traffic")), _num(ov.get("Organic Keywords")), -k, db, ov)
               for k, (db, (ov, _)) in enumerate(zip(dbs, found)) if ov and _num(ov.get("Organic Keywords")) > 0]
     if not ranked:
-        return "", None, dbs
+        return "", None, answered
     *_, db, ov = max(ranked)
-    return db, ov, dbs
+    return db, ov, answered
 
 
 async def _seo(reg: Registry, ent: dict, client: aisa.AisaClient, market_db: str | None):
     dom = domain_of(ent["url"])
     db, ov, dbs = await best_semrush_db(client, dom, market_db)
+    if not db and not dbs:
+        reg.gap(ent["name"], "seo", "Semrush 查询没有完成，不知道这个域名有没有被收录",
+                "SEO 现状只能用官网和网页搜索推断，不能写成「没有搜索数据」或「0 流量」")
+        return
     if not db:
         reg.gap(ent["name"], "seo", f"Semrush {len(dbs)} 个国家库（{'、'.join(d.upper() for d in dbs[:3])} 等）都没有收录这个域名的自然搜索词，"
                 "只说明体量低于第三方收录门槛，不代表没有搜索流量", "SEO 现状只能用官网和网页搜索推断，不能写成「没有搜索数据」或「0 流量」")
