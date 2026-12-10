@@ -96,6 +96,7 @@
       if (!c) return;
       c.open = true;
       c.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      c.querySelector('summary').focus({ preventScroll: true });
       history.replaceState(null, '', location.pathname + location.search + '#' + c.id);
     });
 
