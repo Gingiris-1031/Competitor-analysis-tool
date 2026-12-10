@@ -61,8 +61,8 @@ class Registry:
             if gaps and lang == "en":
                 lines.append("Gaps (our collection failed or the third party had no data; this does not mean the thing is "
                              "missing; never write that the site is down, lacks a title/description, has no pricing page "
-                             "or has no such channel):")
-                lines += [f"- {g['entity']} · {g['kind']}: not collected" for g in gaps]
+                             "or has no such channel). Reasons are in Chinese: restate them in English, never copy the Chinese:")
+                lines += [f"- {g['entity']} · {g['kind']}: {g['reason']}" for g in gaps]
             elif gaps:
                 lines.append("缺口（我方采集失败或第三方无数据，不代表不存在；不许写成对方网站打不开、没有标题/描述、"
                              "没有价格页或没有该渠道）：")

@@ -820,8 +820,9 @@ class QuickTakeTests(unittest.TestCase):
         reg = Registry("2026-12-10")
         reg.add("Topvox", "pricing", "收费模式：subscription｜免费版：无｜Basic: 月付 9.99", source="定价页实抓")
         reg.gap("Topvox", "site_history", "没有可用的历史存档", "A1")
-        out = reg.render(lang="en")
-        self.assertIsNone(re.search(r"[\u4e00-\u9fff]", out), out)
+        item, header, gap = reg.render(lang="en").split("\n")[-3:]
+        self.assertIsNone(re.search(r"[\u4e00-\u9fff]", item + header), item + header)
+        self.assertIn("没有可用的历史存档", gap)
         self.assertIn("收费模式", reg.render())
 
     def test_keeps_sourced_points_and_attaches_evidence(self):
