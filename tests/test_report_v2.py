@@ -176,6 +176,17 @@ class PriceCardTests(unittest.TestCase):
         tiers = _regex_extract_tiers("Pro\nPersonal\n$10/month\nPro\nCommercial\n$20/month")
         self.assertEqual([(t["name"], t["price_monthly"]) for t in tiers], [("Pro", 10.0), ("Pro", 20.0)])
 
+    def test_same_named_variants_fold_duplicates_and_keep_each_annual_rate(self):
+        from modules.pricing import _add_tier
+        tiers = []
+        for tier in ({"name": "Pro", "price_monthly": 10.0}, {"name": "Pro", "price_monthly": 20.0},
+                     {"name": "Pro", "price_monthly": 20.0},
+                     {"name": "Pro", "price_monthly": None, "price_annual_monthly": 8.0, "annual_only": True},
+                     {"name": "Pro", "price_monthly": None, "price_annual_monthly": 16.0, "annual_only": True},
+                     {"name": "Pro", "price_monthly": None, "price_annual_monthly": 16.0, "annual_only": True}):
+            _add_tier(tiers, dict(tier))
+        self.assertEqual([(t["price_monthly"], t.get("price_annual_monthly")) for t in tiers], [(10.0, 8.0), (20.0, 16.0)])
+
     def test_text_fallback_does_not_borrow_a_neighbouring_plan_price(self):
         from modules.pricing import _regex_extract_tiers
         tiers = _regex_extract_tiers("Basic\n$9.99/month\nPro\nBilled $299.88 Annually\nBusiness\n$49.99/month")

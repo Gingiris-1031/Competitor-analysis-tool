@@ -112,21 +112,26 @@ def _card_prices(text: str) -> list[tuple[float, str]]:
 
 
 def _add_tier(tiers: list, tier: dict) -> None:
-    """Monthly and annual tabs repeat each plan name: fold them into one tier."""
-    same = next((t for t in tiers if t["name"] == tier["name"]), None)
-    if not same:
-        tiers.append(tier)
+    """Monthly and annual tabs repeat each plan name: fold them into one tier per plan."""
+    named = [t for t in tiers if t["name"] == tier["name"]]
+    if tier.get("annual_only"):
+        rate = tier.get("price_annual_monthly")
+        if any(t.get("price_annual_monthly") == rate for t in named):
+            return
+        target = next((t for t in named if not t.get("annual_only") and not t.get("price_annual_monthly")), None)
+        if target:
+            target["price_annual_monthly"] = rate
+        else:
+            tiers.append(tier)
         return
-    if not same.get("annual_only") and not tier.get("annual_only"):
-        if tier["price_monthly"] != same["price_monthly"]:
-            tiers.append(tier)  # e.g. Personal Pro and Commercial Pro
+    if any(not t.get("annual_only") and t["price_monthly"] == tier["price_monthly"] for t in named):
         return
-    monthly, annual = (same, tier) if tier.get("annual_only") else (tier, same)
-    if monthly.get("annual_only"):
-        return
-    monthly["price_annual_monthly"] = monthly.get("price_annual_monthly") or annual["price_annual_monthly"]
-    if same is annual:
-        tiers[tiers.index(same)] = monthly
+    annual = next((t for t in named if t.get("annual_only")), None)
+    if annual:
+        tier["price_annual_monthly"] = tier.get("price_annual_monthly") or annual["price_annual_monthly"]
+        tiers[tiers.index(annual)] = tier
+    else:
+        tiers.append(tier)  # e.g. Personal Pro and Commercial Pro
 
 
 def _parse_price(s: str) -> float:
