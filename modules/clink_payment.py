@@ -81,6 +81,14 @@ CLINK_PRICES: dict[str, str] = {
     **{k: os.environ.get(f"CLINK_PRICE_{k.upper()}", "") for k in ONE_OFF_PURCHASES},
 }
 
+# Retired packs stay reverse-mappable so in-flight checkouts are still credited.
+CLINK_RETIRED_PRODUCTS: dict[str, str] = {
+    f"topup_{p['usd']}": os.environ.get(f"CLINK_PRODUCT_TOPUP_{p['usd']}", "") for p in RETIRED_TOPUP_PACKS
+}
+CLINK_RETIRED_PRICES: dict[str, str] = {
+    f"topup_{p['usd']}": os.environ.get(f"CLINK_PRICE_TOPUP_{p['usd']}", "") for p in RETIRED_TOPUP_PACKS
+}
+
 # Pricing in USD cents (for non-registered product mode fallback)
 # Clink originalAmount unit is USD (not cents)
 PLAN_AMOUNTS_CENTS: dict[str, int] = {
@@ -348,10 +356,6 @@ def _grant_key(obj: dict, product_key: str) -> str | None:
     if product_key in SUBSCRIPTION_PLANS:
         ref = obj.get("invoiceId") or obj.get("orderId") or obj.get("id")
         return f"clink:invoice:{ref}" if ref else None
-    preview_id = (obj.get("metadata") or {}).get("preview_id")
-    if product_key == "plan_unlock" and preview_id:
-        # One paid unlock per preview, however many checkouts were opened for it.
-        return f"clink:unlock:{preview_id}"
     ref = obj.get("sessionId") or obj.get("merchantReferenceId") or obj.get("orderId") or obj.get("id")
     return f"clink:checkout:{ref}" if ref else None
 
@@ -466,10 +470,10 @@ def _extract_product_key(obj: dict) -> str:
     # Fallback: reverse-map by productId or priceId
     product_id = obj.get("productId", "")
     price_id = obj.get("priceId", "")
-    for plan, pid in CLINK_PRODUCTS.items():
+    for plan, pid in {**CLINK_PRODUCTS, **CLINK_RETIRED_PRODUCTS}.items():
         if pid and pid == product_id:
             return plan
-    for plan, pid in CLINK_PRICES.items():
+    for plan, pid in {**CLINK_PRICES, **CLINK_RETIRED_PRICES}.items():
         if pid and pid == price_id:
             return plan
 
