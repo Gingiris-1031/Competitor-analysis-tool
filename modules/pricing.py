@@ -84,7 +84,7 @@ def _card_prices(text: str) -> list[tuple[float, str]]:
         d_next = spans[nxt[0]][0].start() - lab.end() if nxt else float("inf")
         if prev or nxt:
             labelled.add(prev[-1] if d_prev < d_next else nxt[0])
-    out = []
+    out, billed_totals, billed_monthly = [], [], set()
     for k, (m, word, _) in enumerate(spans):
         # Only the words since the previous amount, so "$120 annually $15/month" does not make $15 yearly.
         before = text[max(0, m.start() - 20, spans[k - 1][2] if k else 0):m.start()]
@@ -100,13 +100,15 @@ def _card_prices(text: str) -> list[tuple[float, str]]:
             period = "month"
         else:
             period = ""
+        if period == "year" and re.search(r"billed\W*$", before, re.I):
+            billed_totals.append(_parse_price(m.group(1)))
+        if re.match(r"\W*billed\s+monthly", text[spans[k][2]:spans[k][2] + 20], re.I):
+            billed_monthly.add(k)
         out.append((_parse_price(m.group(1)), period))
-    # "$8.99/month ... Billed $107.88 Annually": the monthly figure is the yearly total spread over 12 months.
-    if re.search(r"\bbilled\b", text, re.I):
-        totals = [v for v, period in out if period == "year"]
-        out = [(v, "annual_rate") if period == "month" and any(0.95 <= y / (12 * v) <= 1.05 for y in totals if v)
-               else (v, period) for v, period in out]
-    return out
+    # "$8.99/month ... Billed $107.88 Annually": the monthly figure is the billed yearly total spread over 12 months.
+    return [(v, "annual_rate") if period == "month" and k not in billed_monthly and v
+            and any(0.95 <= y / (12 * v) <= 1.05 for y in billed_totals) else (v, period)
+            for k, (v, period) in enumerate(out)]
 
 
 def _add_tier(tiers: list, tier: dict) -> None:
@@ -115,8 +117,12 @@ def _add_tier(tiers: list, tier: dict) -> None:
     if not same:
         tiers.append(tier)
         return
+    if not same.get("annual_only") and not tier.get("annual_only"):
+        if tier["price_monthly"] != same["price_monthly"]:
+            tiers.append(tier)  # e.g. Personal Pro and Commercial Pro
+        return
     monthly, annual = (same, tier) if tier.get("annual_only") else (tier, same)
-    if monthly.get("annual_only") or not annual.get("annual_only"):
+    if monthly.get("annual_only"):
         return
     monthly["price_annual_monthly"] = monthly.get("price_annual_monthly") or annual["price_annual_monthly"]
     if same is annual:

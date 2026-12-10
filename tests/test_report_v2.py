@@ -160,12 +160,20 @@ class PriceCardTests(unittest.TestCase):
         self.assertEqual(_card_prices("$12/month Billed annually $10/month"), [(12.0, "month"), (10.0, "annual_rate")])
         self.assertEqual(_card_prices("Business $39.99 /month Billed $479.88 Annually"), [(39.99, "annual_rate"), (479.88, "year")])
         self.assertEqual(_card_prices("$15/month or $150/year"), [(15.0, "month"), (150.0, "year")])
+        self.assertEqual(_card_prices("$20/month billed monthly or $240/year billed annually"),
+                         [(20.0, "month"), (240.0, "year")])
+        self.assertEqual(_card_prices("$20/month or $235/year, billed annually"), [(20.0, "month"), (235.0, "year")])
         self.assertEqual(_card_prices("$120 annually $15/month"), [(120.0, "year"), (15.0, "month")])
 
     def test_text_fallback_keeps_annual_only_plans(self):
         from modules.pricing import _regex_extract_tiers
         tier = _regex_extract_tiers("Basic\n$10/month billed annually")[0]
         self.assertEqual((tier["price_annual_monthly"], tier.get("annual_only")), (10.0, True))
+
+    def test_text_fallback_keeps_same_named_plans_with_different_prices(self):
+        from modules.pricing import _regex_extract_tiers
+        tiers = _regex_extract_tiers("Pro\nPersonal\n$10/month\nPro\nCommercial\n$20/month")
+        self.assertEqual([(t["name"], t["price_monthly"]) for t in tiers], [("Pro", 10.0), ("Pro", 20.0)])
 
     def test_text_fallback_does_not_borrow_a_neighbouring_plan_price(self):
         from modules.pricing import _regex_extract_tiers
