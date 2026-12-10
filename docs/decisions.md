@@ -13,6 +13,13 @@ change, and what happened afterwards. Fill in "After" when the result is in.
 
 ---
 
+## D5 · 2026-12-10 · Autopilot checks are paid in credits; Team gets 1,000 credits
+
+- **Decision:** Iris, asked whether Pro makes money ("咱们pro能赚钱吗 我好怀疑"), picked "每次巡检扣 110 积分（推荐）", then: "Team版本赶紧优化一下 把利润率控制在60%以上"
+- **Data:** AIsa spend reconstructed from daily usage and production jobs: full plan about $3–6, Growth Audit $2–3, quick scan up to $0.4 (data cap), free preview $0.39 measured. Credits sell at $0.083 (Pro) and $0.099 (Team) and cost about $0.02–0.027 each to serve. Clink charges 3.9% + $0.30 per payment. Autopilot audits were free to the user: 3 weekly products on Pro cost $26–39 a month against $29 of revenue, and Team allowed 30 products daily (over $2,000 a month). On 2026-12-10 there were 0 Autopilot subscriptions and 0 Team accounts.
+- **Change:** every Autopilot check charges the Growth Audit price (110 credits) and is refunded if the audit fails or misses the quality bar; with too few credits the period is skipped (not counted as a failure) and the user gets an email. Team drops from 1,200 to 1,000 credits a month at $99, so the worst-case gross margin is about 68% (about 60% if an audit costs $4). Pro stays $29 / 350 credits (about 62% worst case). Each finished v2 job now stores its data spend and an estimated model spend beside the report, so these figures can be replaced with measured ones.
+- **After:** after a week of stored costs, recompute the per-credit cost; if a Growth Audit costs more than $3, revisit Pro credits and the larger top-up packs.
+
 ## D4 · 2026-12-10 · Retire the legacy engine; AIsa is the only model and data provider
 
 - **Decision:** Iris: "旧版本就可以删了"; "直接全部都是新的 旧版本不用保留"; on the migration: "开始做吧"

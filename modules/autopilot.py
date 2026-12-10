@@ -18,7 +18,8 @@ Phase 2 (not in this file):
 - LLM "weekly summary" prose for the email body — wires via TeamoRouter.
 - Email digest HTML using the same cream brand as growth-audit.
 - Real cron worker (Fly machine cron or GitHub Action).
-- Polar "$49 Autopilot" product gating.
+- Plan gating (how many products a plan may track) is TIER_LIMITS below; every
+  run is paid from the account balance at the Growth Audit price.
 """
 import asyncio
 import json
@@ -330,6 +331,24 @@ def pick_due(limit: int = 20) -> list:
         "next_run_at", desc=False
     ).limit(limit).execute()
     return rows.data or []
+
+
+def claim(sub: dict) -> bool:
+    """Move a due, still-active subscription's next_run_at forward before it runs.
+
+    The conditional update succeeds for one caller only, so a check queued on two
+    machines (or paused after the batch was picked) is not run or billed twice.
+    """
+    sb = _sb()
+    if not sb or not sub.get("id"):
+        return False
+    delta = FREQUENCY_DELTA.get(sub.get("frequency") or "weekly", FREQUENCY_DELTA["weekly"])
+    q = sb.table("autopilot_subscriptions").update(
+        {"next_run_at": (datetime.now(timezone.utc) + delta).isoformat()}
+    ).eq("id", sub["id"]).eq("status", "active")
+    if sub.get("next_run_at"):
+        q = q.eq("next_run_at", sub["next_run_at"])
+    return bool(q.execute().data)
 
 
 def reschedule(subscription_id: str, frequency: str, ok: bool) -> None:

@@ -1028,11 +1028,12 @@ def _persist_report_v2(job_id: str, job: dict):
         view["quality"] = report_v2.quality_summary(job.get("result"))
     elif job["status"] == "failed":
         view["error_detail"] = job.get("error_detail")
-    _write_report_v2(job_id, job["user_id"], view)
+    _write_report_v2(job_id, job["user_id"], view, report_v2.cost_of(job))
 
 
-def _write_report_v2(job_id: str, user_id, view: dict):
-    record = {"job_id": job_id, "user_id": user_id, "report_v2": view}
+def _write_report_v2(job_id: str, user_id, view: dict, cost: dict | None = None):
+    """``cost`` is internal (what the job cost us); it is stored beside the view, never in it."""
+    record = {"job_id": job_id, "user_id": user_id, "report_v2": view, **({"cost": cost} if cost else {})}
     try:
         os.makedirs(os.path.join(REPORTS_DIR, "v2"), exist_ok=True)
         with open(os.path.join(REPORTS_DIR, "v2", f"{job_id}.json"), "w", encoding="utf-8") as f:
@@ -1042,7 +1043,7 @@ def _write_report_v2(job_id: str, user_id, view: dict):
     if view["status"] in ("completed", "below_bar", "locked"):
         asyncio.create_task(save_report_to_db(
             job_id=job_id, user_id=user_id, url=view["product"]["url"],
-            product_name=view["product"]["name"], report={"report_v2": view},
+            product_name=view["product"]["name"], report={"report_v2": view, **({"cost": cost} if cost else {})},
             markdown=view.get("markdown") or "", is_public=False,
         ))
 
