@@ -23,6 +23,13 @@ change, and what happened afterwards. Fill in "After" when the result is in.
 - **After:** history before the switch stays in the old project until its owner
   invites iris.wei@gingiris.com or exports it. Funnels count from the switch.
 
+## D2 · 2026-12-10 · One owner page per search query; real template download
+
+- **Decision:** Iris, on adding Analook to the unified SEO/GEO plan: "analook.com新版本更新好了 seo/geo一起做吧 也纳入你的统一规划"; on the plan: "没啥问题 你直接推进"
+- **Data:** GSC 2026-09-01..12-08: 17 of 18 clicks came from the brand query "analook"; non-brand pages sit at positions 40-90. Live Google top 100 on 2026-12-09: no Analook page for competitor analysis tools / template, competitive intelligence tools, competitive benchmarking or spyfu/crayon alternatives. Two pages each targeted "best competitor analysis tools" (/research and /blog) and "competitive intelligence tools" (/research market map and /blog list). The top 8 results for "competitor analysis template" are all downloadable templates; ours had no download.
+- **Change:** /research/best-competitor-analysis-tools-2026 301 → /blog/best-competitor-analysis-tools-2026 (the blog page held the better positions; the research copy had no backlinks). The research market map now targets "competitive intelligence software"; the blog list keeps "competitive intelligence tools". The template article offers a blank 17-column CSV and its title targets "competitor analysis template".
+- **After:** check on 2026-12-24 (GSC lag included): impressions and position for "competitor analysis template", "competitive intelligence software" and "best competitor analysis tools"; template downloads (`seo_cta_click` placement `template_download`).
+
 ## D1 · 2026-12-09 · Server-side funnel events and a written funnel
 
 - **Decision:** Iris, after reading the web.cafe AI-driven operations guide: "可以"
