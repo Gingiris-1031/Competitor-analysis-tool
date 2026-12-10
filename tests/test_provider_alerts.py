@@ -41,5 +41,26 @@ class ProviderAlertsTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual({}, provider_alerts._MEMORY_STATE)
 
 
+class AisaBalanceTest(unittest.IsolatedAsyncioTestCase):
+    async def check(self, body):
+        import httpx
+        from modules import api_balances
+        client = httpx.AsyncClient(transport=httpx.MockTransport(lambda req: httpx.Response(200, json=body)))
+        with patch.dict("os.environ", {"AISA_API_KEY": "k", "AISA_LOW_BALANCE_USD": ""}):
+            return await api_balances._aisa(client)
+
+    async def test_below_ten_dollars_is_low_and_alerted(self):
+        result = await self.check({"available_balance_micros_usd": 9_500_000, "api_key": {"unlimited": True}})
+        self.assertEqual(("low", 9.5), (result["status"], result["balance_usd"]))
+        self.assertIn("AIsa", provider_alerts._ALERTED_PROVIDERS)
+
+    async def test_key_limit_caps_the_wallet(self):
+        result = await self.check({"available_balance_micros_usd": 387_000_000,
+                                   "api_key": {"unlimited": False, "remaining_micros_usd": 0}})
+        self.assertEqual("exhausted", result["status"])
+        ok = await self.check({"available_balance_micros_usd": 387_420_000, "api_key": {"unlimited": True}})
+        self.assertEqual(("ok", 387.42), (ok["status"], ok["balance_usd"]))
+
+
 if __name__ == "__main__":
     unittest.main()

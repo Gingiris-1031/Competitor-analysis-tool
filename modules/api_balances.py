@@ -20,6 +20,7 @@ Providers covered:
   - Polar — usage-based, no balance
   - GitHub — rate limit endpoint
   - SerpAPI — /account?api_key= returns plan + remaining
+  - AIsa (LLM + data APIs) — /v1/credits/balance, "low" below AISA_LOW_BALANCE_USD (default $10)
   - Caravo — TBD
 """
 import asyncio
@@ -394,12 +395,35 @@ async def _polar(c: httpx.AsyncClient) -> dict:
         return {"provider": "Polar", "status": "error", "note": str(e)[:120]}
 
 
+async def _aisa(c: httpx.AsyncClient) -> dict:
+    key = _key("AISA_API_KEY")
+    if not key:
+        return _missing("AIsa")
+    try:
+        r = await c.get("https://api.aisa.one/v1/credits/balance", headers={"Authorization": f"Bearer {key}"})
+        if r.status_code != 200:
+            return {"provider": "AIsa", "status": "error", "note": f"HTTP {r.status_code}: {r.text[:120]}"}
+        data = r.json() or {}
+        micros = int(data.get("available_balance_micros_usd") or 0)
+        api_key = data.get("api_key") or {}
+        if api_key and not api_key.get("unlimited"):
+            micros = min(micros, int(api_key.get("remaining_micros_usd") or 0))
+        balance = round(micros / 1e6, 2)
+        floor = float(_key("AISA_LOW_BALANCE_USD") or 10)
+        status = "exhausted" if balance <= 0 else "low" if balance < floor else "ok"
+        note = f"${balance:.2f} left." if status == "ok" else f"Balance under ${floor:g}. Top up at aisa.one."
+        return {"provider": "AIsa", "status": status, "balance_usd": balance, "note": note}
+    except Exception as e:
+        return {"provider": "AIsa", "status": "error", "note": str(e)[:120]}
+
+
 # ─── Aggregator ──────────────────────────────────────────────────────────────
 
 
 async def check_all() -> dict:
     async with httpx.AsyncClient(timeout=_TIMEOUT) as c:
         results = await asyncio.gather(
+            _aisa(c),
             _deepseek(c),
             _orcarouter(c),
             _openrouter(c),
