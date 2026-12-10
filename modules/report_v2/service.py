@@ -37,11 +37,12 @@ KINDS = {
 }
 AUDIT_BENCHMARKS = 2
 AUDIT_DATA_BUDGET_USD = 2.0
-SCAN_DATA_BUDGET_USD = 0.4
+# Includes about $0.026 per site for picking its Semrush country database.
+SCAN_DATA_BUDGET_USD = 0.5
 OSS_DATA_BUDGET_USD = 0.2
 SCAN_TIMEOUT_S = 150
-# Free growth-plan preview (verdict card + A0): no Similarweb, about $0.5 data + $0.3 LLM, under $1 per user.
-PREVIEW_DATA_BUDGET_USD = 0.5
+# Free growth-plan preview (verdict card + A0): no Similarweb, about $0.6 data + $0.3 LLM, under $1 per user.
+PREVIEW_DATA_BUDGET_USD = 0.6
 PREVIEW_TIMEOUT_S = 420
 PREVIEW_EXPECTED_S = 180
 JOB_TIMEOUT_S = int(os.getenv("ANALOOK_REPORT_V2_TIMEOUT_S", "2400"))
