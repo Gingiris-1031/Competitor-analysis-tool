@@ -182,7 +182,7 @@ The agent calls `run_growth_plan(own_url="myproduct.com", competitor_urls=["lova
 - Credits are reserved when a job starts. A failed job is refunded in full automatically.
 - Growth Audits and growth plans are also refunded in full when the report misses the quality bar (70/100 with no hard red lines). Those jobs end with status `below_bar`.
 - Reading reports, status, balance, usage and prices is free.
-- New accounts get 30 free credits. Pro is $29/month for 350 credits; Team is $99/month for 1,200 credits. One-time top-ups start at $10 for 100 credits. See https://www.analook.com/pricing.html.
+- New accounts get 30 free credits. Pro is $29/month for 350 credits; Team is $99/month for 1,000 credits. One-time top-ups start at $10 for 100 credits. See https://www.analook.com/pricing.html.
 - An MCP key can carry a monthly credit cap. A call over the cap returns `KEY_BUDGET_EXCEEDED`.
 
 ## Errors

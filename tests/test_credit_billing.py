@@ -289,7 +289,7 @@ class PlanCreditsByPricingVersion(unittest.TestCase):
         from modules import clink_payment as cp
         with patch.dict(os.environ, {"ANALOOK_CREDIT_PRICING": "v2"}):
             self.assertEqual(cp.plan_credits("pro"), 350)
-            self.assertEqual(cp.plan_credits("team"), 1200)
+            self.assertEqual(cp.plan_credits("team"), 1000)
             self.assertEqual(cp.plan_credits("topup_100"), 1150)
             self.assertTrue(cp.plan_available("topup_300"))
             self.assertEqual(cp.plan_amount_usd("team"), 99)

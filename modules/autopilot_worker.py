@@ -1,7 +1,8 @@
 """Autopilot Phase 2 — worker that ticks due subscriptions.
 
 Pipeline per due subscription:
-  1. v2 Growth Audit of target_url (report_v2 engine, not billed)
+  1. v2 Growth Audit of target_url (report_v2 engine), billed at the Growth Audit
+     price; without enough credits the period is skipped and the user is emailed
   2. findings from its conclusion card → insert snapshot
   3. diff against previous snapshot
   4. LLM weekly-summary prose (report_v2 LLM, deterministic fallback)
@@ -131,15 +132,27 @@ def findings_from_card(card: dict) -> list:
     return out
 
 
+AUTOPILOT_TASK = "run_growth_audit"
+AUTOPILOT_DEBIT = "autopilot_run_debit"
+
+
 async def _run_audit(sub: dict, lang: str, persist) -> dict:
-    """Run a v2 Growth Audit for the subscription (no credit charge) and return its finished job."""
+    """Charge the Growth Audit price, run a v2 Growth Audit for the subscription and return its finished job.
+    Failed or below-bar audits are refunded by report_v2 like any other audit."""
+    from . import credit_service
+    from .credit_catalog import task_credits
     from .report_v2 import service as report_v2
     spec, err = report_v2.validate({"own_url": sub.get("target_url"), "own_name": sub.get("product_name"),
                                     "competitor_urls": (sub.get("competitor_urls") or [])[:3], "lang": lang}, "audit")
     if err:
         return {"error": err}
     # No email on the user dict: the digest below replaces the "audit ready" email.
-    job_id = report_v2.start({"id": sub.get("user_id")}, spec, None, persist or (lambda *_: None), surface="autopilot")
+    user = {"id": sub.get("user_id")}
+    credits = task_credits(AUTOPILOT_TASK)
+    charged = await credit_service.charge(user, credits, reason=AUTOPILOT_DEBIT, surface="autopilot")
+    if not charged.get("ok"):
+        return {"error": charged.get("error") or "CHARGE_FAILED", "charge_failed": True, "credits": credits}
+    job_id = report_v2.start(user, spec, charged["charge"], persist or (lambda *_: None), surface="autopilot")
     job = report_v2.jobs[job_id]
     await job["task"]
     if job["status"] not in ("completed", "below_bar") or not job.get("card"):
@@ -163,6 +176,11 @@ _DIGEST_COPY = {
         "why": "You're receiving this because you subscribed to Autopilot tracking for {product}.",
         "manage": "Manage subscriptions", "unsub": "Unsubscribe",
         "subject": "{mark} {product} weekly — {resolved} resolved, {new} new",
+        "nocredit_subject": "{product}: this period's Autopilot check was skipped",
+        "nocredit_body": "Each Autopilot check runs a full Growth Audit and costs {credits} credits. Your balance "
+                         "is {balance}, so this period's check of {product} was skipped. Top up or upgrade and the "
+                         "next check runs on schedule.",
+        "nocredit_cta": "Top up credits →", "pricing": "/pricing.html",
     },
     "zh": {
         "title": "每周增长巡检", "recap": "本周小结", "view": "查看完整报告 →",
@@ -173,6 +191,10 @@ _DIGEST_COPY = {
         "why": "你订阅了 {product} 的增长自动巡检，所以收到这封邮件。",
         "manage": "管理订阅", "unsub": "退订",
         "subject": "{mark} {product} 周报：已解决 {resolved} 个，新增 {new} 个",
+        "nocredit_subject": "{product}：积分不足，本期增长巡检已跳过",
+        "nocredit_body": "每次巡检会完整跑一次增长诊断，扣 {credits} 积分。你的余额是 {balance}，"
+                         "所以本期 {product} 的巡检跳过了。充值或升级后，下一期会按时运行。",
+        "nocredit_cta": "去充值 →", "pricing": "/zh/pricing.html",
     },
 }
 
@@ -355,6 +377,39 @@ async def _send_digest_email(
         return None
 
 
+def _nocredit_html(product_name: str, credits: int, balance, sub_id: str, lang: str) -> str:
+    import html as _html
+    c = _copy(lang)
+    body = _html.escape(c["nocredit_body"].format(credits=credits, balance=balance, product=product_name or ""))
+    base = "https://www.analook.com"
+    return (f'<!DOCTYPE html><html lang="{"zh-CN" if lang == "zh" else "en"}"><head><meta charset="UTF-8"></head>'
+            f'<body style="margin:0;background:#ffffff;font-family:-apple-system,\'PingFang SC\',Arial,sans-serif;color:#000000">'
+            f'<div style="max-width:560px;margin:0 auto;padding:32px 24px">'
+            f'<div style="height:3px;background:#C0D696;border-radius:2px;margin-bottom:28px"></div>'
+            f'<p style="font-size:15px;line-height:1.7;color:#333333">{body}</p>'
+            f'<a href="{base}{c["pricing"]}" style="display:inline-block;background:#000000;color:#ffffff;padding:10px 22px;'
+            f'border-radius:9999px;text-decoration:none;font-weight:600;font-size:14px">{c["nocredit_cta"]}</a>'
+            f'<p style="font-size:12px;color:#6B6864;margin-top:28px">'
+            f'<a href="{base}{"/zh" if lang == "zh" else ""}/autopilot.html?unsub={_html.escape(str(sub_id), quote=True)}" '
+            f'style="color:#666666">{c["unsub"]}</a></p></div></body></html>')
+
+
+async def _notify_no_credits(sub: dict, product_name: str, credits: int, lang: str) -> bool:
+    from . import credit_service
+    email = _user_email(sub.get("user_id"))
+    if not email:
+        return False
+    try:
+        balance = (await credit_service.get_balance({"id": sub.get("user_id")})).get("credits_balance")
+    except Exception:
+        balance = None
+    c = _copy(lang)
+    sent = await _send_digest_email(to_email=email, subject=c["nocredit_subject"].format(product=product_name),
+                                    html=_nocredit_html(product_name, credits, "?" if balance is None else balance,
+                                                        sub.get("id"), lang))
+    return bool(sent)
+
+
 # ─── Worker ──────────────────────────────────────────────────────────────────
 
 
@@ -377,6 +432,11 @@ async def run_one(sub: dict, persist=None) -> dict:
     log.info("autopilot run_one: %s %s", sub_id, target_url)
     try:
         audit = await _run_audit(sub, lang, persist)
+        if audit.get("error") == "INSUFFICIENT_CREDITS":
+            # Not the subscription's fault: skip this period without counting a failure.
+            notified = await _notify_no_credits(sub, product_name, audit["credits"], lang)
+            ap.reschedule(sub_id, frequency, ok=True)
+            return {"ok": False, "sub_id": sub_id, "skipped": True, "error": audit["error"], "email_sent": notified}
         if audit.get("error"):
             ap.reschedule(sub_id, frequency, ok=False)
             return {"ok": False, "sub_id": sub_id, "error": audit["error"]}

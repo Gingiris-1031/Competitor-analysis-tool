@@ -18,7 +18,8 @@ Phase 2 (not in this file):
 - LLM "weekly summary" prose for the email body — wires via TeamoRouter.
 - Email digest HTML using the same cream brand as growth-audit.
 - Real cron worker (Fly machine cron or GitHub Action).
-- Polar "$49 Autopilot" product gating.
+- Plan gating (how many products a plan may track) is TIER_LIMITS below; every
+  run is paid from the account balance at the Growth Audit price.
 """
 import asyncio
 import json

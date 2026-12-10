@@ -52,7 +52,7 @@ TOPUP_PACKS = (
 
 SUBSCRIPTIONS = {
     "pro": {"usd_per_month": 29, "credits_per_month": 350},
-    "team": {"usd_per_month": 99, "credits_per_month": 1200, "seats": 5},
+    "team": {"usd_per_month": 99, "credits_per_month": 1000, "seats": 5},
 }
 
 REFUND_POLICY = (

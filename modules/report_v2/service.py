@@ -483,6 +483,26 @@ async def _run_scan(job_id: str, persist, hb) -> None:
     persist(job_id, job)
 
 
+# claude-sonnet-4-6 list price per token (input, cached input, output); an estimate until AIsa bills per job.
+LLM_USD_PER_TOKEN = (3e-6, 0.3e-6, 15e-6)
+
+
+def cost_of(job: dict) -> dict | None:
+    """What a finished job cost us: AIsa data spend plus an estimate of the model spend."""
+    res = job.get("result") or {}
+    if res.get("data_cost_usd") is None and not res.get("llm_usage"):
+        return None
+    llm = res.get("llm_usage") or {}
+    cached = int(llm.get("cached_tokens") or 0)
+    p_in, p_cache, p_out = LLM_USD_PER_TOKEN
+    llm_usd = (max(0, int(llm.get("prompt_tokens") or 0) - cached) * p_in + cached * p_cache
+               + int(llm.get("completion_tokens") or 0) * p_out)
+    data_usd = float(res.get("data_cost_usd") or 0)
+    return {"data_usd": round(data_usd, 3), "llm_usd_est": round(llm_usd, 3), "total_usd_est": round(data_usd + llm_usd, 3),
+            "llm_usage": llm, "surface": job.get("surface") or "web", "kind": kind_of(job),
+            "preview": bool(job.get("preview"))}
+
+
 PREVIEW_DEBIT, PREVIEW_REFUND = "run_growth_plan_preview_debit", "run_growth_plan_preview_refund"
 
 
@@ -575,6 +595,7 @@ async def _run_job(job_id: str, persist, hb) -> None:
     job["result"] = res
     log.info("report_v2 job %s finished status=%s score=%s quality=%s timing=%s", job_id, res["status"],
              res.get("score"), quality_summary(res, details=True), res.get("timing"))
+    log.info("report_v2 job %s cost %s", job_id, cost_of(job))
     job["card"] = res.get("card") or job.get("card")
     job["stage"] = "done"
     if res["status"] == "sellable":
