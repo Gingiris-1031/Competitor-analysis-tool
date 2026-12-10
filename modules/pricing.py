@@ -84,7 +84,7 @@ def _card_prices(text: str) -> list[tuple[float, str]]:
         d_next = spans[nxt[0]][0].start() - lab.end() if nxt else float("inf")
         if prev or nxt:
             labelled.add(prev[-1] if d_prev < d_next else nxt[0])
-    out = []
+    out, billed_totals, billed_monthly = [], [], set()
     for k, (m, word, _) in enumerate(spans):
         # Only the words since the previous amount, so "$120 annually $15/month" does not make $15 yearly.
         before = text[max(0, m.start() - 20, spans[k - 1][2] if k else 0):m.start()]
@@ -100,8 +100,38 @@ def _card_prices(text: str) -> list[tuple[float, str]]:
             period = "month"
         else:
             period = ""
+        if period == "year" and re.search(r"billed(?:\s+at)?\W*$", before, re.I):
+            billed_totals.append(_parse_price(m.group(1)))
+        if re.match(r"\W*billed\s+monthly", text[spans[k][2]:spans[k][2] + 20], re.I):
+            billed_monthly.add(k)
         out.append((_parse_price(m.group(1)), period))
-    return out
+    # "$8.99/month ... Billed $107.88 Annually": the monthly figure is the billed yearly total spread over 12 months.
+    return [(v, "annual_rate") if period == "month" and k not in billed_monthly and v
+            and any(0.95 <= y / (12 * v) <= 1.05 for y in billed_totals) else (v, period)
+            for k, (v, period) in enumerate(out)]
+
+
+def _add_tier(tiers: list, tier: dict) -> None:
+    """Monthly and annual tabs repeat each plan name: fold them into one tier per plan."""
+    named = [t for t in tiers if t["name"] == tier["name"]]
+    if tier.get("annual_only"):
+        rate = tier.get("price_annual_monthly")
+        if any(t.get("price_annual_monthly") == rate for t in named):
+            return
+        target = next((t for t in named if not t.get("annual_only") and not t.get("price_annual_monthly")), None)
+        if target:
+            target["price_annual_monthly"] = rate
+        else:
+            tiers.append(tier)
+        return
+    if any(not t.get("annual_only") and t["price_monthly"] == tier["price_monthly"] for t in named):
+        return
+    annual = next((t for t in named if t.get("annual_only")), None)
+    if annual:
+        tier["price_annual_monthly"] = tier.get("price_annual_monthly") or annual["price_annual_monthly"]
+        tiers[tiers.index(annual)] = tier
+    else:
+        tiers.append(tier)  # e.g. Personal Pro and Commercial Pro
 
 
 def _parse_price(s: str) -> float:
@@ -291,7 +321,6 @@ def _find_price_cards(soup: BeautifulSoup) -> list:
     # Many sites use aria-labels or headings near price elements
     price_elements = soup.find_all(string=_PRICE_RE)
     
-    seen_prices = set()
     for el in price_elements[:20]:
         parent = el.parent
         if not parent:
@@ -352,9 +381,8 @@ def _find_price_cards(soup: BeautifulSoup) -> list:
         
         # A generic page heading (or no nearby heading) is not enough
         # evidence to label a price as a plan.
-        if plan_name == "Plan" or plan_name in seen_prices or re.search(r'[$€£]\s*\d', plan_name):
+        if plan_name == "Plan" or re.search(r'[$€£]\s*\d', plan_name):
             continue
-        seen_prices.add(plan_name)
         
         # Extract feature bullets
         features = []
@@ -380,7 +408,7 @@ def _find_price_cards(soup: BeautifulSoup) -> list:
             tier["price_annual_monthly"] = distinct[0]
             tier["price_monthly"] = distinct[1]
         
-        tiers.append(tier)
+        _add_tier(tiers, tier)
     
     # Dedupe by price
     seen = set()
@@ -438,6 +466,6 @@ def _regex_extract_tiers(plain: str) -> list:
         }
         if not monthly:
             tier["annual_only"] = True
-        tiers.append(tier)
+        _add_tier(tiers, tier)
     
     return tiers[:5]
