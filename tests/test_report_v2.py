@@ -163,6 +163,7 @@ class PriceCardTests(unittest.TestCase):
         self.assertEqual(_card_prices("$20/month billed monthly or $240/year billed annually"),
                          [(20.0, "month"), (240.0, "year")])
         self.assertEqual(_card_prices("$20/month or $235/year, billed annually"), [(20.0, "month"), (235.0, "year")])
+        self.assertEqual(_card_prices("$10/month, billed at $120 annually"), [(10.0, "annual_rate"), (120.0, "year")])
         self.assertEqual(_card_prices("$120 annually $15/month"), [(120.0, "year"), (15.0, "month")])
 
     def test_text_fallback_keeps_annual_only_plans(self):

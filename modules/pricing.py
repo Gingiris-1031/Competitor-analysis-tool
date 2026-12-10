@@ -100,7 +100,7 @@ def _card_prices(text: str) -> list[tuple[float, str]]:
             period = "month"
         else:
             period = ""
-        if period == "year" and re.search(r"billed\W*$", before, re.I):
+        if period == "year" and re.search(r"billed(?:\s+at)?\W*$", before, re.I):
             billed_totals.append(_parse_price(m.group(1)))
         if re.match(r"\W*billed\s+monthly", text[spans[k][2]:spans[k][2] + 20], re.I):
             billed_monthly.add(k)
