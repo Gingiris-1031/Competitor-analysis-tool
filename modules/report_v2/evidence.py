@@ -56,6 +56,7 @@ class Registry:
         if self.gaps:
             gaps = [g for g in self.gaps if not kinds or g["kind"] in kinds]
             if gaps:
-                lines.append("缺口（采集失败或无数据，不代表不存在）：")
+                lines.append("缺口（我方采集失败或第三方无数据，不代表不存在；不许写成对方网站打不开、没有标题/描述、"
+                             "没有价格页或没有该渠道）：")
                 lines += [f"- {g['entity']} · {g['kind']}：{g['reason']}" for g in gaps]
         return "\n".join(lines)

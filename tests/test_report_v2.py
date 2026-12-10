@@ -109,6 +109,50 @@ class TransactionFeePricingTests(unittest.TestCase):
         self.assertEqual(result["transaction_fee"]["fixed_usd"], 0.5)
 
 
+class PriceCardTests(unittest.TestCase):
+    def test_yearly_total_is_not_read_as_the_monthly_price(self):
+        from bs4 import BeautifulSoup
+        from modules.pricing import _extract_pricing
+        html = ("<section><div><h3>Business</h3><span>$39.99</span><span>/month</span><p>Save 20%</p>"
+                "<p>Billed $479.88 Annually</p><ul><li>10,000 credits</li></ul></div>"
+                "<div><h3>Pro</h3><span>$25.49</span><span>/month</span><p>Billed $299.88 Annually</p>"
+                "<ul><li>5,000 credits</li></ul></div></section>")
+        soup = BeautifulSoup(html, "html.parser")
+        tiers = _extract_pricing(soup, soup.get_text("\n", strip=True), "https://x.test/pricing", "T")["tiers"]
+        self.assertEqual([(t["name"], t["price_monthly"], t["price_annual_monthly"]) for t in tiers],
+                         [("Business", 39.99, None), ("Pro", 25.49, None)])
+
+    def test_monthly_and_annual_rate_in_one_card(self):
+        from bs4 import BeautifulSoup
+        from modules.pricing import _extract_pricing
+        html = "<div><h3>Basic</h3><p>$9.99/month</p><p>$8.99/month billed yearly</p><ul><li>1,000 credits</li></ul></div>"
+        soup = BeautifulSoup(html, "html.parser")
+        tier = _extract_pricing(soup, soup.get_text("\n", strip=True), "https://x.test/pricing", "T")["tiers"][0]
+        self.assertEqual((tier["price_monthly"], tier["price_annual_monthly"]), (9.99, 8.99))
+
+
+class CollectWordingTests(unittest.TestCase):
+    def test_unread_site_fields_are_left_out(self):
+        from modules.report_v2 import collect
+        reg = Registry("2026-12-10")
+        site = {"current_site": {"title": "N/A", "slogan": "Packaging you can trust", "meta_description": "",
+                                 "section_count": 8}, "first_seen": "2026-12-10"}
+        with mock.patch("modules.website.analyze_website", mock.AsyncMock(return_value=site)):
+            asyncio.run(collect._site(reg, {"name": "A", "url": "https://a.test"}))
+        claim = reg.items[0]["claim"]
+        self.assertNotIn("标题", claim)
+        self.assertNotIn("描述", claim)
+        self.assertIn("首屏主张：Packaging you can trust", claim)
+        self.assertFalse(any(i["kind"] == "site_history" and "Wayback" in i["claim"] for i in reg.items))
+
+    def test_english_evidence_has_no_chinese_labels(self):
+        from modules.report_v2.quick import claim_label
+        out = claim_label("收费模式：subscription｜免费版：无｜试用：有｜Basic: 月付 9.99，年付折合 8.99", "en")
+        self.assertEqual(out, "Pricing model: subscription | Free plan: no | Trial: yes | Basic: monthly 9.99, billed annually per month 8.99")
+        out = claim_label("自然关键词 6732 个；自然流量估算 2504/月；流量价值 $1738；付费关键词 0 个；Semrush 排名 559249", "en")
+        self.assertIsNone(re.search(r"[\u4e00-\u9fff]", out))
+
+
 class GroundingTests(unittest.TestCase):
     def test_table_numbers_found_in_evidence_and_cited_future_dates_pass(self):
         from modules.report_v2 import redlines as R
@@ -701,6 +745,14 @@ class QuickTakeTests(unittest.TestCase):
         {"id": "E2", "entity": "Paddle", "source": "Similarweb", "date": "2026-11", "url": "https://x.test/2",
          "claim": "月访问 769,679"},
     ]
+
+    def test_drops_points_that_turn_a_gap_into_a_site_fact(self):
+        from modules.report_v2.quick import validate
+        q = validate({"headline": "Fix the site", "points": [
+            {"text": "Its current website returns a fetch error [E1]", "evidence": ["E1"]},
+            {"text": "The site has no title tag and no meta description [E1]", "evidence": ["E1"]},
+            {"text": "Paddle 月访问 769,679 [E2]", "evidence": ["E2"]}]}, self.ITEMS, "en")
+        self.assertEqual([p["text"] for p in q["points"]], ["Paddle 月访问 769,679 [E2]"])
 
     def test_keeps_sourced_points_and_attaches_evidence(self):
         from modules.report_v2.quick import validate

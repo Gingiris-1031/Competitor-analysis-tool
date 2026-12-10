@@ -63,6 +63,28 @@ def _find_transaction_fee(plain: str) -> dict | None:
     return {"percent": percent, "fixed_usd": fixed}
 
 
+_PERIOD_AFTER_RE = re.compile(r'\s*(?:usd)?\s*(?:/|per\s+|a\s+)?\s*(mo\b|month|yr\b|year|annual|lifetime|one[- ]time)', re.I)
+
+
+def _card_prices(text: str) -> list[tuple[float, str]]:
+    """Each $ amount in a card with its billing period: month, year, once or "" when unstated."""
+    out = []
+    for m in _DOLLAR_RE.finditer(text):
+        before = text[max(0, m.start() - 12):m.start()].lower()
+        after = _PERIOD_AFTER_RE.match(text[m.end():m.end() + 30])
+        word = after.group(1).lower() if after else ""
+        if "billed" in before or word in ("yr", "year", "annual") or re.match(r"\s*(?:billed\s+)?(?:annually|yearly)", text[m.end():m.end() + 30], re.I):
+            period = "year"
+        elif word in ("lifetime", "one-time", "one time"):
+            period = "once"
+        elif word in ("mo", "month"):
+            period = "month"
+        else:
+            period = ""
+        out.append((_parse_price(m.group(1)), period))
+    return out
+
+
 def _parse_price(s: str) -> float:
     """Parse a price string like '2,100.00' or '19' into a float."""
     return float(s.replace(',', ''))
@@ -276,10 +298,15 @@ def _find_price_cards(soup: BeautifulSoup) -> list:
         # Extract price from card.  Do not turn generic "try for free"
         # marketing copy into a Free plan: a wrong pricing card destroys more
         # trust than an explicit "no public pricing verified" result.
-        dollar_match = _DOLLAR_RE.search(card_text)
-        if not dollar_match:
+        # Yearly totals ("Billed $479.88 annually") and lifetime prices are not monthly prices.
+        card_prices = _card_prices(card_text)
+        monthly = [v for v, period in card_prices if period in ("month", "")]
+        if not monthly:
             continue
-        price = _parse_price(dollar_match.group(1))
+        distinct = sorted(set(monthly))
+        if len(distinct) > 2:
+            continue  # a container holding several plans, not one plan card
+        price = monthly[0]
         
         # Extract name from headings — prefer short, plan-name-like headings
         headings = card.find_all(["h1", "h2", "h3", "h4", "h5", "strong", "b"])
@@ -316,10 +343,6 @@ def _find_price_cards(soup: BeautifulSoup) -> list:
             if txt and len(txt) < 100 and txt not in features:
                 features.append(txt)
         
-        # Determine if annual price mentioned
-        annual_match = _DOLLAR_RE.findall(card_text)
-        prices_in_card = [_parse_price(p) for p in annual_match]
-        
         tier = {
             "name": plan_name,
             "price_monthly": price,
@@ -328,12 +351,10 @@ def _find_price_cards(soup: BeautifulSoup) -> list:
             "highlight": "free" in plan_name.lower() or price == 0,
         }
         
-        # If two prices, smaller one is likely annual/mo
-        if len(prices_in_card) >= 2:
-            prices_in_card_sorted = sorted(set(prices_in_card))
-            if len(prices_in_card_sorted) >= 2:
-                tier["price_annual_monthly"] = prices_in_card_sorted[0]
-                tier["price_monthly"] = prices_in_card_sorted[-1]
+        # Two monthly prices in one card: the lower is the annual-billing rate, if it is a plausible discount.
+        if len(distinct) == 2 and distinct[0] > 0 and distinct[1] <= distinct[0] * 2:
+            tier["price_annual_monthly"] = distinct[0]
+            tier["price_monthly"] = distinct[1]
         
         tiers.append(tier)
     
