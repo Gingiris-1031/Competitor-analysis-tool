@@ -1209,14 +1209,21 @@ def test_preview_job_writes_card_and_a0_then_locks_with_actions_hidden(monkeypat
 
 
 def test_one_free_preview_per_account_unless_refunded(monkeypatch):
-    from modules import credit_service
+    from modules import credit_service, insforge_client
     rows = []
-    monkeypatch.setattr(credit_service, "list_usage", mock.AsyncMock(side_effect=lambda *a: [{"reason": r} for r in rows]))
-    assert asyncio.run(credit_service.used_free_preview({"id": "u1"})) is False
-    rows.append(service.PREVIEW_DEBIT)
-    assert asyncio.run(credit_service.used_free_preview({"id": "u1"})) is True
-    rows.append(service.PREVIEW_REFUND)
-    assert asyncio.run(credit_service.used_free_preview({"id": "u1"})) is False
+
+    async def events(user_id, limit=50, *, reason=None, charge_ids=None):
+        return [r for r in rows if (reason is None or r["reason"] == reason)
+                and (charge_ids is None or r["metadata"]["charge_id"] in charge_ids)]
+    monkeypatch.setattr(insforge_client, "list_account_credit_events", events)
+    used = lambda: asyncio.run(credit_service.used_free_preview({"id": "u1"}))
+    assert used() is False
+    rows.append({"delta": -15, "reason": service.PREVIEW_DEBIT, "metadata": {"charge_id": "c1"}})
+    assert used() is True
+    rows.append({"delta": 15, "reason": "run_growth_plan_restart_refund", "metadata": {"charge_id": "c1"}})
+    assert used() is False
+    rows.append({"delta": -15, "reason": service.PREVIEW_DEBIT, "metadata": {"charge_id": "c2"}})
+    assert used() is True
 
 
 def test_english_chapters_use_english_tokens():

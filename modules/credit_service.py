@@ -240,8 +240,17 @@ async def list_usage(user: dict, limit: int = 50) -> list[dict]:
 
 
 async def used_free_preview(user: dict) -> bool:
-    """One growth-plan preview per account; a preview that failed and was refunded does not count."""
-    from modules.report_v2.service import PREVIEW_DEBIT, PREVIEW_REFUND
+    """One growth-plan preview per account; a preview whose charge was refunded (for any reason) does not count."""
+    from modules.insforge_client import list_account_credit_events
+    from modules.report_v2.service import PREVIEW_DEBIT
 
-    reasons = [r.get("reason") for r in await list_usage(user, 200)]
-    return reasons.count(PREVIEW_DEBIT) > reasons.count(PREVIEW_REFUND)
+    user_id = str(user["id"])
+    debits = await list_account_credit_events(user_id, 200, reason=PREVIEW_DEBIT)
+    ids = [cid for cid in ((r.get("metadata") or {}).get("charge_id") for r in debits) if cid]
+    if len(ids) < len(debits):
+        return True
+    if not ids:
+        return False
+    refunds = await list_account_credit_events(user_id, 200, charge_ids=ids)
+    refunded = {(r.get("metadata") or {}).get("charge_id") for r in refunds if (r.get("delta") or 0) > 0}
+    return any(cid not in refunded for cid in ids)
