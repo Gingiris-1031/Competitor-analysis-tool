@@ -181,7 +181,7 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
     const banner = document.createElement('div');
     banner.id = 'account-migration-banner';
     banner.setAttribute('role', 'status');
-    banner.className = 'fixed inset-x-0 bottom-0 z-[60] border-t border-black bg-[#C0D696] px-4 py-2 text-center text-sm text-black';
+    banner.className = 'relative z-[60] border-b border-black bg-[#C0D696] px-4 py-2 text-center text-sm text-black';
     banner.innerHTML = _LANG_ZH
       ? '<span><strong>账户系统已升级</strong>：报告和积分都在。以前用密码或 GitHub 登录的，请用"邮箱登录链接"登录。</span><button type="button" aria-label="关闭提示" class="ml-3 opacity-60 hover:opacity-100">×</button>'
       : '<span><strong>Our sign-in system has been upgraded.</strong> Your reports and credits are safe. If you used a password or GitHub before, sign in with an email link.</span><button type="button" aria-label="Dismiss notice" class="ml-3 opacity-60 hover:opacity-100">×</button>';
@@ -189,7 +189,7 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
       try { localStorage.setItem(dismissKey, _AUTH_MIGRATION_NOTICE_VERSION); } catch (_) {}
       banner.remove();
     });
-    document.body.appendChild(banner);
+    document.body.prepend(banner);
   }
 
   /**
