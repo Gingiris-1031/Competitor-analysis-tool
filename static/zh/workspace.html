@@ -219,10 +219,6 @@
                     <div id="auth-dropdown"
                          class="hidden absolute right-0 top-10 w-48 bg-gray-800 border border-[color:var(--border)] rounded-xl shadow-xl z-50 py-1">
                         <div id="auth-dropdown-email" class="px-4 py-2 text-xs text-[color:var(--ink-muted)] border-b border-[color:var(--border)] truncate"></div>
-                        <button id="redeem-code-btn"
-                                class="w-full text-left px-4 py-2 text-sm text-[color:var(--ink-muted)] hover:bg-gray-700 transition-colors">
-                            兑换积分码
-                        </button>
                         <button id="auth-logout-btn"
                                 class="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-gray-700 transition-colors">
                             退出登录
@@ -454,35 +450,6 @@
     </div>
 
     <!-- ══════════════════════════════════════════════════════════════
-         Promo Code Modal — 兑换码弹窗
-    ══════════════════════════════════════════════════════════════ -->
-    <div id="promo-modal" class="promo-backdrop hidden fixed inset-0 flex items-center justify-center z-50 p-4" data-locale="zh">
-        <div class="promo-panel w-full max-w-sm p-7 relative">
-            <button id="promo-close-btn"
-                    class="promo-close absolute top-4 right-4 w-9 h-9 rounded-full text-xl leading-none transition-colors">✕</button>
-            <div class="text-center mb-6">
-                                <p class="section-eyebrow mb-3">Gingiris 积分</p>
-                <h2 class="font-serif text-3xl text-[color:var(--ink)] mb-2">兑换积分码</h2>
-                <p class="text-sm text-[color:var(--ink-muted)]">输入兑换码，立即获得额外积分。</p>
-            </div>
-            <div class="mb-4">
-                <input id="promo-code-input"
-                       type="text"
-                       placeholder="例如：GINGIRIS20"
-                       autocomplete="off"
-                       class="promo-input w-full rounded-2xl px-4 py-4 text-sm font-mono uppercase tracking-widest focus:outline-none text-center"
-                />
-                <p id="promo-error" class="text-red-400 text-xs mt-2 text-center hidden"></p>
-                <p id="promo-success" class="text-green-400 text-xs mt-2 text-center hidden"></p>
-            </div>
-            <button id="promo-submit-btn"
-                    class="promo-submit w-full text-white font-semibold py-3.5 rounded-2xl transition-colors text-sm">
-                立即兑换
-            </button>
-        </div>
-    </div>
-
-    <!-- ══════════════════════════════════════════════════════════════
          Auth Modal — 登录 / 注册弹窗
     ══════════════════════════════════════════════════════════════ -->
     <div id="auth-modal" class="hidden fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
@@ -577,9 +544,8 @@
     </div>
 
     <script>window._ANALOOK_LANG = 'zh';</script>
-    <script src="/js/auth.js?v=20261209b"></script>
+    <script src="/js/auth.js?v=20261210c"></script>
     <script src="/js/referral-modal.js?v=20261207b" defer></script>
-    <script src="/js/promo-modal.js" defer></script>
     <script src="/js/app.js?v=20261209b"></script>
     <script src="/js/workspace-home.js?v=20261209"></script>
     <script src="/js/render-research-map.js?v=20260722"></script>

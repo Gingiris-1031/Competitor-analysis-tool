@@ -351,10 +351,6 @@
                     <div id="auth-dropdown"
                          class="hidden absolute right-0 top-10 w-48 bg-[color:var(--cream-card)] border border-[color:var(--warm-border)] rounded-xl shadow-xl z-50 py-1">
                         <div id="auth-dropdown-email" class="px-4 py-2 text-xs text-[color:var(--ink-muted)] border-b border-[color:var(--warm-border)] truncate"></div>
-                        <button id="redeem-code-btn"
-                                class="w-full text-left px-4 py-2 text-sm text-[color:var(--ink)] hover:bg-[color:var(--cream-elev)] transition-colors">
-                            Redeem code
-                        </button>
                         <button id="auth-logout-btn"
                                 class="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-[color:var(--cream-elev)] transition-colors">
                             Sign out
@@ -587,35 +583,6 @@
     </div>
 
     <!-- ══════════════════════════════════════════════════════════════
-         Promo Code Modal
-    ══════════════════════════════════════════════════════════════ -->
-    <div id="promo-modal" class="promo-backdrop hidden fixed inset-0 flex items-center justify-center z-50 p-4" data-locale="en">
-        <div class="promo-panel w-full max-w-sm p-7 relative">
-            <button id="promo-close-btn"
-                    class="promo-close absolute top-4 right-4 w-9 h-9 rounded-full text-xl leading-none transition-colors">✕</button>
-            <div class="text-center mb-6">
-                                <p class="section-eyebrow mb-3">Gingiris credits</p>
-                <h2 class="font-serif text-3xl text-[color:var(--ink)] mb-2">Redeem a promo code</h2>
-                <p class="text-sm text-[color:var(--ink-muted)]">Enter your code to receive bonus credits instantly.</p>
-            </div>
-            <div class="mb-4">
-                <input id="promo-code-input"
-                       type="text"
-                       placeholder="e.g. GINGIRIS20"
-                       autocomplete="off"
-                       class="promo-input w-full rounded-2xl px-4 py-4 text-sm font-mono uppercase tracking-widest focus:outline-none text-center"
-                />
-                <p id="promo-error" class="text-red-400 text-xs mt-2 text-center hidden"></p>
-                <p id="promo-success" class="text-green-400 text-xs mt-2 text-center hidden"></p>
-            </div>
-            <button id="promo-submit-btn"
-                    class="promo-submit w-full text-white font-semibold py-3.5 rounded-2xl transition-colors text-sm">
-                Redeem
-            </button>
-        </div>
-    </div>
-
-    <!-- ══════════════════════════════════════════════════════════════
          Auth Modal — Sign In / Sign Up
     ══════════════════════════════════════════════════════════════ -->
     <div id="auth-modal" class="hidden fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
@@ -709,9 +676,8 @@
         </div>
     </div>
 
-    <script src="/js/auth.js?v=20261209b"></script>
+    <script src="/js/auth.js?v=20261210c"></script>
     <script src="/js/referral-modal.js?v=20261207b" defer></script>
-    <script src="/js/promo-modal.js" defer></script>
     <script src="/js/app.js?v=20261209b"></script>
     <script src="/js/workspace-home.js?v=20261209"></script>
     <script src="/js/render-research-map.js?v=20260722"></script>

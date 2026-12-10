@@ -324,7 +324,7 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
       _setLoading(true);
       const { error } = await sb.auth.signInWithPassword({ email, password: pass });
       _setLoading(false);
-      if (error) return _setAuthError(error.message);
+      if (error) return _setAuthError(_authErrorText(error));
       _closeModal();
     });
     document.getElementById('auth-signup-btn')?.addEventListener('click', async () => {
@@ -334,9 +334,12 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
       if (!email || !pass) return _setAuthError(_t('Please enter email and password', '请输入邮箱和密码'));
       if (pass.length < 6) return _setAuthError(_t('Password must be at least 6 characters', '密码至少 6 位'));
       _setLoading(true);
-      const { error } = await sb.auth.signUp({ email, password: pass });
+      const { data, error } = await sb.auth.signUp({ email, password: pass });
       _setLoading(false);
-      if (error) return _setAuthError(error.message);
+      if (error) return _setAuthError(_authErrorText(error));
+      if (_alreadyRegistered(data)) return _setAuthError(_t(
+        'This email already has an account (maybe created with Google). Sign in with Google, or use "Email me a magic link" below.',
+        '这个邮箱已经注册过（可能是用 Google 注册的）。请点「使用 Google 登录」，或点下面的「发送邮箱登录链接」。'));
       window.analookTrack?.('sign_up', { method: 'email' });
       _setAuthError(_t('Registration successful. Check your email to verify.', '注册成功，请到邮箱点验证链接。'));
       _switchAuthTab('login');
@@ -407,6 +410,24 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
     }
   }
 
+  // Supabase answers a sign-up for an existing email with a user that has no identities and sends no email.
+  function _alreadyRegistered(data) {
+    return Array.isArray(data?.user?.identities) && data.user.identities.length === 0;
+  }
+
+  function _authErrorText(error) {
+    const code = error?.code || '';
+    if (code === 'invalid_credentials') return _t(
+      'Wrong email or password. If you signed up with Google, use "Sign in with Google"; otherwise use "Email me a magic link".',
+      '邮箱或密码不对。用 Google 注册的账号请点「使用 Google 登录」；忘了密码可以点「发送邮箱登录链接」。');
+    if (code === 'email_not_confirmed') return _t(
+      'Please confirm your email first. No email? Use "Email me a magic link".',
+      '请先到邮箱点验证链接。没收到的话，点「发送邮箱登录链接」。');
+    if (code === 'over_email_send_rate_limit' || error?.status === 429) return _t(
+      'Too many emails just now. Please wait a minute and try again.', '发送太频繁了，请等一分钟再试。');
+    return error?.message || _t('Something went wrong. Please try again.', '出错了，请重试。');
+  }
+
   function _setAuthError(msg) {
     const el = document.getElementById('auth-error');
     if (el) { el.textContent = msg; el.classList.remove('hidden'); }
@@ -448,7 +469,7 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
       _setLoading(true);
       const { error } = await sb.auth.signInWithPassword({ email, password: pass });
       _setLoading(false);
-      if (error) return _setAuthError(error.message);
+      if (error) return _setAuthError(_authErrorText(error));
       _closeModal();
     });
 
@@ -460,9 +481,12 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
       if (!email || !pass) return _setAuthError(_t('Please enter email and password', '请输入邮箱和密码'));
       if (pass.length < 6) return _setAuthError(_t('Password must be at least 6 characters', '密码至少 6 位'));
       _setLoading(true);
-      const { error } = await sb.auth.signUp({ email, password: pass });
+      const { data, error } = await sb.auth.signUp({ email, password: pass });
       _setLoading(false);
-      if (error) return _setAuthError(error.message);
+      if (error) return _setAuthError(_authErrorText(error));
+      if (_alreadyRegistered(data)) return _setAuthError(_t(
+        'This email already has an account (maybe created with Google). Sign in with Google, or use "Email me a magic link" below.',
+        '这个邮箱已经注册过（可能是用 Google 注册的）。请点「使用 Google 登录」，或点下面的「发送邮箱登录链接」。'));
       _setAuthError(_t('✅ Registered! Check your email to verify, then sign in.', '✅ 注册成功！请查收验证邮件后登录'));
       _switchAuthTab('login');
     });
