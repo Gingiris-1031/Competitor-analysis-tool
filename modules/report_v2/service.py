@@ -18,6 +18,7 @@ from modules.credit_catalog import MAX_GROWTH_PLAN_COMPETITORS, report_v2_mode
 
 from .chapters import chapter_set
 from .engine import Engine
+from .redlines import check_card
 from .translate import english_appendix
 
 log = logging.getLogger(__name__)
@@ -39,6 +40,10 @@ AUDIT_DATA_BUDGET_USD = 2.0
 SCAN_DATA_BUDGET_USD = 0.4
 OSS_DATA_BUDGET_USD = 0.2
 SCAN_TIMEOUT_S = 150
+# Free growth-plan preview (verdict card + A0): no Similarweb, about $0.5 data + $0.3 LLM, under $1 per user.
+PREVIEW_DATA_BUDGET_USD = 0.5
+PREVIEW_TIMEOUT_S = 420
+PREVIEW_EXPECTED_S = 180
 JOB_TIMEOUT_S = int(os.getenv("ANALOOK_REPORT_V2_TIMEOUT_S", "2400"))
 STAGES = ("collect", "research", "plan", "review", "done")
 
@@ -239,10 +244,14 @@ def validate(body: dict, kind: str = "plan") -> tuple[dict | None, str | None]:
 def _progress_view(job: dict) -> dict:
     if job["status"] != "running":
         return {"progress": 100}
-    kind = "scan" if job.get("preview") else kind_of(job)
+    kind = kind_of(job)
     a_chapters, b_chapters = chapter_set(kind)
     stage, done, rnd = job.get("stage"), set(job.get("drafted") or []), job.get("round") or 0
     a_total, b_total = len(a_chapters) + 2, len(b_chapters)
+    elapsed = max(0, int(time.time() - job.get("started_at", time.time())))
+    if job.get("preview"):
+        pct = 15 if stage == "collect" else 40 + 25 * len(done & {"card", "A0"})
+        return {"progress": pct, "round": 0, "elapsed_s": elapsed, "expected_s": PREVIEW_EXPECTED_S}
     if kind == "scan":
         pct = 20 if stage == "collect" else 80
     elif stage == "collect":
@@ -257,7 +266,6 @@ def _progress_view(job: dict) -> dict:
         pct = 95
     else:
         pct = 98
-    elapsed = max(0, int(time.time() - job.get("started_at", time.time())))
     return {"progress": int(pct), "round": rnd, "elapsed_s": elapsed,
             "expected_s": KINDS[kind]["expected"].get(job["spec"]["lang"], 900)}
 
@@ -275,7 +283,7 @@ def public_view(job_id: str, job: dict) -> dict:
         "competitors": job["spec"]["competitors"],
         "repo": job["spec"].get("repo"),
         "lang": job["spec"]["lang"],
-        "card": job.get("card") or res.get("card"),
+        "card": _preview_card(job.get("card") or res.get("card")) if job.get("preview") else job.get("card") or res.get("card"),
         "quick": job.get("quick"),
         "resumed": job.get("resumes", 0),
         "refunded": bool(job.get("refunded")),
@@ -284,6 +292,8 @@ def public_view(job_id: str, job: dict) -> dict:
         from modules.credit_catalog import task_credits
         view.update(preview=True, converted=job.get("converted"),
                     unlock_credits=task_credits(KINDS["plan"]["task"]) - task_credits(KINDS["scan"]["task"]))
+        if job["status"] == "locked" and res.get("card"):
+            view["markdown"] = res.get("markdown")
     if job["status"] in ("completed", "below_bar"):
         view.update(
             score=res.get("score"),
@@ -298,6 +308,17 @@ def public_view(job_id: str, job: dict) -> dict:
     if job.get("cached_from"):
         view.update(cached_from=job["cached_from"], cached_at=job.get("cached_at"))
     return view
+
+
+LOCKED_ACTION_FIELDS = ("why", "budget", "owner", "metric", "stop_rule")
+
+
+def _preview_card(card: dict | None) -> dict | None:
+    """A preview shows the verdict and the 3 action titles; how to run them (budget, owner, metric, stop rule) is paid."""
+    if not card:
+        return card
+    actions = [{k: v for k, v in a.items() if k not in LOCKED_ACTION_FIELDS} for a in card.get("actions") or []]
+    return {**card, "actions": actions, "actions_locked": True}
 
 
 def quality_summary(res: dict | None, *, details: bool = False) -> list:
@@ -413,7 +434,7 @@ async def _quick(job: dict, eng) -> None:
 async def _fail(job_id: str, job: dict, persist, hb, exc: BaseException) -> None:
     log.exception("report_v2 job %s failed", job_id, exc_info=exc)
     job.update(status="failed", stage="done", error=type(exc).__name__, error_detail=str(exc)[:300])
-    await _refund(job, f"{task_of(job)}_failed_refund")
+    await _refund(job, PREVIEW_REFUND if job.get("preview") else f"{task_of(job)}_failed_refund")
     await _stop(hb)
     await _snapshot(job_id, job)
     persist(job_id, job)
@@ -462,11 +483,60 @@ async def _run_scan(job_id: str, persist, hb) -> None:
     persist(job_id, job)
 
 
+PREVIEW_DEBIT, PREVIEW_REFUND = "run_growth_plan_preview_debit", "run_growth_plan_preview_refund"
+
+
+async def _run_preview(job_id: str, persist, hb) -> None:
+    """Free growth-plan preview: cheap evidence, a first take while waiting, then the verdict card and A0. Ends locked."""
+    from .collect import collect
+    from .quick import take
+
+    job, spec, t0 = jobs[job_id], jobs[job_id]["spec"], time.time()
+
+    def progress(event, *args):
+        if event == "chapter" and args:
+            job["drafted"].append(str(args[0]))
+
+    eng = Engine(spec["brand"], spec["competitors"], lang=spec["lang"], kind="plan", progress=progress)
+    try:
+        async def go():
+            col = await collect(spec["brand"], spec["competitors"], use_similarweb=False,
+                                data_budget_usd=PREVIEW_DATA_BUDGET_USD)
+            job["stage"] = "research"
+
+            async def first_take():
+                try:
+                    job["quick"] = await take(eng.llm, col["registry"], spec["brand"]["name"],
+                                              [c["name"] for c in spec["competitors"]], spec["lang"])
+                except Exception:
+                    log.warning("report_v2 preview quick take failed", exc_info=True)
+            _, out = await asyncio.gather(first_take(), eng.preview(col))
+            return col, out
+        col, out = await asyncio.wait_for(go(), timeout=PREVIEW_TIMEOUT_S)
+        if check_card(out["card"]) or not eng.chapters.get("A0"):
+            raise RuntimeError("preview card or decision summary incomplete")
+    except Exception as exc:
+        await _fail(job_id, job, persist, hb, exc)
+        return
+    reg = col["registry"]
+    job["card"] = out["card"]
+    job["result"] = {"status": "sellable", "score": None, "card": out["card"], "evidence": reg.items, "gaps": reg.gaps,
+                     "markdown": out["markdown"], "data_cost_usd": col["data_cost_usd"], "llm_usage": out["llm_usage"],
+                     "timing": {"total_s": round(time.time() - t0)}}
+    log.info("report_v2 preview %s done data_usd=%s llm=%s s=%s", job_id, col["data_cost_usd"], out["llm_usage"],
+             round(time.time() - t0))
+    job.update(status="locked", stage="done")
+    await _stop(hb)
+    persist(job_id, job)
+
+
 async def _run_job(job_id: str, persist, hb) -> None:
     job = jobs[job_id]
     spec = job["spec"]
     kind = kind_of(job)
-    if kind == "scan" or job.get("preview"):
+    if job.get("preview"):
+        return await _run_preview(job_id, persist, hb)
+    if kind == "scan":
         return await _run_scan(job_id, persist, hb)
     if kind == "audit":
         await _add_benchmarks(spec)
@@ -533,7 +603,7 @@ async def _email_ready(job_id: str, job: dict) -> None:
 
 
 def start(user: dict, spec: dict, charge: dict | None, persist, *, surface: str = "web", preview: bool = False) -> str:
-    """``preview``: a growth plan started without enough credits. Runs the quick-scan part only, at the
+    """``preview``: a growth plan started without enough credits. Writes the verdict card and A0 only, at the
     quick-scan price, and ends ``locked`` so the page can offer to unlock the full plan."""
     job_id = f"{KINDS[spec.get('kind') or 'plan']['prefix']}-{uuid.uuid4().hex[:10]}"
     jobs[job_id] = {

@@ -75,6 +75,7 @@
   .gp-outline { display:grid; gap:14px; margin:14px 0 18px; }
   .gp-outline h3 { font-size:15px; margin:0 0 6px; }
   .gp-outline ul { margin:0; padding-left:18px; display:grid; gap:4px; font-size:14px; }
+  .gp-card td.gp-lockcell { color:#777; font-style:italic; background:repeating-linear-gradient(135deg,#f3f3ec 0 6px,#fff 6px 12px); }
   .gp-outline .gp-blur { display:block; filter:blur(4px); user-select:none; color:#555; font-size:13px; }
   .gp-lock-cta { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-top:14px; }
   .gp-btn.gp-alt { background:#C0D696; color:#111; border:1px solid #111; }
@@ -99,6 +100,9 @@
   .gp-ch-body { padding:0 0 18px; }
   .gp-report > h1 { font-family:"Josefin Slab","LXGW WenKai",serif; font-weight:400; font-size:28px; line-height:1.3; margin:36px 0 8px; }
   .gp-report > h1:first-child { margin-top:8px; }
+  .gp-report > h2 { font-family:"Josefin Slab","LXGW WenKai",serif; font-weight:400; font-size:24px; line-height:1.3; margin:28px 0 8px; }
+  .gp-report > h3 { font-size:18px; font-weight:600; margin:20px 0 6px; }
+  .gp-report > details > summary { cursor:pointer; color:#355446; margin:18px 0 8px; }
   .gp-ch > summary > h2 { font-size:20px; font-weight:600; }
   .gp-ch-body h3 { font-size:17px; font-weight:600; margin:20px 0 6px; }
   .gp-ch-top { display:inline-block; margin-top:12px; font-size:13px; color:#555; }
@@ -180,7 +184,8 @@
     const t = el('table', null, 'gp-table'); const head = el('tr');
     ['Action', 'Budget', 'Owner', 'Metric', 'Stop rule', 'Confidence'].forEach(h => head.appendChild(el('th', h))); t.appendChild(head);
     (card.actions || []).forEach(a => {
-      const tr = el('tr'); [a.action, a.budget, a.owner, a.metric, a.stop_rule].forEach(x => tr.appendChild(el('td', x || '')));
+      const tr = el('tr'); tr.appendChild(el('td', a.action || ''));
+      [a.budget, a.owner, a.metric, a.stop_rule].forEach(x => tr.appendChild(card.actions_locked ? el('td', T.locked, 'gp-lockcell') : el('td', x || '')));
       const td = el('td'); td.appendChild(conf(a.confidence)); tr.appendChild(td); t.appendChild(tr);
     });
     box.appendChild(t);
@@ -211,11 +216,12 @@
     box.appendChild(ol);
   }
   let tick = null;
+  const STEP_COLLECT = 'Collect public data (SEO, search, social, site)';
   function renderProgress(d) {
     const box = $('gp-progress');
     $('gp-status').classList.add('gp-hidden');
     const k = kindOf(d);
-    const steps = (d.kind === 'scan' || d.preview) ? [['collect','Collect public data (SEO, search, social, site)'],['research',k.research]]
+    const steps = d.preview ? [['collect', STEP_COLLECT],['research', T.step]] : d.kind === 'scan' ? [['collect', STEP_COLLECT],['research',k.research]]
       : [['collect',d.kind === 'oss' ? 'Collect GitHub stars, releases and launch posts' : 'Collect public data (traffic, SEO, pricing, social)'],['research',k.research],['plan',k.plan],['review','Quality check and scoring']];
     const idx = Math.max(0, steps.findIndex(s => s[0] === d.stage));
     box.replaceChildren(); box.classList.remove('gp-hidden');
@@ -232,7 +238,7 @@
     const draw = () => { const el_ = base + Math.floor((Date.now() - at) / 1000); time_.textContent = el_ < (d.expected_s || 900) - 30 ? 'Elapsed ' + fmt(el_) + ' · about ' + Math.max(1, Math.round((d.expected_s - el_) / 60)) + ' min left' : 'Elapsed ' + fmt(el_) + ' · taking longer than usual: extra quality rounds are running'; };
     clearInterval(tick); draw(); tick = setInterval(draw, 1000);
   }
-  const T = {"outline": [["Verdict card", ["One-line verdict, competitor turning points and best channel", "3 next actions, each with budget, owner, metric and stop rule"]], ["Part A · Competitor research", ["A1 Product and business model", "A2 Benchmark map", "A3 Website evolution and turning points", "A4 Traffic and acquisition channels", "A5 SEO and GEO", "A6 Social media teardown", "A7 Growth flywheel and partnerships", "A8 User complaints and evidence audit"]], ["Part B · Execution plan", ["B1 Website change list", "B2 One-line positioning", "B3 Cold start plan ($1,000)", "B4 Scale plan ($10,000/month)", "B5 Keywords and page ownership", "B6 Ready-to-publish blog and social posts", "B7 Brand voice guide", "B8 30-day schedule and review"]]], "lock_h": "Your full growth plan is one step away", "lock_p": "The first take above uses the data we just collected. The full plan turns it into research you can trust and a plan you can run:", "price": "Unlock for {u} more credits. The {s} credits from this preview count toward the {p}-credit plan. About 10–15 minutes, full refund if it fails or misses our quality bar (70 points, zero red lines).", "unlock": "Unlock the full plan", "pro": "Get Pro · $29/month, 350 credits", "plans": "See all plans", "short": "You need {u} credits to unlock. Pro gives you 350 credits a month, enough for this plan.", "expired": "This preview has expired. Start a new plan from the workspace.", "converted": "Unlocked. The full plan is in your reports.", "waiting": "Payment received? Adding your credits…", "wait_h": "What is being written", "sample": "Every claim cites its source, date and confidence.", "failed": "Could not unlock right now ({c}). Please try again.", "ws": "/workspace.html", "gp": "/growth-plan.html", "pricing": "/pricing.html"};
+  const T = {"outline": [["Verdict card", ["How to run the 3 next actions: budget, owner, metric and stop rule"]], ["Part A · Competitor research", ["A1 Product and business model", "A2 Benchmark map", "A3 Website evolution and turning points", "A4 Traffic and acquisition channels", "A5 SEO and GEO", "A6 Social media teardown", "A7 Growth flywheel and partnerships", "A8 User complaints and evidence audit"]], ["Part B · Execution plan", ["B1 Website change list", "B2 One-line positioning", "B3 Cold start plan ($1,000)", "B4 Scale plan ($10,000/month)", "B5 Keywords and page ownership", "B6 Ready-to-publish blog and social posts", "B7 Brand voice guide", "B8 30-day schedule and review"]]], "lock_h": "Your full growth plan is one step away", "lock_p": "The first take above uses the data we just collected. The full plan turns it into research you can trust and a plan you can run:", "price": "Unlock for {u} more credits. The {s} credits from this preview count toward the {p}-credit plan. About 10–15 minutes, full refund if it fails or misses our quality bar (70 points, zero red lines).", "unlock": "Unlock the full plan", "pro": "Get Pro · $29/month, 350 credits", "plans": "See all plans", "short": "You need {u} credits to unlock. Pro gives you 350 credits a month, enough for this plan.", "expired": "This preview has expired. Start a new plan from the workspace.", "converted": "Unlocked. The full plan is in your reports.", "waiting": "Payment received? Adding your credits…", "wait_h": "What is being written", "sample": "Every claim cites its source, date and confidence.", "failed": "Could not unlock right now ({c}). Please try again.", "ws": "/workspace.html", "gp": "/growth-plan.html", "pricing": "/pricing.html", "step": "Write the verdict card and decision summary", "locked": "Unlock to see", "lock_h2": "The other 16 chapters are locked", "lock_p2": "You have seen the verdict and the decision summary. Unlock the full plan for the research and the plan you can run:"};
   const autoUnlock = new URLSearchParams(location.search).get('unlock') === '1';
   function fill(s, d) { return s.replace('{u}', d.unlock_credits).replace('{s}', d.preview_credits).replace('{p}', d.plan_credits); }
   function outline(blur) {
@@ -276,7 +282,8 @@
     d.plan_credits = Number($('gp-credits').textContent) || 250;
     d.preview_credits = d.plan_credits - d.unlock_credits;
     window.analookTrack?.('paywall_viewed', { surface: 'growth_plan_preview' });
-    box.appendChild(el('h2', T.lock_h)); box.appendChild(el('p', T.lock_p)); box.appendChild(outline(true));
+    if (d.markdown) $('gp-report').after(box);
+    box.appendChild(el('h2', d.markdown ? T.lock_h2 : T.lock_h)); box.appendChild(el('p', d.markdown ? T.lock_p2 : T.lock_p)); box.appendChild(outline(true));
     box.appendChild(el('p', fill(T.price, d), 'gp-note'));
     const cta = el('div', null, 'gp-lock-cta'), msg = el('p', '', 'gp-lock-msg');
     const u = el('button', T.unlock, 'gp-btn'); u.type = 'button'; u.onclick = () => unlock(d, msg, 0);
@@ -304,7 +311,12 @@
     if (d.card && d.card.verdict) renderCard(d.card);
     if (d.status === 'running') { renderQuick(d.quick); renderProgress(d); renderOutline(d); return; }
     $('gp-lock').classList.add('gp-hidden');
-    if (d.status === 'locked') { hideProgress(); clearInterval(timer); $('gp-status').classList.add('gp-hidden'); renderQuick(d.quick); renderLocked(d); return; }
+    if (d.status === 'locked') {
+      hideProgress(); clearInterval(timer); $('gp-status').classList.add('gp-hidden');
+      renderQuick(d.markdown ? null : d.quick);
+      if (d.markdown) { const rep = $('gp-report'); rep.classList.remove('gp-hidden'); rep.innerHTML = DOMPurify.sanitize(marked.parse(d.markdown)); }
+      renderLocked(d); return;
+    }
     hideProgress(); renderQuick(null);
     clearInterval(timer);
     if (d.status === 'failed') { setStatus(d.error === 'ServerRestart' ? 'A server update interrupted this job and your credits were refunded. Please start it again from the workspace.' : 'Generation failed and your credits were refunded. Please try again later.'); return; }

@@ -1281,9 +1281,9 @@ async def _start_report_v2(request: Request, kind: str):
     if not charged["ok"]:
         if charged["error"] in ("SERVICE_DEGRADED", "CHARGE_FAILED"):
             return JSONResponse({"error": _msg("The credit service is temporarily unavailable. Please retry shortly.", "积分服务暂时不可用，请稍后重试"), "code": charged["error"]}, status_code=503)
-        if kind == "plan" and not preview:
-            # Not enough for the full plan: run the quick-scan part now and offer to unlock the rest.
-            pre = await credit_service.charge(user, scan_credits, reason="run_growth_plan_preview_debit", surface="web")
+        if kind == "plan" and not preview and not await credit_service.used_free_preview(user):
+            # Not enough for the full plan: write the verdict card and A0 now and offer to unlock the rest.
+            pre = await credit_service.charge(user, scan_credits, reason=report_v2.PREVIEW_DEBIT, surface="web")
             if pre["ok"]:
                 job_id = report_v2.start(user, spec, pre["charge"], _persist_report_v2, surface="web", preview=True)
                 return {"job_id": job_id, "status": "running", "credits": scan_credits, "kind": kind, "preview": True,

@@ -168,9 +168,10 @@ class Engine:
         spec = next((c for c in self.a_chapters + self.b_chapters if c[0] == cid), None)
         if cid == "A0":
             title, max_chars, instr = "决策摘要", 900, C.A0_SYSTEM_EXTRA
+            research = [self.chapters[k] for k in sorted(self.chapters) if k.startswith("A") and k != "A0"]
             context = ("结论卡（A0 的主渠道、优先级和判断必须与它一致，不得矛盾）：\n" + self._card_md() +
-                       "\n\n已完成的研究章节：\n\n" +
-                       "\n\n".join(self.chapters[k] for k in sorted(self.chapters) if k.startswith("A") and k != "A0"))
+                       ("\n\n已完成的研究章节：\n\n" + "\n\n".join(research) if research else
+                        "\n\n证据表：\n" + self.reg.render() + "\n\n" + self.reg.coverage()))
         elif cid.startswith("A"):
             _, title, kinds, max_chars, instr = spec
             context = "证据表：\n" + self.reg.render(kinds) + "\n\n" + self.reg.coverage()
@@ -328,8 +329,10 @@ class Engine:
         return issues
 
     async def _card(self, fixes=None):
-        user = ("研究章节：\n\n" + "\n\n".join(self.chapters[k] for k in sorted(self.chapters) if k.startswith("A")) +
-                "\n\n输出格式：\n" + C.CARD_SCHEMA)
+        research = [self.chapters[k] for k in sorted(self.chapters) if k.startswith("A") and k != "A0"]
+        source = ("研究章节：\n\n" + "\n\n".join(research) if research else
+                  "证据表（研究章节尚未写，直接根据证据下判断）：\n" + self.reg.render() + "\n\n" + self.reg.coverage())
+        user = source + "\n\n输出格式：\n" + C.CARD_SCHEMA
         if fixes:
             user += "\n\n上一版结论卡：\n" + json.dumps(self.card, ensure_ascii=False) + "\n\n必须修正：\n- " + "\n- ".join(fixes)
         sys = C.CARD_SYSTEM.format(lang_rule=C.LANG_RULES.get(self.lang, C.LANG_RULES["zh"]), brand=self.brand["name"],
@@ -344,6 +347,39 @@ class Engine:
             except (ValueError, json.JSONDecodeError) as exc:
                 self.progress("card_retry", attempt, str(exc)[:80])
         self.progress("chapter", "card")
+
+    async def preview(self, col: dict) -> dict:
+        """Free preview of a growth plan: the verdict card and A0 written straight from the evidence, one fix pass."""
+        self.reg, self.audit_date = col["registry"], col["audit_date"]
+        await self._card()
+        await self._write("A0")
+        issues = R.check({"A0": self.chapters["A0"]}, self.card, self.reg.ids(), self.lang, self.audit_date,
+                         evidence_text=self.reg.render(), limits={"A0": self._limits()["A0"]})
+        red = [f"[{i['type']}] {i.get('detail') or i.get('quote', '')}".strip() for i in R.redlines(issues)
+               if str(i.get("chapter") or "").startswith("A0")]
+        if red:
+            await self._patch("A0", red)
+        return {"card": self.card, "markdown": self.preview_markdown(), "llm_usage": self.llm.usage}
+
+    def preview_markdown(self) -> str:
+        from .quick import source_label
+        en = self.lang == "en"
+        names = (", " if en else "、").join(c["name"] for c in self.competitors)
+        title = (f"# {self.brand['name']} × {names}: competitor research and execution plan" if en
+                 else f"# {self.brand['name']} × {names}：竞品研究与执行方案")
+        head = (f"Collected on: {self.audit_date} | Free preview: verdict card and decision summary" if en
+                else f"采集日期：{self.audit_date}｜免费预览：结论卡和决策摘要")
+        a0 = self.chapters.get("A0", "")
+        cited = set(re.findall(r"E\d+", a0 + json.dumps(self.card, ensure_ascii=False)))
+        rows = [i for i in self.reg.items if i["id"] in cited]
+        summary = f"Evidence cited in this preview ({len(rows)})" if en else f"本预览引用的证据（{len(rows)} 条）"
+        body = [title, head, a0, f"<details><summary>{summary}</summary>",
+                "\n".join(["| ID | Entity | Source | Date | Claim | Link |" if en else "| ID | 主体 | 来源 | 日期 | 内容 | 链接 |",
+                           "|---|---|---|---|---|---|"] +
+                          [f"| {i['id']} | {i['entity']} | {source_label(i['source'], self.lang)} | {i['date']} | "
+                           f"{i['claim'][:140].replace('|', '/')} | {i['url']} |" for i in rows]), "</details>"]
+        md = "\n\n".join(body)
+        return re.sub(r"(?m)^(\s*\|.*)$", lambda m: TAG_PIPE.sub(r"\1 \\| ", m.group(1)), md) if en else md
 
     def markdown(self) -> str:
         if self.lang == "en":
