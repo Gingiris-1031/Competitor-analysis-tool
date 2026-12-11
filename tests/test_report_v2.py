@@ -1330,6 +1330,9 @@ def test_oss_stage_thresholds_are_not_unsourced_numbers():
     types = {i["type"] for i in R.check({"A1": "| Accumulation (1 K → 5 K) | Not reached | — |\n**So we should:** ship."}, {}, set(),
                                         "en", "2026-12-11")}
     assert "unsourced_number" not in types
+    for text in ("Stage: 0 → 1K, next 1K → 5K.", "冷启动（0→1K），积累期（1K→5K）。"):
+        assert not [i for i in R.check({"A1": text + "\n**So we should:** ship."}, {}, set(), "en", "2026-12-11")
+                    if i["type"] == "unsourced_number"], text
     for row in ("| Organic traffic | 100K → 200K visits |", "| Cold start (0 → 1 K) | 12,000 monthly visits |"):
         found = [i for i in R.check({"A1": row + "\n**So we should:** ship."}, {}, set(), "en", "2026-12-11")
                  if i["type"] == "unsourced_number"]

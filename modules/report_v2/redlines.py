@@ -19,7 +19,7 @@ DECISIONS = ("所以我们该", "So we should")
 CONFIDENCE = re.compile(r"置信度|confidence", re.I)
 EXEMPT_LANG = {"B6", "B7"}
 EVIDENCE_ROW = re.compile(r"^\[(E\d+)\] (.+?) · ", re.M)
-STAGE_RANGE = re.compile(r"(?<![\d.,])(?:0|1|5)\s*[Kk]?\s*(?:→|->)\s*(?:1|5|20)\s*[Kk](?![\d.,])")
+STAGE_RANGE = re.compile(r"(?<![\d.,])(?:0|1|5)\s*[Kk]?\s*(?:→|->)\s*(?:1|5|20)\s*[Kk](?![\d]|[.,]\d)")
 FIRST_PERSON = re.compile(r"我方|我们|\b(we|our|us)\b", re.I)
 
 
