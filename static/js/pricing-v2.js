@@ -82,6 +82,31 @@
             '只要一份报告？增长诊断单买 $' + cat.one_off.audit_once.usd + '；完整增长方案看完免费预览后，$' + cat.one_off.plan_unlock.usd + ' 单独解锁。') + '</p>'
         : '') +
       '</div></section>';
+    var credit = function (k) { return cat.tasks[k] ? cat.tasks[k].credits : null; };
+    var oneOff = cat.one_off || {};
+    var Y = '✓', N = '—';
+    var rows = [
+      [t('Credits', 'credits'), free + ' ' + t('once', '（一次性）'), num(pro.credits_per_month) + t(' / month', ' / 月'), num(team.credits_per_month) + t(' / month', ' / 月')],
+      [t('30-second verdict card', '30 秒结论卡') + (credit('quick_scan') ? ' · ' + credit('quick_scan') : ''), Y, Y, Y],
+      [t('Product Growth Audit', '产品增长诊断') + (credit('run_growth_audit') ? ' · ' + credit('run_growth_audit') : ''),
+        oneOff.audit_once ? t('$' + oneOff.audit_once.usd + ' on its own', '单买 $' + oneOff.audit_once.usd) : N, Y, Y],
+      [t('Complete growth plan', '完整增长方案') + (credit('run_growth_plan') ? ' · ' + credit('run_growth_plan') : ''),
+        oneOff.plan_unlock ? t('Free preview, $' + oneOff.plan_unlock.usd + ' to unlock', '免费预览，$' + oneOff.plan_unlock.usd + ' 解锁') : t('Free preview', '免费预览'), Y, Y],
+      [t('Open-source diagnosis', '开源项目诊断') + (credit('diagnose_oss_repo') ? ' · ' + credit('diagnose_oss_repo') : ''), t('After a top-up', '充值后可用'), Y, Y],
+      [t('Growth Autopilot', '增长自动巡检'), N, t('3 products, weekly', '3 个产品，每周'), t('30 products, up to daily', '30 个产品，可每天')],
+      [t('Web and MCP/API share one balance', '网页和 MCP/API 共用余额'), Y, Y, Y],
+      [t('Unused credits roll over', '未用完的 credits 结转'), N, Y, Y],
+      [t('Seats', '席位'), '1', '1', String(team.seats || 5)],
+      [t('Failed jobs refunded', '失败自动退回'), Y, Y, Y],
+      [t('Priority support', '优先支持'), N, N, Y]
+    ];
+    var compare =
+      '<section class="pv2-band" id="compare"><div class="pv2-wrap">' +
+      head(t('Compare plans', '套餐对比'), t('What each plan includes', '每个套餐包含什么'),
+        t('Numbers after a job are its credits.', '任务后面的数字是它消耗的 credits。'), false) +
+      '<div class="pv2-table-wrap"><table class="pv2-table"><thead><tr><th></th><th>Free</th><th>Pro · $' + pro.usd_per_month + '</th><th>Team · $' + team.usd_per_month + '</th></tr></thead><tbody>' +
+      rows.map(function (r) { return '<tr>' + r.map(function (c, i) { return i ? '<td>' + esc(c) + '</td>' : '<th scope="row">' + esc(c) + '</th>'; }).join('') + '</tr>'; }).join('') +
+      '</tbody></table></div></div></section>';
     var faq = [
       [t('What is a credit?', '1 个 credit 是多少？'), t('One credit is worth $0.10 at list price. Bigger packs and subscriptions give you more credits per dollar.', '按标价 1 credit = $0.10，大额充值包和订阅更划算。')],
       [t('What if a report fails?', '报告失败怎么办？'), t('Credits are reserved when a job starts. Failed jobs, and growth plans that miss our quality bar, are refunded automatically.', '任务开始时预留 credits，任务失败或增长方案没过质量线都会自动退回。')],
@@ -90,7 +115,7 @@
     ].map(function (q) { return '<details class="pv2-faq"><summary>' + q[0] + '</summary><p>' + q[1] + '</p></details>'; }).join('');
     var faqSec = '<section class="pv2-band"><div class="pv2-wrap pv2-narrow">' + head('FAQ', t('Questions before you pay', '付款前常见问题'), '', false) + faq + '</div></section>';
     main.className = 'pv2';
-    main.innerHTML = hero + costs + topup + faqSec;
+    main.innerHTML = hero + compare + costs + topup + faqSec;
   }
   fetch('/api/credits/catalog').then(function (r) { return r.ok ? r.json() : null; }).then(function (cat) {
     if (cat && cat.pricing_version === 'v2' && cat.subscriptions && cat.topup_packs) render(cat);

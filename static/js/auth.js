@@ -152,7 +152,11 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
     const credit   = document.getElementById('credits-display');
     const emailEl  = document.getElementById('auth-dropdown-email');
 
-    if (!btn) return;
+    if (!btn) {
+      // Pages without the sign-in widget still show the balance next to the header button.
+      if (user) _fetchCredits(); else if (credit) credit.classList.add('hidden');
+      return;
+    }
 
     if (user) {
       // 已登录：隐藏登录按钮，显示用户区域
@@ -239,7 +243,16 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
       });
       if (!res.ok) return;
       const profile = await res.json();
-      const el = document.getElementById('credits-display');
+      let el = document.getElementById('credits-display');
+      const actions = document.querySelector('.ac-actions');
+      if (!el && actions) {
+        el = document.createElement('a');
+        el.id = 'credits-display';
+        el.className = 'ac-credits';
+        el.href = (_LANG_ZH ? '/zh' : '') + '/account.html';
+        el.style.cssText = 'border:1px solid #000;border-radius:999px;padding:7px 14px;font-size:14px;color:#000;background:#fff;white-space:nowrap';
+        actions.insertBefore(el, actions.querySelector('.ac-cta'));
+      }
       if (!el) return;
       el.classList.remove('hidden');
       const bal = Number(profile.credits_balance) || 0;

@@ -13,6 +13,15 @@ change, and what happened afterwards. Fill in "After" when the result is in.
 
 ---
 
+## D10 · 2026-12-11 · Workspace entry: product tabs, free-verdict button, header balance, plan comparison
+
+- **Decision (Iris):** approved the next-step order: "合并吧" after "合并后我接着做第 2 条" (tabs, "免费看结论" button, balance in the header, comparison table).
+- **Data:** PostHog, 2026-12-04 to 12-11: about 65 visitors, 4 signups, 7 paywall views, 0 payments. New visitors saw "生成增长方案" next to "250 积分", although their first run is a free preview.
+- **Change:** the workspace shows four tabs (growth plan, product audit, open-source diagnosis, weekly Autopilot). Visitors who are signed out, or signed in with a free preview left and under 250 credits, see "免费看结论 / See the free verdict" with a note that the verdict card and A0 come first and the full plan unlocks for $15. `/api/credits/balance` returns `free_preview_available`. Pages whose header has no sign-in widget show the balance next to the header button. The pricing page has a Free / Pro / Team comparison table.
+- **After:** (compare workspace → preview start and paywall → payment rates a week after release)
+
+---
+
 ## D9 · 2026-12-10 · $15 entry pack; one report on its own: Growth Audit $10, full plan $15
 
 - **Decision (Iris):** "最小的充值包改成15美金吧；单份报告10美金能做吗" → "那就增长诊断10美金 完整报告15美金？" Margin floor: "利润率60%以上".
