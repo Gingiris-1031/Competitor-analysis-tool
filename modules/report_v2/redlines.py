@@ -19,7 +19,7 @@ DECISIONS = ("所以我们该", "So we should")
 CONFIDENCE = re.compile(r"置信度|confidence", re.I)
 EXEMPT_LANG = {"B6", "B7"}
 EVIDENCE_ROW = re.compile(r"^\[(E\d+)\] (.+?) · ", re.M)
-STAGE_RANGE = re.compile(r"\d[\d,.]*\s*[Kk]?\s*(?:→|->)\s*\d[\d,.]*\s*[Kk]?\+?")
+STAGE_RANGE = re.compile(r"(?<![\d.,])(?:0|1|5)\s*[Kk]?\s*(?:→|->)\s*(?:1|5|20)\s*[Kk](?![\d.,])")
 FIRST_PERSON = re.compile(r"我方|我们|\b(we|our|us)\b", re.I)
 
 
@@ -107,19 +107,19 @@ def check(chapters: dict, card: dict, valid_ids: set, lang: str, audit_date: str
         for marker in BLOCKED_PAGE_MARKERS:
             if marker in lowered and marker not in ("captcha", "access denied"):
                 issues.append({"type": "blocked_page_text", "chapter": cid, "detail": f"正文出现验证/报错页文字：{marker}"})
-        for unit in _units(text):
-            unit = STAGE_RANGE.sub(" ", unit)
+        for raw in _units(text):
+            unit = STAGE_RANGE.sub(" ", raw)
             if CITE.search(unit) or MARKERS.search(unit) or lang == "en" and MARKERS_EN.search(unit) or _grounded(unit, evidence_numbers):
                 continue
             fact_number = _fact(unit) and re.search(r"(?<![\d-])\d[\d,.]{2,}(?![\d年-])", unit)
             if fact_number and not re.fullmatch(r".*\b20\d\d\b.*", unit or "") or fact_number and _metric(unit):
-                issues.append({"type": "unsourced_number", "chapter": cid, "detail": unit[:160]})
+                issues.append({"type": "unsourced_number", "chapter": cid, "detail": raw[:160]})
                 continue
             if cid.startswith("A") or cid == "card":
                 if _metric(unit):
-                    issues.append({"type": "unsourced_number", "chapter": cid, "detail": unit[:160]})
+                    issues.append({"type": "unsourced_number", "chapter": cid, "detail": raw[:160]})
             elif _fact(unit) and _metric(unit):
-                issues.append({"type": "unsourced_number", "chapter": cid, "detail": unit[:160]})
+                issues.append({"type": "unsourced_number", "chapter": cid, "detail": raw[:160]})
         if lang == "zh" and cid not in EXEMPT_LANG:
             for line in text.splitlines():
                 clean = re.sub(r"https?://\S+|`[^`]*`|「[^」]*」|“[^”]*”|\"[^\"]*\"|\bE\d+\b|[*#|>\-]", " ", line)
