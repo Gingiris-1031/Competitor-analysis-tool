@@ -56,7 +56,7 @@
     const body = DOMPurify.sanitize(marked.parse(md || ''));
     return '<!DOCTYPE html><html lang="' + ((lang || L) === 'zh' ? 'zh-CN' : 'en') + '"><head><meta charset="utf-8"/>' +
       '<meta name="viewport" content="width=device-width, initial-scale=1"/><title>' + esc(product + ' · ' + title) + '</title>' +
-      '<link href="https://fonts.googleapis.com/css2?family=Josefin+Slab:wght@400;600&display=swap" rel="stylesheet"/>' +
+      '<link href="https://fonts.googleapis.com/css2?family=Josefin+Slab:wght@600;700&display=swap" rel="stylesheet"/>' +
       '<style>' + DOC_CSS + '</style></head><body><div class="top"><div class="doc"><p class="eyebrow">ANALOOK · ' + esc(title) +
       '</p><h1>' + esc(product) + '</h1></div></div><main class="doc">' + body + '<p class="foot">' + esc(S.footer) + ' · ' +
       new Date().toISOString().slice(0, 10) + '</p></main>' +

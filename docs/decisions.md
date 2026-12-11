@@ -13,13 +13,29 @@ change, and what happened afterwards. Fill in "After" when the result is in.
 
 ---
 
-## D7 · 2026-12-10 · $15 entry pack; one report on its own: Growth Audit $10, full plan $15
+## D9 · 2026-12-10 · $15 entry pack; one report on its own: Growth Audit $10, full plan $15
 
 - **Decision (Iris):** "最小的充值包改成15美金吧；单份报告10美金能做吗" → "那就增长诊断10美金 完整报告15美金？" Margin floor: "利润率60%以上".
 - **Data (estimates, to recheck with a week of per-report cost records):** Growth Audit $2–4 per run, full plan $4–6. Clink fee 3.9% + $0.30. Growth Audit at $10: ~63% margin at $3 cost, ~53% at $4. Full plan at $15: ~61% at $5 cost, ~67% at $4. $15 / 150 credits: ~67% at the costliest use.
 - **Change:** top-up packs start at $15 / 150 credits (the $10 pack is retired; in-flight checkouts are still credited). `audit_once` ($10) grants the 110 credits of one Growth Audit and the page starts it after payment. `plan_unlock` ($15) is sold only against the buyer's own locked free preview, grants the 235 unlock credits once per preview, and the page unlocks it after payment.
 - **Known trade-off:** 250 credits for a full plan list at $25, so the $15 unlock undercuts packs and Pro for that one report. Kept because it is limited to one preview per account.
 - **After:** (recheck margins with a week of cost records)
+
+---
+
+## D8 · 2026-12-10 · Semrush database follows each site's country
+
+- **Decision (Iris):** "按网站所在国家选 Semrush 数据库" / "这个感觉需要整体优化一下 这个问题还蛮要命的"
+- **Data:** Every report read Semrush's US database. authenticpackaging.in: US 1 keyword / 0 traffic, IN 22 keywords / 24 traffic; mitracakra.digital, alamin-law.com and q-milk.com only have data in ID, SA and RU.
+- **Change:** Each domain's overview is checked in 25 country databases plus its own ccTLD ($0.001 each) and the database with the most organic traffic, then keywords, is used for keywords and competitors. Data caps go up to cover the probes: quick scan $0.4 → $0.5, free preview $0.5 → $0.6. Reports made before the change are no longer served from the 30-day cache. The evidence names the database. If none has data, the gap says it is below Semrush's threshold, and quick-scan findings that call it "no search data" are dropped.
+- **After:** (fill in after rerunning the five sites)
+
+## D7 · 2026-12-10 · Sign-in runs on auth.analook.com
+
+- **Decision (Iris):** "彻底： Supabase 升级 Pro（$25/月），再加自定义域名（$10/月），把登录域名换成 auth.analook.com" / "我去supabase那里付费吧"
+- **Data:** Google's consent screen and security email named `miscpkgclgixmqjftscl.supabase.co` instead of Analook.
+- **Change:** Supabase custom domain `auth.analook.com` activated; Google callback `https://auth.analook.com/auth/v1/callback` added (the old supabase.co callback stays). Every page now points Supabase at `auth.analook.com`; the browser keeps the old session key so nobody is signed out.
+- **After:** (fill in after checking Google and code sign-in in both languages)
 
 ---
 

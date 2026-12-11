@@ -25,7 +25,8 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
   // ── 加载 Supabase JS SDK（CDN）──────────────────────────────────────────
   await _loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js');
   const { createClient } = window.supabase;
-  const sb = createClient(SUPABASE_URL, SUPABASE_ANON);
+  // Sessions were saved under the project-ref key before auth moved to auth.analook.com; keep that key.
+  const sb = createClient(SUPABASE_URL, SUPABASE_ANON, { auth: { storageKey: 'sb-miscpkgclgixmqjftscl-auth-token' } });
 
   // ── 状态 ─────────────────────────────────────────────────────────────────
   let _session = null;

@@ -10,6 +10,7 @@ _SYSTEM = {
         "比较 {brand} 和 {competitors}。每条判断一两句话，必须引用证据编号（如 E3），不许出现证据表里没有的数字或事实；"
         "数字必须原样照抄证据表；可以写两家同一指标的倍数（如「约 19.8 倍」），系统会核对，但不要自己算差值或百分比；"
         "数据不足时直说，并把置信度标 low。"
+        "缺口是我方没采集到，不许据此写对方网站打不开、没有标题/描述、没有价格页或刚上线。"
         "headline 用一句大白话下结论：谁领先、主要靠什么、{brand} 最该先做什么，不写数字。"
         "每条判断再配一句 so_what：这对 {brand} 意味着什么、该怎么做，不写数字。只输出 JSON："
         '{{"headline":"一句话总判断","points":[{{"text":"判断","so_what":"对我方意味着什么","evidence":["E1"],"confidence":"low|medium"}}]}}'
@@ -19,6 +20,7 @@ _SYSTEM = {
         "Using only facts in the evidence table below, give the 3 preliminary findings most worth knowing first, "
         "comparing {brand} with {competitors}. Keep each finding to one or two sentences, cite evidence IDs (like E3), "
         "and never use a number or fact that is not in the table; "
+        "Gaps mean our collection failed: never say the site is down, lacks a title or description, has no pricing page or just launched because of a gap. "
         "copy numbers exactly as written; you may state a ratio between two numbers in the table (like 19.8x), which is checked, but do not compute differences or percentages; say so when data is thin and mark it low. "
         "Make the headline a plain-language verdict with no numbers: who is ahead, mainly why, and what {brand} should do first. "
         "Give each finding a so_what with no numbers: what it means for {brand} and what to do about it. Output JSON only: "
@@ -78,6 +80,62 @@ _SOURCE_EN = [
 ]
 
 
+_CLAIM_EN = [
+    (re.compile(r"自然关键词 (\S+) 个"), r"organic keywords \1"),
+    (re.compile(r"自然流量估算 (\S+)/月"), r"organic traffic (est.) \1/mo"),
+    (re.compile(r"付费关键词 (\S+) 个"), r"paid keywords \1"),
+    (re.compile(r"按 (\d+) 个国家库比较，这个域名在 (\w+) 库数据最多"),
+     r"compared across \1 country databases, this domain has the most data in the \2 database"),
+    (re.compile(r"最近 (\d+) 条帖子"), r"Last \1 posts"),
+    (re.compile(r"Wayback 显示域名最早 (\S+)，但有 (\S+) 年快照空档,当前运营可能从 (\S+) 起,不是 (\S+)"),
+     r"Wayback shows the domain first seen at \1, but with a \2-year snapshot gap; current operation likely started around \3, not \4"),
+    (re.compile(r"(免费版|试用)：(有|无|True|False)"), lambda m: ("Free plan: " if m.group(1) == "免费版" else "Trial: ")
+     + ("yes" if m.group(2) in ("有", "True") else "no")),
+] + [(re.compile(re.escape(zh)), en) for zh, en in (
+    ("排名关键词（词｜排名｜月搜索量｜CPC｜落地页）：", "Ranking keywords (keyword | position | monthly volume | CPC | landing page): "),
+    ("Semrush 自然搜索竞争域名（域名｜相关度｜共同词）：", "Semrush organic competitors (domain | relevance | common keywords): "),
+    ("官网挂出的官方账号：", "Official accounts linked from the site: "),
+    ("Wayback 最早有效存档：", "Earliest valid Wayback snapshot: "), ("（不等于上线日期）", " (not the launch date)"),
+    ("全渠道月访问估算", "total monthly visits (est.)"), ("渠道占比：", "channel share: "),
+    ("流量价值 ", "traffic value "), ("Semrush 排名 ", "Semrush rank "),
+    ("首屏主张：", "Hero: "), ("标题：", "Title: "), ("描述：", "Description: "), ("区块数：", "Sections: "),
+    ("结构：", "Structure: "), ("导航：", "Nav: "), ("页面具备：", "Page has: "), ("首屏: ", "Hero: "), (" 存档：", " snapshot: "),
+    ("收费模式：", "Pricing model: "), ("月付 ", "monthly "), ("，年付折合 ", ", billed annually per month "), ("仅年付，折合每月 ", "billed annually only, per month "), ("/笔", "/transaction"),
+    ("：粉丝 ", ": followers "), ("，关注 ", ", following "), ("，累计发帖 ", ", posts "), ("，注册于 ", ", joined "),
+    ("，简介：", ", bio: "), ("平均互动（赞+评+转）", "avg engagement (likes+replies+reposts) "),
+    ("，平均互动率 ", ", avg engagement rate "), ("高互动帖（", "Top post ("), ("：赞 ", ": likes "), ("、转 ", ", reposts "),
+    ("、评 ", ", replies "), ("、浏览 ", ", views "), (" 至 ", " to "), ("客户未提供产品描述", "No product description provided"),
+    ("｜", " | "), ("；", "; "), ("：", ": "), ("，", ", "), ("（", " ("), ("）", ")"), ("、", ", "),
+)]
+
+
+def claim_label(claim: str, lang: str) -> str:
+    """English labels for the fixed Chinese wording the collector writes; collected text stays as captured."""
+    if lang != "en":
+        return claim
+    for pat, rep in _CLAIM_EN:
+        claim = pat.sub(rep, claim)
+    return re.sub(r" {2,}", " ", claim).strip()
+
+
+# A gap is our collection failing; a finding must not turn it into a fact about the site.
+_GAP_AS_FACT = re.compile(
+    r"fetch error|can(?:no|')t be reached|cannot be (?:reached|accessed)|is down\b|not (?:load|accessible)|"
+    r"(?:no|missing|lacks?)\b[^.。]{0,30}\b(?:title|meta description)|title tag|"
+    r"no (?:organic )?search (?:data|presence)|not indexed by Semrush|"
+    r"打不开|无法访问|访问不了|没有标题|缺少标题|无标题|没有(?:meta )?描述|缺少描述|(?:没有|无)(?:任何)?(?:自然)?搜索数据", re.I)
+
+
+_CJK = re.compile(r"[\u3400-\u9fff]+")
+
+
+def _foreign_cjk(text: str, items: list[dict]) -> bool:
+    """English text with Chinese that is not quoted from the captured evidence (a copied label, not a name)."""
+    captured = " ".join(f"{i.get('entity', '')} {claim_label(i.get('claim', ''), 'en')}" for i in items)
+    captured = " ".join(_CJK.findall(captured))
+    return any(run not in captured for run in _CJK.findall(text))
+
+
 def source_label(source: str, lang: str) -> str:
     if lang != "en":
         return source
@@ -93,7 +151,9 @@ def validate(raw: dict, items: list[dict], lang: str = "zh") -> dict | None:
     for p in (raw.get("points") or [])[:3]:
         ids = [e for e in (p.get("evidence") or []) if isinstance(e, str)]
         text = str(p.get("text") or "").strip()
-        if not text or not ids or any(e not in by_id for e in ids):
+        if not text or not ids or any(e not in by_id for e in ids) or _GAP_AS_FACT.search(text):
+            continue
+        if lang == "en" and _foreign_cjk(text, items):
             continue
         cited = re.findall(r"E\d+", text)
         if any(e not in by_id for e in cited):
@@ -101,7 +161,8 @@ def validate(raw: dict, items: list[dict], lang: str = "zh") -> dict | None:
         if not _numbers_sourced(text, [by_id[e] for e in set(ids) | set(cited)]):
             continue
         so_what = str(p.get("so_what") or "").strip()
-        if so_what and not _numbers_sourced(so_what, items):
+        if so_what and (not _numbers_sourced(so_what, items) or _GAP_AS_FACT.search(so_what)
+                        or (lang == "en" and _foreign_cjk(so_what, items))):
             so_what = ""
         points.append({
             "text": text,
@@ -113,7 +174,7 @@ def validate(raw: dict, items: list[dict], lang: str = "zh") -> dict | None:
     if not points:
         return None
     headline = str(raw.get("headline") or "").strip()
-    if not _numbers_sourced(headline, items):
+    if not _numbers_sourced(headline, items) or _GAP_AS_FACT.search(headline) or (lang == "en" and _foreign_cjk(headline, items)):
         headline = ""
     if not headline:
         lead = next((p for p in points if p["so_what"]), None)
@@ -130,7 +191,7 @@ async def take(llm, registry, brand: str, competitors: list[str], lang: str) -> 
     rivals = ", ".join(competitors) or ("its closest alternatives" if en else "同类产品")
     system = _SYSTEM["en" if en else "zh"].format(brand=brand, competitors=rivals)
     text = await asyncio.wait_for(
-        llm.chat(system, "证据表 / Evidence table:\n" + registry.render(), role="quick", max_tokens=900, retries=1),
+        llm.chat(system, "证据表 / Evidence table:\n" + registry.render(lang=lang), role="quick", max_tokens=900, retries=1),
         timeout=QUICK_TIMEOUT_S,
     )
     return validate(_parse(text), registry.items, lang)
@@ -156,6 +217,6 @@ def scan_markdown(brand: str, quick: dict, items: list[dict], audit_date: str, l
               for n, p in enumerate(quick.get("points") or [], 1)]
     prose.append("## Evidence" if en else "## 证据表")
     table = ["| ID | Entity | Source | Date | Claim | Link |", "|---|---|---|---|---|---|"]
-    table += [f"| {i['id']} | {i['entity']} | {source_label(i['source'], lang)} | {i['date']} | {i['claim'][:140].replace('|', '/')} | {i['url']} |"
+    table += [f"| {i['id']} | {i['entity']} | {source_label(i['source'], lang)} | {i['date']} | {claim_label(i['claim'], lang)[:140].replace('|', '/')} | {i['url']} |"
               for i in items]
     return "\n\n".join(prose) + "\n\n" + "\n".join(table)
