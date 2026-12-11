@@ -1326,6 +1326,20 @@ def test_sentence_about_one_rival_citing_only_another_rivals_evidence_is_entity_
     assert "entity_mixup" in types
 
 
+def test_oss_stage_thresholds_are_not_unsourced_numbers():
+    types = {i["type"] for i in R.check({"A1": "| Accumulation (1 K → 5 K) | Not reached | — |\n**So we should:** ship."}, {}, set(),
+                                        "en", "2026-12-11")}
+    assert "unsourced_number" not in types
+
+
+def test_placeholder_rule_is_only_given_to_oss_reports():
+    from modules.report_v2 import chapters as C
+    args = dict(brand="A", competitors="B", lang="zh", audit_date="2026-12-11")
+    assert "[你的技术栈]" in C.writer_system("B3", "t", 900, kind="oss", **args)
+    plan = C.writer_system("B3", "t", 900, **args)
+    assert "[你的" not in plan and "规则 17" in plan
+
+
 def test_card_redline_is_cleared_by_rewriting_the_card_when_the_rejudge_passes():
     from modules.report_v2 import engine as E
 

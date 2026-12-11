@@ -162,7 +162,7 @@ class Engine:
     def _sys(self, cid, title, max_chars):
         return C.writer_system(cid, title, max_chars, brand=self.brand["name"],
                                competitors="、".join(c["name"] for c in self.competitors), lang=self.lang,
-                               audit_date=self.audit_date)
+                               audit_date=self.audit_date, kind=self.kind)
 
     async def _write(self, cid, fixes=None):
         spec = next((c for c in self.a_chapters + self.b_chapters if c[0] == cid), None)
