@@ -50,6 +50,16 @@ class HomepagePerformance(unittest.TestCase):
         self.assertNotIn("(DataForSEO)", text)
 
 
+class AffineStarCount(unittest.TestCase):
+    def test_affine_tenure_stars_match_gingiris_com(self):
+        import pathlib
+        pat = re.compile(r"AFFiNE[^<\n]{0,40}(?:60,000|60K)")
+        pages = list(pathlib.Path("static").rglob("*.html")) + [pathlib.Path("static/llms.txt")]
+        hits = [str(p) for p in pages if pat.search(p.read_text(encoding="utf-8"))]
+        self.assertEqual(hits, [])
+        self.assertIn("0 to 33K GitHub stars", pathlib.Path("static/llms.txt").read_text(encoding="utf-8"))
+
+
 class DemoVideoRoutes(unittest.TestCase):
     def test_video_ranges_and_static_poster_and_captions(self):
         from fastapi.testclient import TestClient
