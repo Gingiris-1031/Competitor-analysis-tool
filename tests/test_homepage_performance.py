@@ -50,5 +50,20 @@ class HomepagePerformance(unittest.TestCase):
         self.assertNotIn("(DataForSEO)", text)
 
 
+class DemoVideoRoutes(unittest.TestCase):
+    def test_video_ranges_and_static_poster_and_captions(self):
+        from fastapi.testclient import TestClient
+        import app
+
+        client = TestClient(app.app)
+        r = client.get("/assets/video/analook-demo-en.mp4", headers={"Range": "bytes=0-99"})
+        self.assertEqual(r.status_code, 206)
+        self.assertEqual(len(r.content), 100)
+        self.assertEqual(client.get("/assets/video/analook-demo-en.jpg").status_code, 200)
+        self.assertEqual(client.get("/assets/video/analook-demo-zh.jpg").status_code, 200)
+        self.assertEqual(client.get("/assets/video/analook-demo-en.vtt").status_code, 200)
+        self.assertEqual(client.get("/assets/video/Bad_Name.mp4").status_code, 404)
+
+
 if __name__ == "__main__":
     unittest.main()

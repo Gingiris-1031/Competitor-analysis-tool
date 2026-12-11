@@ -3406,12 +3406,12 @@ def _register_html_aliases():
 _register_html_aliases()
 # ───────────────────────────────────────────────────────────────────────────
 
-@app.api_route("/assets/video/{name}", methods=["GET", "HEAD"], include_in_schema=False)
+@app.api_route("/assets/video/{name}.mp4", methods=["GET", "HEAD"], include_in_schema=False)
 async def demo_video_file(name: str, request: Request):
     import os as _os
-    if not _seo_re.fullmatch(r"[a-z0-9-]+\.mp4", name):
+    if not _seo_re.fullmatch(r"[a-z0-9-]+", name):
         return Response(status_code=404)
-    path = _os.path.join("static", "assets", "video", name)
+    path = _os.path.join("static", "assets", "video", name + ".mp4")
     if not _os.path.isfile(path):
         return Response(status_code=404)
     size = _os.path.getsize(path)
