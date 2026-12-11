@@ -1,0 +1,12 @@
+.demo-video{max-width:1040px;margin:0 auto}
+.demo-video .video-poster{display:block;width:100%;padding:0;border:1px solid #000;border-radius:20px;overflow:hidden;background:#C0D696;cursor:pointer;position:relative}
+.demo-video .video-poster img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
+.demo-video .play{position:absolute;left:24px;bottom:24px;background:#000;color:#fff;border-radius:999px;padding:10px 20px;font:600 18px/26px "Josefin Slab","LXGW WenKai",serif}
+.demo-video .video-poster:hover .play,.demo-video .video-poster:focus-visible .play{background:#C0D696;color:#000}
+.demo-video video{display:block;width:100%;height:auto;aspect-ratio:16/9;border:1px solid #000;border-radius:20px;background:#000}
+.demo-video details{margin-top:16px;border-top:1px solid rgba(0,0,0,.15);padding-top:12px}
+.demo-video summary{cursor:pointer;font-weight:600}
+.demo-video ol{margin:12px 0 0;padding-left:0;list-style:none;font-size:15px;line-height:24px}
+.demo-video ol time{display:inline-block;min-width:44px;color:#555;font-variant-numeric:tabular-nums}
+.demo-video .src{font-size:13px;line-height:20px;color:#555;margin-top:10px}
+@media (max-width:640px){.demo-video .play{left:12px;bottom:12px;padding:6px 14px;font-size:15px;line-height:22px}}

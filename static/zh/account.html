@@ -12,7 +12,6 @@
 <meta name="supabase-url" content="https://auth.analook.com">
 <meta name="supabase-anon" content="sb_publishable_D-M4Is8fplaanxd32aV8mA_9isDaWNB">
 <link href="https://fonts.googleapis.com/css2?family=Josefin+Slab:wght@600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<script src="https://cdn.tailwindcss.com"></script>
 <style>
 :root{--ink:#000;--ink-muted:#555;--cream-bg:#fff;--cream-card:#fff;--cream-elev:#F4F7EC;--warm-border:rgba(0,0,0,.18)}
 body{margin:0;background:#fff;color:#000;font-family:"Josefin Slab","LXGW WenKai","Kaiti SC","STKaiti",Georgia,serif}
@@ -44,10 +43,11 @@ body{margin:0;background:#fff;color:#000;font-family:"Josefin Slab","LXGW WenKai
 @media(max-width:640px){.acct{padding:32px 16px 56px}.acct h1{font-size:38px}.acct-grid{grid-template-columns:1fr}.acct-big{font-size:44px}.acct-card{padding:22px 18px}.acct-stripe{margin:-22px -18px 18px}}
 </style>
 <script src="/js/posthog.js?v=20261210"></script>
-<link href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-regular.css" rel="stylesheet"/><link href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-bold.css" rel="stylesheet"/><link href="/css/analook-vis.css?v=20261207b" rel="stylesheet"/><link href="/css/site-chrome.css?v=20261212" rel="stylesheet"/>
+<link href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-regular.css" rel="stylesheet" media="print" onload="this.media='all'"/><link href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-bold.css" rel="stylesheet" media="print" onload="this.media='all'"/><link href="/css/analook-vis.css?v=20261207b" rel="stylesheet"/><link href="/css/site-chrome.css?v=20261212" rel="stylesheet"/>
 <link rel="alternate" hreflang="en" href="https://www.analook.com/account.html"/>
 <link rel="alternate" hreflang="zh" href="https://www.analook.com/zh/account.html"/>
 <link rel="alternate" hreflang="x-default" href="https://www.analook.com/account.html"/>
+<link href="/css/tailwind.css?v=bb2e0916e9" rel="stylesheet"/>
 </head>
 <body>
 <!-- ac:header --><header class="ac-header"><div class="ac-bar"><a class="ac-brand" href="/zh/" aria-label="Analook 首页">Analook</a><a class="ac-by" href="https://gingiris.com/" rel="noopener" target="_blank"><img alt="Gingiris" height="24" src="/assets/brand-vnext/gingiris-logo.svg" width="76"/></a><nav class="ac-nav" aria-label="主导航"><details class="ac-menu"><summary>产品</summary><div class="ac-drop"><a href="/zh/workspace.html"><b>竞品研究报告</b><small>流量、关键词、定价与定位</small></a><a href="/zh/growth-audit.html"><b>产品增长诊断</b><small>你的产品对比市场</small></a><a href="/zh/open-source-growth-attribution.html"><b>开源项目诊断</b><small>星标、社区与发布计划</small></a><a href="/zh/autopilot.html"><b>增长自动巡检</b><small>每周竞品监控</small></a><a href="/zh/docs/mcp.html"><b>MCP 与 API</b><small>在 Claude、Cursor 里调用</small></a></div></details><a href="/zh/reports/">样例报告</a><a href="/zh/comparison.html">对比</a><a href="/zh/docs/mcp.html">MCP 与 API</a><a href="/zh/blog/">博客</a><a href="/zh/pricing.html">定价</a></nav><div class="ac-actions"><a class="ac-lang" href="/account.html" hreflang="en" onclick="location.href=this.pathname+location.search+location.hash;return false">EN</a><button id="auth-btn" class="hidden">登录</button><div id="auth-user-area" class="hidden flex items-center gap-2 relative">

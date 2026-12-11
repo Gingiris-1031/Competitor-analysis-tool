@@ -216,6 +216,50 @@ async def security_headers(request: Request, call_next):
     return response
 
 
+# ── Compression and static caching ───────────────────────────────────────
+# Text responses are gzipped; media, the MCP transport and event streams are
+# passed through untouched. Versioned (?v=) CSS/JS/font/media files are
+# immutable; other static assets are cached for a day; HTML is left alone.
+from starlette.middleware.gzip import GZipMiddleware as _GZip
+
+_GZIP_EXT = {"", ".html", ".css", ".js", ".mjs", ".json", ".txt", ".xml", ".md", ".svg", ".webmanifest", ".vtt"}
+_STATIC_EXT = {".css", ".js", ".mjs", ".svg", ".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico", ".avif",
+               ".woff", ".woff2", ".ttf", ".mp4", ".webm", ".vtt"}
+
+
+def _ext(path: str) -> str:
+    leaf = path.rsplit("/", 1)[-1]
+    return ("." + leaf.rsplit(".", 1)[-1].lower()) if "." in leaf else ""
+
+
+class _SelectiveGZip:
+    def __init__(self, app, minimum_size: int = 1024):
+        self.app, self.gzip = app, _GZip(app, minimum_size=minimum_size)
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http":
+            path = scope.get("path", "")
+            accept = dict(scope.get("headers") or []).get(b"accept", b"")
+            if (_ext(path) in _GZIP_EXT and not path.startswith("/mcp")
+                    and b"text/event-stream" not in accept):
+                return await self.gzip(scope, receive, send)
+        return await self.app(scope, receive, send)
+
+
+app.add_middleware(_SelectiveGZip, minimum_size=1024)
+
+
+@app.middleware("http")
+async def static_cache_headers(request: Request, call_next):
+    response = await call_next(request)
+    ext = _ext(request.url.path)
+    if (request.method in ("GET", "HEAD") and response.status_code in (200, 206, 304)
+            and ext in _STATIC_EXT and "cache-control" not in response.headers):
+        response.headers["Cache-Control"] = ("public, max-age=31536000, immutable" if "v" in request.query_params
+                                             else "public, max-age=86400")
+    return response
+
+
 # ── AI crawler log ────────────────────────────────────────────────────────
 # Counts known AI/search crawler requests per bot and path for the GEO
 # dashboard. A crawler fetch is not evidence of an AI citation.
@@ -3361,6 +3405,34 @@ def _register_html_aliases():
                               include_in_schema=False)
 _register_html_aliases()
 # ───────────────────────────────────────────────────────────────────────────
+
+@app.api_route("/assets/video/{name}", methods=["GET", "HEAD"], include_in_schema=False)
+async def demo_video_file(name: str, request: Request):
+    import os as _os
+    if not _seo_re.fullmatch(r"[a-z0-9-]+\.mp4", name):
+        return Response(status_code=404)
+    path = _os.path.join("static", "assets", "video", name)
+    if not _os.path.isfile(path):
+        return Response(status_code=404)
+    size = _os.path.getsize(path)
+    headers = {"Accept-Ranges": "bytes", "Content-Type": "video/mp4"}
+    m = _seo_re.fullmatch(r"bytes=(\d*)-(\d*)", request.headers.get("range", "").strip())
+    if not m or (not m.group(1) and not m.group(2)):
+        if request.method == "HEAD":
+            return Response(headers={**headers, "Content-Length": str(size)})
+        return FileResponse(path, headers=headers)
+    if m.group(1):
+        start, end = int(m.group(1)), min(int(m.group(2) or size - 1), size - 1)
+    else:
+        start, end = max(size - int(m.group(2)), 0), size - 1
+    if start > end or start >= size:
+        return Response(status_code=416, headers={"Content-Range": f"bytes */{size}"})
+    with open(path, "rb") as f:
+        f.seek(start)
+        body = f.read(end - start + 1) if request.method == "GET" else b""
+    return Response(body, status_code=206, headers={**headers, "Content-Range": f"bytes {start}-{end}/{size}",
+                                                   "Content-Length": str(end - start + 1)})
+
 
 app.mount("/zh/js", StaticFiles(directory="static/zh/js"), name="zh-js")
 app.mount("/zh", StaticFiles(directory="static/zh", html=True), name="zh-static")
