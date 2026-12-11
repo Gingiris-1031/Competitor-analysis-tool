@@ -44,21 +44,38 @@
   const btn = document.getElementById('start-btn');
   const note = document.getElementById('plan-note');
   const DEFAULT = { btn: btn && btn.textContent.trim(), note: note && note.textContent.trim() };
-  const FREE = {
-    btn: t('See the free verdict →', '免费看结论 →'),
-    note: t('Free: you get the verdict card and the A0 decision summary first. Unlock the full plan for $15 only if it helps.',
-      '免费：先给你结论卡和 A0 决策摘要，觉得有用再 $15 解锁完整方案。'),
+  // A preview spends the quick-scan credits; new accounts get enough of them free at sign-up.
+  const COPY = {
+    free: {
+      btn: t('See the free verdict →', '免费看结论 →'),
+      note: (scan, unlock) => t('Sign up free for ' + FREE_CREDITS + ' credits. The verdict card and A0 decision summary use ' + scan + ' of them; unlock the full plan for $' + unlock + ' only if it helps.',
+        '注册免费送 ' + FREE_CREDITS + ' 积分，先用 ' + scan + ' 积分看结论卡和 A0 决策摘要，觉得有用再 $' + unlock + ' 解锁完整方案。'),
+    },
+    preview: {
+      btn: t('See the verdict first →', '先看结论 →'),
+      note: (scan, unlock) => t(scan + ' credits for the verdict card and A0 decision summary; unlock the full plan for $' + unlock + ' only if it helps.',
+        '先用 ' + scan + ' 积分看结论卡和 A0 决策摘要，觉得有用再 $' + unlock + ' 解锁完整方案。'),
+    },
   };
+  let FREE_CREDITS = 30, SCAN = 15, PLAN = 250, UNLOCK = 15;
+  const catalog = fetch('/api/credits/catalog').then((r) => (r.ok ? r.json() : null)).then((c) => {
+    if (!c || c.pricing_version !== 'v2' || !c.tasks) return;
+    FREE_CREDITS = c.free_credits || FREE_CREDITS;
+    SCAN = (c.tasks.quick_scan || {}).credits || SCAN;
+    PLAN = (c.tasks.run_growth_plan || {}).credits || PLAN;
+    UNLOCK = ((c.one_off || {}).plan_unlock || {}).usd || UNLOCK;
+  }).catch(() => {});
   function cta(mode) {
     if (OSS || !btn || btn.disabled) return;
-    const v = mode === 'free' ? FREE : DEFAULT;
-    btn.textContent = v.btn;
-    if (note) note.textContent = v.note;
+    const v = COPY[mode];
+    btn.textContent = v ? v.btn : DEFAULT.btn;
+    if (note) note.textContent = v ? v.note(SCAN, UNLOCK) : DEFAULT.note;
     btn.dataset.cta = mode;
   }
 
   let checkedFor = null;
   async function refresh() {
+    await catalog;
     const auth = window._analookAuth, user = auth && auth.user, token = auth && auth.getToken && auth.getToken();
     if (!user || !token) { checkedFor = null; cta('free'); return; }
     if (checkedFor === user.id) return;
@@ -66,8 +83,8 @@
     try {
       const r = await fetch('/api/credits/balance', { headers: { Authorization: 'Bearer ' + token } });
       const j = await r.json();
-      const need = Number(window._analookPlanCredits || 250);
-      cta(r.ok && j.free_preview_available && Number(j.credits_balance || 0) < need ? 'free' : 'default');
+      const bal = Number(j.credits_balance || 0);
+      cta(r.ok && j.free_preview_available && bal >= SCAN && bal < PLAN ? 'preview' : 'default');
     } catch (_) { cta('default'); }
   }
 
