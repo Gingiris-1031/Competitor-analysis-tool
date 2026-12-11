@@ -20,6 +20,7 @@ CONFIDENCE = re.compile(r"置信度|confidence", re.I)
 EXEMPT_LANG = {"B6", "B7"}
 EVIDENCE_ROW = re.compile(r"^\[(E\d+)\] (.+?) · ", re.M)
 STAGE_RANGE = re.compile(r"(?<![\d.,])(?:0|1|5)\s*[Kk]?\s*(?:→|->)\s*(?:1|5|20)\s*[Kk](?![\d]|[.,]\d)")
+STAGE_WORDS = re.compile(r"冷启动|积累期|爆发期|长尾期|阶段|cold start|accumulation|breakout|explosive|long tail|stage", re.I)
 FIRST_PERSON = re.compile(r"我方|我们|\b(we|our|us)\b", re.I)
 
 
@@ -108,7 +109,7 @@ def check(chapters: dict, card: dict, valid_ids: set, lang: str, audit_date: str
             if marker in lowered and marker not in ("captcha", "access denied"):
                 issues.append({"type": "blocked_page_text", "chapter": cid, "detail": f"正文出现验证/报错页文字：{marker}"})
         for raw in _units(text):
-            unit = STAGE_RANGE.sub(" ", raw)
+            unit = STAGE_RANGE.sub(" ", raw) if STAGE_WORDS.search(raw) else raw
             if CITE.search(unit) or MARKERS.search(unit) or lang == "en" and MARKERS_EN.search(unit) or _grounded(unit, evidence_numbers):
                 continue
             fact_number = _fact(unit) and re.search(r"(?<![\d-])\d[\d,.]{2,}(?![\d年-])", unit)
