@@ -13,6 +13,15 @@ change, and what happened afterwards. Fill in "After" when the result is in.
 
 ---
 
+## D11 · 2026-12-12 · Homepage: "The Similarweb alternative that tells you what to do next"
+
+- **Decision (Iris):** "执行文档见这个 一句话介绍也在里面；其他页面优化按照你之前的设计来", then "没啥问题了 推吧". On the launch video: "视频建议放，但不要直接挂在首页当自动播放的大视频。"
+- **Data:** PostHog, last 14 days before the change: about 50 visitors on the English homepage scrolled 33% on average, Chinese homepage 15%. The hero card was the fictional "Orbit Notes" example. Serpstat (US): "similarweb alternative" 590/mo, KD 27; "similarweb alternatives" 390/mo; "cheap similarweb alternative" has almost no volume. Similarweb's pricing page (checked 2026-12-12) starts at $125/mo billed yearly, $129 monthly, so "1/7 the price" and "better" are not used.
+- **Change:** EN and ZH homepages use the one-liner, title, meta description, eyebrow, subtitle and "Get the free verdict / 免费看结论" button from the SEO/GEO execution document. The hero shows the real Lovable vs Bolt verdict card (score 76, 0 redlines, 52 evidence items) linked to its shared report. Below it: Gingiris project logos labelled as projects the Gingiris team has worked with (not Analook customers), four product tabs, three steps, why it can be trusted, sample reports, MCP, pricing, FAQ (FAQPage JSON-LD matches the text) and a closing CTA. The launch video is not on the page yet; it goes in as a click-to-load poster after the corrected cut is on YouTube.
+- **After:** (compare homepage scroll depth and homepage → preview start a week after release)
+
+---
+
 ## D10 · 2026-12-11 · Workspace entry: product tabs, free-verdict button, header balance, plan comparison
 
 - **Decision (Iris):** approved the next-step order: "合并吧" after "合并后我接着做第 2 条" (tabs, "免费看结论" button, balance in the header, comparison table).

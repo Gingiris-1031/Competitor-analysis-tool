@@ -28,7 +28,7 @@ ZH_OF = {k: v for k, v in PAIRS.items()}
 EN_OF = {v: k for k, v in PAIRS.items()}
 APP_HEADERS = {"index.html", "zh/index.html", "workspace.html", "zh/workspace.html", "growth-audit.html", "zh/growth-audit.html",
                "account.html", "zh/account.html"}
-CSS = '<link href="/css/site-chrome.css?v=20261207" rel="stylesheet"/>'
+CSS = '<link href="/css/site-chrome.css?v=20261212" rel="stylesheet"/>'
 
 
 def url(rel: str) -> str:

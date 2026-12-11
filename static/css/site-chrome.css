@@ -57,3 +57,4 @@
 .ac-actions #auth-dropdown{border:1px solid #000!important;box-shadow:none!important;border-radius:16px!important;background:#fff!important}
 .ac-header~.page-nav{display:none}
 .ac-nav{scrollbar-width:none}.ac-nav::-webkit-scrollbar{display:none}
+@media (max-width:860px){.ac-nav{flex-wrap:wrap;overflow:visible;row-gap:4px;column-gap:16px}}

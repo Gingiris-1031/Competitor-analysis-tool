@@ -1,0 +1,128 @@
+/* Homepage. Gingiris VIS: white base, black ink, accents #C0D696 / #B0D5DF only, no shadows, 1px rgba(0,0,0,.2) borders. */
+.home{--g:#c0d696;--b:#b0d5df;--ink:#000;--line:rgba(0,0,0,.2);--soft:#5a5f58;color:#000;font-size:18px;line-height:30px}
+.home *{box-sizing:border-box}
+.home h1,.home h2,.home h3,.home p{margin:0}
+.home h1,.home h2,.home h3{text-wrap:balance;font-family:"Josefin Slab","LXGW WenKai","Kaiti SC","STKaiti",serif;font-weight:600;letter-spacing:-.01em}
+.home a{color:inherit}
+.home .wrap{max-width:1240px;margin:0 auto;padding:0 40px}
+.home .eyebrow{display:block;font:600 15px/24px "Josefin Slab","LXGW WenKai",serif;letter-spacing:.06em;text-transform:uppercase;color:rgba(0,0,0,.7)}
+.home .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid #000;border-radius:999px;padding:13px 24px;font-size:16px;line-height:22px;background:#fff;color:#000;text-decoration:none;cursor:pointer;white-space:nowrap}
+.home .btn.dark{background:#000;color:#fff}
+.home .btn:hover{background:var(--g);color:#000}
+.home .link{border-bottom:1px solid currentColor;text-decoration:none}
+.home section{padding:96px 0;border-bottom:1px solid var(--line)}
+.home .head{max-width:780px;margin-bottom:48px}
+.home .head h2{font-size:44px;line-height:50px;margin-top:10px}
+.home .head p{color:var(--soft);margin-top:16px}
+
+/* Hero */
+.home .hero{background:var(--g);border-bottom:1px solid #000;padding:72px 0 80px}
+.home .hero-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:64px;align-items:center}
+.home .hero h1{font-size:68px;line-height:74.8px;margin:18px 0 24px}
+.home .hero .lead{max-width:560px}
+.home .inputbox{display:flex;gap:8px;background:#fff;border:1px solid #000;border-radius:18px;padding:8px;margin-top:32px;max-width:600px}
+.home .inputbox input{flex:1;min-width:0;border:0;outline:0;background:transparent;padding:10px 12px;font-size:17px}
+.home .note{font-size:15px;line-height:24px;margin-top:14px;max-width:600px}
+.home .note.err{color:#8a1c1c}
+.home .sample-link{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:22px;font-size:16px}
+.home .card{background:#fff;border:1px solid #000;border-radius:20px;padding:28px}
+.home .card-top{display:flex;justify-content:space-between;gap:12px;align-items:center;font:600 13px/20px "JetBrains Mono","LXGW WenKai","PingFang SC",monospace;letter-spacing:.04em}
+.home .tag{border:1px solid #000;border-radius:999px;padding:2px 10px;font-size:12px;white-space:nowrap}
+.home .tag.blue{background:var(--b);border-color:var(--b)}
+.home .tag.green{background:var(--g);border-color:var(--g)}
+.home .verdict{font-size:22px;line-height:32px;margin:18px 0 10px}
+.home .meta{font:400 13px/20px "JetBrains Mono","LXGW WenKai","PingFang SC",monospace;color:var(--soft)}
+.home .eid{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:0 5px;margin-left:3px;font:500 12px/18px "JetBrains Mono","LXGW WenKai","PingFang SC",monospace;color:#000}
+.home .card-row{border-top:1px solid var(--line);padding-top:14px;margin-top:16px;font-size:16px;line-height:26px}
+.home .card-row b{display:block;font-size:13px;line-height:20px;letter-spacing:.05em;text-transform:uppercase;margin-bottom:4px}
+.home .card-foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:20px;font-size:15px}
+
+/* Trust */
+.home .trust{padding:40px 0}
+.home .creds{display:flex;flex-wrap:wrap;gap:10px 28px;font-size:16px}
+.home .creds span:first-child{font-weight:700}
+.home .logos-label{font-size:14px;color:var(--soft);margin:28px 0 12px}
+.home .logos{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.home .logos figure{margin:0;height:72px;border:1px solid var(--line);border-radius:14px;display:flex;align-items:center;justify-content:center;padding:10px 14px}
+.home .logos img{max-width:100%;max-height:48px;object-fit:contain;filter:grayscale(1)}
+
+/* Products */
+.home .tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px}
+.home .tabs button{border:1px solid #000;border-radius:999px;background:#fff;padding:9px 18px;font-size:16px;cursor:pointer}
+.home .tabs button[aria-selected="true"]{background:#000;color:#fff}
+.home .panel{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:40px;border:1px solid var(--line);border-radius:20px;padding:36px}
+.home .panel[hidden]{display:none}
+.home .panel h3{font-size:30px;line-height:38px}
+.home .panel ul{margin:16px 0 24px;padding-left:20px}
+.home .panel li{margin:6px 0}
+.home .cost{background:var(--b);border-radius:16px;padding:24px;align-self:start}
+.home .cost strong{display:block;font:600 44px/50px "Josefin Slab","LXGW WenKai",serif}
+
+/* Steps & trust grid */
+.home .grid3,.home .grid4{display:grid;gap:20px}
+.home .grid3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.home .grid4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.home .box{border:1px solid var(--line);border-radius:20px;padding:28px;background:#fff}
+.home .box .num{font:600 44px/50px "Josefin Slab","LXGW WenKai",serif}
+.home .box h3{font-size:24px;line-height:32px;margin:10px 0 8px}
+.home .box p{font-size:16px;line-height:26px;color:var(--soft)}
+.home .blue-band{background:var(--b)}
+.home .blue-band .box{border-color:#000}
+
+/* Reports */
+.home .reports a{display:block;text-decoration:none}
+.home .reports a:hover{background:var(--g)}
+.home .reports .meta{margin-top:10px}
+
+/* MCP */
+.home .mcp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:center}
+.home .chat{border:1px solid #000;border-radius:20px;padding:24px;background:#fff;font-size:16px;line-height:26px}
+.home .bubble{background:var(--g);border-radius:14px;padding:12px 16px;margin-left:auto;max-width:85%}
+.home .tool{font:400 13px/20px "JetBrains Mono","LXGW WenKai","PingFang SC",monospace;color:var(--soft);margin:16px 0 8px}
+.home .answer{border-left:3px solid var(--b);padding-left:14px}
+
+/* Pricing */
+.home .plan h3{font-size:28px;line-height:34px}
+.home .plan .price{font:600 44px/50px "Josefin Slab","LXGW WenKai",serif;margin:12px 0 4px}
+.home .plan.pro{border-color:#000;background:var(--g)}
+
+/* FAQ */
+.home .faq details{border-top:1px solid var(--line);padding:20px 0}
+.home .faq details:last-child{border-bottom:1px solid var(--line)}
+.home .faq summary{cursor:pointer;font:600 22px/32px "Josefin Slab","LXGW WenKai",serif;list-style:none;display:flex;justify-content:space-between;gap:16px}
+.home .faq summary::after{content:"+";font-family:"JetBrains Mono","LXGW WenKai","PingFang SC",monospace}
+.home .faq details[open] summary::after{content:"−"}
+.home .faq p{margin-top:12px;color:var(--soft);max-width:860px}
+
+/* Closing */
+.home .closing{background:var(--g);border-bottom:0;text-align:center}
+.home .closing h2{font-size:44px;line-height:50px}
+.home .closing .actions{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin-top:28px}
+
+/* Steps list + demo */
+.home ol.steps{list-style:none;margin:0;padding:0}
+.home .demo .video-poster{display:block;width:100%;max-width:1040px;margin:0 auto;padding:0;border:1px solid #000;border-radius:20px;overflow:hidden;background:var(--g);cursor:pointer;position:relative}
+.home .demo .video-poster img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
+.home .demo .play{position:absolute;left:24px;bottom:24px;background:#000;color:#fff;border-radius:999px;padding:10px 20px;font:600 18px/26px "Josefin Slab","LXGW WenKai",serif}
+.home .demo video{display:block;width:100%;max-width:1040px;height:auto;margin:0 auto;border:1px solid #000;border-radius:20px}
+
+@media (max-width:1020px){
+  .home .hero-grid,.home .mcp,.home .panel{grid-template-columns:1fr;gap:36px}
+  .home .grid4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .home .logos{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media (max-width:680px){
+  .home{font-size:17px;line-height:28px}
+  .home .wrap{padding:0 20px}
+  .home section{padding:64px 0}
+  .home .hero{padding:44px 0 56px}
+  .home .hero h1{font-size:42px;line-height:48px}
+  .home .head h2,.home .closing h2{font-size:32px;line-height:38px}
+  .home .inputbox{flex-direction:column}
+  .home .inputbox .btn{width:100%}
+  .home .grid3,.home .grid4{grid-template-columns:1fr}
+  .home .logos{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .home .panel{padding:24px}
+  .home .card{padding:22px}
+  .home .verdict{font-size:19px;line-height:28px}
+}
