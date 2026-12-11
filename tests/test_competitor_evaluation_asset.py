@@ -17,7 +17,7 @@ class CompetitorEvaluationAssetTest(unittest.TestCase):
             self.assertIn(field, rows[0])
         html = (ROOT / 'static/blog/best-competitor-analysis-tools-2026.html').read_text()
         self.assertIn('href="/downloads/competitor-tool-evaluation.csv" download', html)
-        self.assertIn('not an Analook report export', html)
+        self.assertIn('not an AnyRival report export', html)
         self.assertIn("placement:'evaluation_download'", html)
         self.assertIn("placement:'evaluation_start'", html)
         self.assertIn('href="/#url-input"', html)

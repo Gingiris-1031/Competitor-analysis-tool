@@ -14,7 +14,7 @@ def _html():
 class SimilarwebAlternativePageTest(unittest.TestCase):
     def test_core_search_surface_stays_stable(self):
         html = _html()
-        self.assertIn('<link rel="canonical" href="https://www.analook.com/alternatives/similarweb.html">', html)
+        self.assertIn('<link rel="canonical" href="https://www.anyrival.com/alternatives/similarweb.html">', html)
         self.assertIn("7 Best SimilarWeb Alternatives in 2026 (Free + Paid)", html)
         self.assertIn("Best Free SimilarWeb Alternatives: Quick Verdict", html)
 

@@ -1,13 +1,13 @@
 """
-Analook Remote MCP (Model Context Protocol) server.
+AnyRival Remote MCP (Model Context Protocol) server.
 
-Exposes Analook's competitor-analysis features as MCP tools for AI agents
+Exposes AnyRival's competitor-analysis features as MCP tools for AI agents
 (Claude Desktop, Cursor, etc.) via Streamable HTTP transport at `/mcp`.
 
-User configures their MCP client with an Analook MCP API key:
+User configures their MCP client with an AnyRival MCP API key:
     {
-      "analook": {
-        "url": "https://analook.com/mcp",
+      "anyrival": {
+        "url": "https://anyrival.com/mcp",
         "headers": { "Authorization": "Bearer anl_mcp_<key>" }
       }
     }
@@ -61,7 +61,7 @@ def _posthog_distinct_id() -> str:
 
     Never send the bearer token itself to analytics: it is a credential. MCP
     keys are high-entropy, so a SHA-256 digest gives PostHog a stable actor
-    without exposing the raw key outside Analook.
+    without exposing the raw key outside AnyRival.
     """
     token = _current_token.get()
     if not token:
@@ -82,7 +82,7 @@ class BearerAuthMiddleware(BaseHTTPMiddleware):
         # reject foreign origins to prevent DNS-rebinding style cross-origin MCP
         # calls against a user's configured server.
         origin = (request.headers.get("origin") or "").rstrip("/")
-        if origin and origin not in {"https://analook.com", "https://www.analook.com"}:
+        if origin and origin not in {"https://anyrival.com", "https://www.anyrival.com", "https://analook.com", "https://www.analook.com"}:
             return JSONResponse({"error": "INVALID_ORIGIN"}, status_code=403)
         raw = request.headers.get("authorization", "")
         token = raw[7:].strip() if raw[:7].lower() == "bearer " else ""
@@ -106,7 +106,7 @@ class BearerAuthMiddleware(BaseHTTPMiddleware):
 # "Bad Request: No valid session ID provided". Stateless makes every request
 # self-contained so either machine can serve it. (Same class of split-brain as
 # the in-memory jobs dict we fixed with fly-replay.)
-mcp = FastMCP("Analook", streamable_http_path="/", stateless_http=True)
+mcp = FastMCP("AnyRival", streamable_http_path="/", stateless_http=True)
 
 
 async def _resolve_user() -> Optional[dict]:
@@ -162,14 +162,14 @@ async def _charge_task(user: dict, task: str) -> tuple[Optional[dict], Optional[
         return None, {
             "error": "KEY_BUDGET_EXCEEDED",
             "hint": f"{task} needs {required} credits, over this API key's monthly budget. "
-                    "Raise the budget in Analook account settings.",
+                    "Raise the budget in AnyRival account settings.",
         }
     if charged["error"] in ("SERVICE_DEGRADED", "CHARGE_FAILED"):
         return None, {"error": "SERVER_ERROR", "hint": "Credit service unavailable, retry shortly."}
     return None, {
         "error": "INSUFFICIENT_CREDITS",
         "required_credits": required,
-        "hint": f"{task} needs {required} credits. Top up at https://www.analook.com/pricing",
+        "hint": f"{task} needs {required} credits. Top up at https://www.anyrival.com/pricing",
     }
 
 
@@ -217,10 +217,10 @@ def _auth_required_error() -> dict:
     return {
         "error": "AUTH_REQUIRED",
         "hint": (
-            "This tool requires authentication. Add your Analook MCP API key "
+            "This tool requires authentication. Add your AnyRival MCP API key "
             "to the MCP client config: "
             "headers: { Authorization: 'Bearer anl_mcp_<your_key>' }. "
-            "Create or revoke a key in Analook account settings."
+            "Create or revoke a key in AnyRival account settings."
         ),
     }
 
@@ -289,7 +289,7 @@ async def analyze_competitor(
     evidence IDs with source and date, marked low/medium confidence.
 
     Takes about a minute. Requires authentication and charges the quick_scan
-    price (see estimate_cost) to your Analook balance, shared with the web app.
+    price (see estimate_cost) to your AnyRival balance, shared with the web app.
     Failed scans are refunded automatically. Poll get_report_status(job_id),
     then read get_report_markdown(job_id) or get_report(job_id).
 
@@ -340,7 +340,7 @@ async def get_report_status(job_id: str) -> dict:
     if view:
         out = {k: view.get(k) for k in ("status", "stage", "progress", "error") if view.get(k) is not None}
         if view["status"] in ("completed", "below_bar"):
-            out["report_url"] = f"https://www.analook.com/growth-plan.html?job={job_id}"
+            out["report_url"] = f"https://www.anyrival.com/growth-plan.html?job={job_id}"
             out["hint"] = "Read it with get_report(job_id) or get_report_markdown(job_id); report_url opens it in a signed-in browser"
         return out
     try:
@@ -588,7 +588,7 @@ async def get_growth_audit(job_id: str) -> dict:
 async def browse_public_reports(
     category: Optional[str] = None, limit: int = 60, offset: int = 0
 ) -> dict:
-    """Browse Analook's public competitor-intelligence report gallery.
+    """Browse AnyRival's public competitor-intelligence report gallery.
 
     Returns recently published public reports (product name, domain, category,
     and a link). No authentication or credits required — a fast way to discover
@@ -626,7 +626,7 @@ async def browse_public_reports(
             "product_name": r.get("product_name"),
             "domain": r.get("domain"),
             "category": r.get("category"),
-            "url": f"https://www.analook.com{path}",
+            "url": f"https://www.anyrival.com{path}",
         })
     next_offset = offset + len(out) if offset + len(out) < total else None
     return {"count": len(out), "total": total, "offset": offset, "next_offset": next_offset, "reports": out}

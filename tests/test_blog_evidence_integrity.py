@@ -16,7 +16,7 @@ class BlogEvidenceIntegrityTest(unittest.TestCase):
         for slug in SLUGS:
             with self.subTest(slug=slug):
                 html = (ROOT / f'static/blog/{slug}.html').read_text()
-                url = f'https://www.analook.com/blog/{slug}.html'
+                url = f'https://www.anyrival.com/blog/{slug}.html'
                 self.assertEqual(re.findall(r'<link rel="canonical" href="([^"]+)"', html), [url])
                 self.assertEqual(html.count('<style>'), html.count('</style>'))
                 self.assertEqual(html.count('<h1 '), 1)
@@ -31,7 +31,7 @@ class BlogEvidenceIntegrityTest(unittest.TestCase):
                     self.assertEqual(len(re.findall(r'<section id="tool-\d+"', html)), 12)
                     for forbidden in ('15+ data sources', '60 seconds', '60-second', '3 reports/mo', '80% of what', 'only remote MCP', 'no sign-up form', '$800', '$139', '5 checks/day'):
                         self.assertNotIn(forbidden, html)
-                    self.assertIn('We build Analook.', html)
+                    self.assertIn('We build AnyRival.', html)
                     self.assertIn('not an independent benchmark', html)
                     self.assertIn('verification pending', html)
                 self.assertEqual({x['@type'] for x in schemas}, expected)

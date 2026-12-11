@@ -14,7 +14,7 @@ Usage:
         python scripts/edm/2026_04_reactivation.py --send       # actually send
 
 Prerequisites:
-1. Resend account with verified analook.com domain (SPF/DKIM/Return-Path 3 records in Namecheap)
+1. Resend account with verified anyrival.com domain (SPF/DKIM/Return-Path 3 records in Namecheap)
 2. RESEND_API_KEY env var (looks like `re_AbCdEf...`)
 3. Supabase access (existing env vars OK)
 
@@ -50,7 +50,7 @@ if not (DRY_RUN or SEND):
     sys.exit(1)
 
 CAMPAIGN_ID = "2026_04_reactivation_supabase_bug"
-FROM_ADDR = "Iris from Analook <iris@mail.analook.com>"
+FROM_ADDR = "Iris from AnyRival <iris@mail.analook.com>"
 REPLY_TO = "iris.wei@gingiris.com"
 
 # Iris's own accounts — never email these
@@ -119,7 +119,7 @@ def resend_send(email: dict) -> dict:
         headers={
             "Authorization": f"Bearer {RESEND_KEY}",
             "Content-Type": "application/json",
-            "User-Agent": "analook-edm/1.0 (+https://www.analook.com)",
+            "User-Agent": "analook-edm/1.0 (+https://www.anyrival.com)",
         },
     )
     try:
@@ -151,11 +151,11 @@ def first_name_from_email(email: str) -> str:
 
 
 # ── email template ────────────────────────────────────────────────────────
-SUBJECT = "Your Analook report from April was lost — here's 10 credits to retry"
+SUBJECT = "Your AnyRival report from April was lost — here's 10 credits to retry"
 
 TEXT_TEMPLATE = """Hi {first_name},
 
-I'm Iris, and I built Analook (analook.com) — the competitor analysis tool you signed up for in April 2026.
+I'm Iris, and I built AnyRival (anyrival.com) — the competitor analysis tool you signed up for in April 2026.
 
 I owe you a quick honest note.
 
@@ -165,26 +165,26 @@ The damage report: at least 5 external user reports lost, including yours if you
 
 I caught this on April 28th when one of our active users emailed asking where his report had gone. Three weeks too late, in other words.
 
-As compensation: I've added **{credits} free credits** to your Analook account. They don't expire. You can use them to run new analyses anytime — no card required.
+As compensation: I've added **{credits} free credits** to your AnyRival account. They don't expire. You can use them to run new analyses anytime — no card required.
 
-If you want to try again, just sign back in: https://www.analook.com
+If you want to try again, just sign back in: https://www.anyrival.com
 
 I've also written up the full postmortem and the structural fix we shipped, here:
 https://gingiris.tools/blog/2026/04/29/saas-marketing-on-a-budget/#case-study-analook-0-39-in-4-weeks
 
 Two things I'd love to know (one or both, no obligation):
 1. Were you affected? Did you run an analysis during 4/3-4/28 that didn't show up later?
-2. What would have made you stay/use Analook more frequently after signing up?
+2. What would have made you stay/use AnyRival more frequently after signing up?
 
 Just hit reply — it lands straight in my inbox.
 
 — Iris
-Founder, Analook
+Founder, AnyRival
 gingiris.com
 
 ---
-You're receiving this because you registered at analook.com.
-Unsubscribe from Analook product updates: {unsub_url}
+You're receiving this because you registered at anyrival.com.
+Unsubscribe from AnyRival product updates: {unsub_url}
 """.strip()
 
 
@@ -193,7 +193,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>A note from Iris at Analook</title>
+<title>A note from Iris at AnyRival</title>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <style>
   @media (prefers-color-scheme: dark) {{
@@ -214,8 +214,8 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
   <!-- header -->
   <tr><td style="padding:28px 40px 0 40px">
-    <a href="https://www.analook.com" style="text-decoration:none;color:#1f1b16">
-      <span style="font-family:'Instrument Serif',Georgia,serif;font-size:24px;font-style:italic;letter-spacing:-0.01em">Analook</span>
+    <a href="https://www.anyrival.com" style="text-decoration:none;color:#1f1b16">
+      <span style="font-family:'Instrument Serif',Georgia,serif;font-size:24px;font-style:italic;letter-spacing:-0.01em">AnyRival</span>
       <span style="display:inline-block;margin-left:8px;padding:3px 9px;font-size:11px;text-transform:uppercase;letter-spacing:0.06em;color:#8a6a3a;background:#f5ead4;border-radius:999px;vertical-align:2px">A note from Iris</span>
     </a>
   </td></tr>
@@ -231,7 +231,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   <!-- body -->
   <tr><td class="card" style="padding:20px 40px 8px 40px;font-size:16px;line-height:1.65;color:#2b2522">
 
-    <p style="margin:16px 0">I'm Iris, and I built <a href="https://www.analook.com" style="color:#b8612d;text-decoration:underline">Analook</a> — the competitor analysis tool you signed up for in April 2026.</p>
+    <p style="margin:16px 0">I'm Iris, and I built <a href="https://www.anyrival.com" style="color:#b8612d;text-decoration:underline">AnyRival</a> — the competitor analysis tool you signed up for in April 2026.</p>
 
     <p style="margin:16px 0">I owe you a quick honest note.</p>
 
@@ -256,7 +256,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   <tr><td style="padding:24px 40px 8px 40px">
     <table role="presentation" cellspacing="0" cellpadding="0" border="0">
       <tr><td style="background:#1f1b16;border-radius:8px">
-        <a href="https://www.analook.com" style="display:inline-block;padding:14px 28px;font-size:15px;font-weight:600;color:#fffdf6;text-decoration:none;letter-spacing:0.01em">
+        <a href="https://www.anyrival.com" style="display:inline-block;padding:14px 28px;font-size:15px;font-weight:600;color:#fffdf6;text-decoration:none;letter-spacing:0.01em">
           Use your credits  &rarr;
         </a>
       </td></tr>
@@ -274,7 +274,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       </td></tr>
       <tr><td style="padding:8px 0;border-top:1px solid #f0e6cf">
         <span style="font-family:'Instrument Serif',Georgia,serif;font-style:italic;color:#b8612d;font-size:18px;margin-right:8px">02</span>
-        What would have made you keep using Analook after signing up?
+        What would have made you keep using AnyRival after signing up?
       </td></tr>
     </table>
     <p style="margin:20px 0 0 0">Just hit reply &mdash; it lands straight in my inbox.</p>
@@ -284,7 +284,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   <tr><td class="card" style="padding:8px 40px 0 40px">
     <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background:#f3ede0;border:1px solid #e8dfca;border-radius:10px">
       <tr><td style="padding:16px 22px;font-size:14px;line-height:1.6;color:#3d3424">
-        &#128226; <strong>New: Analook user community on Telegram.</strong>
+        &#128226; <strong>New: AnyRival user community on Telegram.</strong>
         Real users sharing audit findings, swapping feedback, getting answers from me directly.
         <a href="https://t.me/analookgroup" style="color:#8a4a1d;text-decoration:underline;font-weight:600" target="_blank">t.me/analookgroup &rarr;</a>
       </td></tr>
@@ -293,13 +293,13 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
   <tr><td class="card" style="padding:28px 40px 32px 40px">
     <div style="font-family:'Instrument Serif',Georgia,serif;font-size:22px;font-style:italic;color:#1f1b16">— Iris</div>
-    <div style="font-size:13px;color:#6b5f4f;margin-top:2px">Founder, Analook &nbsp;·&nbsp; <a href="https://gingiris.com" style="color:#6b5f4f">gingiris.com</a> &nbsp;·&nbsp; ex&#8209;COO, AFFiNE (60K&nbsp;stars)</div>
+    <div style="font-size:13px;color:#6b5f4f;margin-top:2px">Founder, AnyRival &nbsp;·&nbsp; <a href="https://gingiris.com" style="color:#6b5f4f">gingiris.com</a> &nbsp;·&nbsp; ex&#8209;COO, AFFiNE (60K&nbsp;stars)</div>
   </td></tr>
 
   <!-- footer -->
   <tr><td style="background:#fbf5e6;border-top:1px solid #e8dfca;padding:18px 40px;font-size:11px;line-height:1.6;color:#8a7a5a">
-    You're receiving this because you signed up at analook.com.<br>
-    <a href="{unsub_url}" style="color:#8a7a5a;text-decoration:underline">Unsubscribe</a> from Analook product updates.
+    You're receiving this because you signed up at anyrival.com.<br>
+    <a href="{unsub_url}" style="color:#8a7a5a;text-decoration:underline">Unsubscribe</a> from AnyRival product updates.
   </td></tr>
 
 </table>
@@ -352,7 +352,7 @@ def main():
         email = p["email"]
         uid = p["id"]
         fn = first_name_from_email(email)
-        unsub = f"https://www.analook.com/unsubscribe.html?u={uid}&c={CAMPAIGN_ID}"
+        unsub = f"https://www.anyrival.com/unsubscribe.html?u={uid}&c={CAMPAIGN_ID}"
 
         text_body = TEXT_TEMPLATE.format(first_name=fn, credits=CREDITS_TO_GRANT, unsub_url=unsub)
         html_body = HTML_TEMPLATE.format(first_name=fn, credits=CREDITS_TO_GRANT, unsub_url=unsub)

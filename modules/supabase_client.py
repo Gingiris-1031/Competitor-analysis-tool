@@ -233,7 +233,7 @@ async def deduct_credit(user_id: str) -> bool:
                 from modules.insforge_client import record_account_credit_event
                 profile = await get_user_profile(user_id)
                 if profile and not await record_account_credit_event(
-                    profile, -1, "analysis_credit_debit", metadata={"surface": "analook"}
+                    profile, -1, "analysis_credit_debit", metadata={"surface": "anyrival"}
                 ):
                     log.warning("Credit debit mirrored without an InsForge ledger row user=%s", user_id)
             except Exception as mirror_error:

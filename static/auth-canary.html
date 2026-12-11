@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow,noarchive">
-  <title>Analook Auth Migration Canary</title>
+  <title>AnyRival Auth Migration Canary</title>
   <style>
     :root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
     body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #070b16; color: #e5e7eb; }
@@ -25,10 +25,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Josefin+Slab:wght@600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/><link href="/css/analook-vis.css?v=20261207b" rel="stylesheet"/></head>
 <body>
   <main>
-    <h1>Analook account migration canary</h1>
-    <p>This isolated page tests InsForge sign-in and links a verified email to the existing Analook account. Regular Analook sign-in remains unchanged.</p>
+    <h1>AnyRival account migration canary</h1>
+    <p>This isolated page tests InsForge sign-in and links a verified email to the existing AnyRival account. Regular AnyRival sign-in remains unchanged.</p>
     <div class="warning">Use only an approved canary email. Never test with a customer account without consent.</div>
-    <label for="email">Existing Analook email</label>
+    <label for="email">Existing AnyRival email</label>
     <input id="email" type="email" autocomplete="email" placeholder="you@example.com">
     <label for="password">Temporary canary password</label>
     <input id="password" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters">
@@ -75,11 +75,11 @@
       resultEl.style.display = 'block';
       resultEl.textContent = [
         'Canary passed',
-        `Stable Analook account ID: ${profile.id || 'available'}`,
+        `Stable AnyRival account ID: ${profile.id || 'available'}`,
         `Plan: ${profile.plan_type || 'unknown'}`,
         `Credits: ${profile.credits_balance ?? 'unknown'}`,
       ].join('\n');
-      setStatus('Verified InsForge identity is linked to the existing Analook account.');
+      setStatus('Verified InsForge identity is linked to the existing AnyRival account.');
     }
 
     document.querySelector('#send').addEventListener('click', async () => {
@@ -88,7 +88,7 @@
       if (!email) return setStatus('Enter the approved canary email first.');
       if (password.length < 8) return setStatus('Use a temporary password with at least 8 characters.');
       setBusy(true);
-      const { data, error } = await client.auth.signUp({ email, password, name: 'Analook canary' });
+      const { data, error } = await client.auth.signUp({ email, password, name: 'AnyRival canary' });
       setBusy(false);
       if (error) return setStatus(errorMessage(error));
       if (data?.accessToken) {

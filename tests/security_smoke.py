@@ -1,9 +1,9 @@
 """
-Analook 安全冒烟测试 — 验证生产环境的安全加固(commit b39a8ea)已生效。
+AnyRival 安全冒烟测试 — 验证生产环境的安全加固(commit b39a8ea)已生效。
 零成本、无鉴权、无需 TestSprite credits。部署后跑,全绿才算安全加固上线。
 
 用法:
-  python tests/security_smoke.py                         # 默认 https://www.analook.com
+  python tests/security_smoke.py                         # 默认 https://www.anyrival.com
   BASE_URL=https://staging... python tests/security_smoke.py
 
 检查项:
@@ -17,7 +17,7 @@ import sys
 import urllib.request
 import urllib.error
 
-BASE = os.environ.get("BASE_URL", "https://www.analook.com").rstrip("/")
+BASE = os.environ.get("BASE_URL", "https://www.anyrival.com").rstrip("/")
 GREEN, RED, YEL, RST = "\033[92m", "\033[91m", "\033[93m", "\033[0m"
 
 results = []
@@ -43,7 +43,7 @@ def check(name, ok, detail=""):
     print(f"  {mark} {name}" + (f"  ({detail})" if detail else ""))
 
 
-print(f"\nAnalook 安全冒烟 — {BASE}\n" + "=" * 56)
+print(f"\nAnyRival 安全冒烟 — {BASE}\n" + "=" * 56)
 
 # 1. API docs 在生产应关闭
 print("\n[API docs 关闭]")

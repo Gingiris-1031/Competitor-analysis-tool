@@ -2,7 +2,7 @@
 var _LANG_ZH = (typeof window !== 'undefined') && (window._ANALOOK_LANG === 'zh' || location.pathname.startsWith('/zh'));
 var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
 /**
- * auth.js — Analook Supabase Auth 模块
+ * auth.js — AnyRival Supabase Auth 模块
  * 暴露 window._analookAuth 供 app.js 使用
  */
 
@@ -300,7 +300,7 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
         <div class="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-md p-6 relative shadow-2xl">
           <button id="auth-close-btn" aria-label="${_t('Close', '关闭')}" class="absolute top-4 right-4 text-gray-500 hover:text-gray-300 text-xl leading-none">✕</button>
           <div class="text-center mb-6">
-            <span class="text-2xl font-bold text-white" style="font-family:'Josefin Slab','LXGW WenKai',serif">Analook</span>
+            <span class="text-2xl font-bold text-white" style="font-family:'Josefin Slab','LXGW WenKai',serif">AnyRival</span>
             <p class="text-xs text-gray-500 mt-1">${_t('Sign in or sign up with your email. New accounts get 30 free credits.', '用邮箱登录或注册，新账号送 30 积分')}</p>
           </div>
           <div id="auth-error" class="hidden mb-4 text-sm text-red-400 bg-red-900/20 border border-red-800/40 rounded-lg px-3 py-2"></div>

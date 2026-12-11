@@ -5,7 +5,7 @@
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Unsubscribed — Analook</title>
+<title>Unsubscribed — AnyRival</title>
 <meta name="robots" content="noindex,nofollow">
 <link href="https://fonts.googleapis.com/css2?family=Josefin+Slab:wght@600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -36,14 +36,14 @@
     <div class="stripe"></div>
     <div class="body">
       <div class="row">
-        <a href="/" class="brand" data-home>Analook<img src="/assets/brand-vnext/gingiris-logo.svg" alt="Gingiris" width="70" height="22"></a>
+        <a href="/" class="brand" data-home>AnyRival<img src="/assets/brand-vnext/gingiris-logo.svg" alt="Gingiris" width="70" height="22"></a>
         <a class="lang" href="#" id="lang-btn">中文</a>
       </div>
       <h1 data-t="title">You're <span class="accent">unsubscribed</span>.</h1>
-      <p data-t="lead">Got it. You won't get Analook product emails again: no credit notices, no feedback asks.</p>
+      <p data-t="lead">Got it. You won't get AnyRival product emails again: no credit notices, no feedback asks.</p>
       <p class="muted" data-t="delay">Removal can take up to 24 hours. If an email still arrives, reply "stop" and we'll check again.</p>
       <div class="reply-box" data-t="contact"><strong>Unsubscribed by mistake, or have feedback?</strong> Add Iris on WeChat (15290810236) or reach us at <a href="https://gingiris.com/" target="_blank" rel="noopener">gingiris.com</a>.</div>
-      <a href="/" class="cta" data-home data-t="back">Back to Analook &rarr;</a>
+      <a href="/" class="cta" data-home data-t="back">Back to AnyRival &rarr;</a>
     </div>
     <div class="footer" id="ref"><span data-t="status">Status confirmed.</span> <span id="campaign-ref"></span></div>
   </div>
@@ -53,16 +53,16 @@
     const p = new URLSearchParams(location.search);
     const ZH = {
       title: '已<span class="accent">退订</span>。',
-      lead: '好的，之后不会再收到 Analook 的产品邮件，包括积分提醒和反馈邀请。',
+      lead: '好的，之后不会再收到 AnyRival 的产品邮件，包括积分提醒和反馈邀请。',
       delay: '退订最长需要 24 小时生效。如果还收到邮件，直接回复"stop"，我们会再核对。',
       contact: '<strong>误点了退订，或者有建议？</strong>加 Iris 微信 15290810236，或到 <a href="https://gingiris.com/" target="_blank" rel="noopener">gingiris.com</a> 联系我们。',
-      back: '返回 Analook &rarr;', status: '已确认。'
+      back: '返回 AnyRival &rarr;', status: '已确认。'
     };
     const zh = p.get('lang') === 'zh' || (!p.get('lang') && /^zh/i.test(navigator.language || ''));
     const btn = document.getElementById('lang-btn');
     if (zh) {
       document.documentElement.lang = 'zh-CN';
-      document.title = '已退订 — Analook';
+      document.title = '已退订 — AnyRival';
       document.querySelectorAll('[data-t]').forEach(el => { el.innerHTML = ZH[el.dataset.t]; });
       document.querySelectorAll('[data-home]').forEach(el => { el.href = '/zh/'; });
     }

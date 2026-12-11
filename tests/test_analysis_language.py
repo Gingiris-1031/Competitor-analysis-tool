@@ -9,8 +9,8 @@ class AnalysisLanguageTests(unittest.TestCase):
         self.assertEqual("zh", _detect_report_lang("zh", None, "/", "en-US"))
 
     def test_route_and_header_fallbacks(self):
-        self.assertEqual("zh", _detect_report_lang(None, None, "https://analook.com/zh/", "en-US"))
-        self.assertEqual("en", _detect_report_lang(None, None, "https://analook.com/", "en-US"))
+        self.assertEqual("zh", _detect_report_lang(None, None, "https://anyrival.com/zh/", "en-US"))
+        self.assertEqual("en", _detect_report_lang(None, None, "https://anyrival.com/", "en-US"))
         self.assertEqual("en", _detect_report_lang(None, None, None, None))
 
 

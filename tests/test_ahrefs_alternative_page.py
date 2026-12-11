@@ -15,7 +15,7 @@ class AhrefsAlternativePageTest(unittest.TestCase):
     def test_core_search_surface_stays_stable(self):
         html = _html()
         self.assertIn(
-            '<link rel="canonical" href="https://www.analook.com/alternatives/ahrefs.html">',
+            '<link rel="canonical" href="https://www.anyrival.com/alternatives/ahrefs.html">',
             html,
         )
         self.assertIn("7 Best Ahrefs Alternatives in 2026 (Free + Paid)", html)

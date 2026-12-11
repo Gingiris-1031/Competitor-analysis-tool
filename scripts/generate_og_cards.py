@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate per-page Open Graph + Twitter cards for analook.com.
+"""Generate per-page Open Graph + Twitter cards for anyrival.com.
 
 v2 (2026-06-05): Aligned with the dark + Instrument-Serif brand identity.
 - Cream-on-warm-dark (#F5F1EB on #0A0A0A) matching the live site
@@ -22,40 +22,40 @@ FONT_ITALIC = FONT_DIR / "InstrumentSerif-Italic.ttf"
 
 # (filename, title, accent_word_or_None, subtitle, kicker)
 PAGES = [
-    ("homepage.png",           "Analyze any competitor in",        "60 seconds",     "AI-powered teardown across 15+ data sources.",                "analook.com"),
-    ("research-state-of-ci.png", "State of",                       "Competitive Intelligence 2026",  "14 tools mapped · pricing matrix · vendor decision framework.", "analook.com/research"),
-    ("pricing.png",            "Pricing",                          None,             "Free 2/mo · Pro $19 · Team $79 · Single $5",                  "analook.com/pricing"),
-    ("comparison.png",         "Multi-competitor",                 "Comparison",     "Stack 2–4 competitors side by side, free.",                   "analook.com/comparison"),
-    ("docs-mcp.png",           "MCP server for",                   "AI agents",      "io.github.Gingiris-1031/analook · Claude · Cursor",           "analook.com/docs/mcp"),
-    ("compare-similarweb.png", "Analook vs",                       "SimilarWeb",     "Free competitive teardown vs $125/mo traffic data.",          "analook.com/compare"),
-    ("compare-semrush.png",    "Analook vs",                       "SEMrush",        "Founder-priced competitive intelligence.",                    "analook.com/compare"),
-    ("compare-ahrefs.png",     "Analook vs",                       "Ahrefs",         "Broader signals than backlink-only SEO.",                     "analook.com/compare"),
-    ("compare-crayon.png",     "Analook vs",                       "Crayon",         "1.5% of enterprise CI cost, founder-led.",                    "analook.com/compare"),
-    ("compare-klue.png",       "Analook vs",                       "Klue",           "Founder stack vs enterprise battlecards.",                    "analook.com/compare"),
-    ("compare-visualping.png", "Analook vs",                       "Visualping",     "Strategic teardown vs page-change monitoring.",               "analook.com/compare"),
-    ("compare-owler.png",      "Analook vs",                       "Owler",          "Strategic depth vs competitor news feed.",                    "analook.com/compare"),
-    ("compare-google-trends.png", "Analook vs",                    "Google Trends",  "Beyond the search-interest curve.",                           "analook.com/compare"),
-    ("compare-brand24.png",    "Analook vs",                       "Brand24",        "Teardown depth vs social mention monitoring.",                "analook.com/compare"),
-    ("compare-kompyte.png",    "Analook vs",                       "Kompyte",        "$19/mo vs $800+/mo enterprise CI.",                           "analook.com/compare"),
-    ("alt-similarweb.png",     "7 best SimilarWeb",                "alternatives",   "Free + paid options ranked honestly for 2026.",               "analook.com/alternatives"),
-    ("alt-ahrefs.png",         "7 best Ahrefs",                    "alternatives",   "Free + paid SEO tools ranked.",                               "analook.com/alternatives"),
-    ("alt-semrush.png",        "7 best SEMrush",                   "alternatives",   "Free + paid marketing intelligence tools.",                   "analook.com/alternatives"),
-    ("alt-crayon.png",         "6 best Crayon",                    "alternatives",   "Including a free competitive-intel tool.",                    "analook.com/alternatives"),
-    ("alt-klue.png",           "6 best Klue",                      "alternatives",   "From free founder stack to enterprise battlecards.",          "analook.com/alternatives"),
-    ("growth-audit.png",       "Full Growth",                      "Diagnostic",     "3 reports in 5 minutes · Gingiris Growth Framework.",         "analook.com/growth-audit"),
+    ("homepage.png",           "Analyze any competitor in",        "60 seconds",     "Sourced verdicts across 10 data sources.",                "anyrival.com"),
+    ("research-state-of-ci.png", "State of",                       "Competitive Intelligence 2026",  "14 tools mapped · pricing matrix · vendor decision framework.", "anyrival.com/research"),
+    ("pricing.png",            "Pricing",                          None,             "30 free credits · Pro $29/mo · Team $99/mo",                  "anyrival.com/pricing"),
+    ("comparison.png",         "Multi-competitor",                 "Comparison",     "Stack 2–4 competitors side by side, free.",                   "anyrival.com/comparison"),
+    ("docs-mcp.png",           "MCP server for",                   "AI agents",      "io.github.Gingiris-1031/analook · Claude · Cursor",           "anyrival.com/docs/mcp"),
+    ("compare-similarweb.png", "AnyRival vs",                       "SimilarWeb",     "Free competitive teardown vs $125/mo traffic data.",          "anyrival.com/compare"),
+    ("compare-semrush.png",    "AnyRival vs",                       "SEMrush",        "Founder-priced competitive intelligence.",                    "anyrival.com/compare"),
+    ("compare-ahrefs.png",     "AnyRival vs",                       "Ahrefs",         "Broader signals than backlink-only SEO.",                     "anyrival.com/compare"),
+    ("compare-crayon.png",     "AnyRival vs",                       "Crayon",         "1.5% of enterprise CI cost, founder-led.",                    "anyrival.com/compare"),
+    ("compare-klue.png",       "AnyRival vs",                       "Klue",           "Founder stack vs enterprise battlecards.",                    "anyrival.com/compare"),
+    ("compare-visualping.png", "AnyRival vs",                       "Visualping",     "Strategic teardown vs page-change monitoring.",               "anyrival.com/compare"),
+    ("compare-owler.png",      "AnyRival vs",                       "Owler",          "Strategic depth vs competitor news feed.",                    "anyrival.com/compare"),
+    ("compare-google-trends.png", "AnyRival vs",                    "Google Trends",  "Beyond the search-interest curve.",                           "anyrival.com/compare"),
+    ("compare-brand24.png",    "AnyRival vs",                       "Brand24",        "Teardown depth vs social mention monitoring.",                "anyrival.com/compare"),
+    ("compare-kompyte.png",    "AnyRival vs",                       "Kompyte",        "From $29/mo vs $800+/mo enterprise CI.",                           "anyrival.com/compare"),
+    ("alt-similarweb.png",     "7 best SimilarWeb",                "alternatives",   "Free + paid options ranked honestly for 2026.",               "anyrival.com/alternatives"),
+    ("alt-ahrefs.png",         "7 best Ahrefs",                    "alternatives",   "Free + paid SEO tools ranked.",                               "anyrival.com/alternatives"),
+    ("alt-semrush.png",        "7 best SEMrush",                   "alternatives",   "Free + paid marketing intelligence tools.",                   "anyrival.com/alternatives"),
+    ("alt-crayon.png",         "6 best Crayon",                    "alternatives",   "Including a free competitive-intel tool.",                    "anyrival.com/alternatives"),
+    ("alt-klue.png",           "6 best Klue",                      "alternatives",   "From free founder stack to enterprise battlecards.",          "anyrival.com/alternatives"),
+    ("growth-audit.png",       "Full Growth",                      "Diagnostic",     "3 reports in 5 minutes · Gingiris Growth Framework.",         "anyrival.com/growth-audit"),
     # ── Chinese-targeted (English glyphs only; Instrument Serif lacks CJK).
     # When we add a CJK font (Noto Sans CN) to assets/fonts/, swap these
     # back to native Chinese. For now we use bilingual treatment so the OG
     # preview still works for Chinese audiences sharing the link.
-    ("zh-homepage.png",        "Analook for",                      "China-to-Global teams",  "60-second competitor teardown · AI · 15+ data sources.",      "analook.com/zh"),
-    ("zh-pricing.png",         "Pricing —",                        "中文",                    "Free 2/mo · Pro $19 · Team $79 · Single $5.",                 "analook.com/zh/pricing"),
+    ("zh-homepage.png",        "AnyRival for",                      "China-to-Global teams",  "60-second verdict · 10 data sources · sourced.",      "anyrival.com/zh"),
+    ("zh-pricing.png",         "Pricing —",                        "中文",                    "30 free credits · Pro $29/mo · Team $99/mo.",                 "anyrival.com/zh/pricing"),
     # ── Blog OGs (MOFU posts) ──
-    ("blog-traffic-sources.png",   "How to find competitor",             "traffic sources",  "4 methods ranked by cost · DIY $0 to multi-source $29.",          "analook.com/blog"),
-    ("blog-comp-analysis-template.png", "Competitive analysis",          "10-step template", "90-minute template + free Google Sheet · 2026 edition.",          "analook.com/blog"),
-    ("blog-pricing-tracking.png",  "Track competitor",                   "pricing changes",  "5 methods · free Wayback workflow to autopilot digest.",          "analook.com/blog"),
-    ("blog-ph-tracking.png",       "Track competitor",                   "PH launches",      "4 launch signals worth alerting on · without drowning in noise.", "analook.com/blog"),
-    ("blog-yc-competitor-research.png", "Competitor research for",       "YC founders",      "Founder-stage workflow · 25-hour batch budget · the one question to be ready for.","analook.com/blog"),
-    ("blog-best-ci-tools.png",     "10 best competitive",                "intelligence tools","Tested 2026 edition · founder lens · price → fit decision tree.","analook.com/blog"),
+    ("blog-traffic-sources.png",   "How to find competitor",             "traffic sources",  "4 methods ranked by cost · DIY $0 to multi-source $29.",          "anyrival.com/blog"),
+    ("blog-comp-analysis-template.png", "Competitive analysis",          "10-step template", "90-minute template + free Google Sheet · 2026 edition.",          "anyrival.com/blog"),
+    ("blog-pricing-tracking.png",  "Track competitor",                   "pricing changes",  "5 methods · free Wayback workflow to autopilot digest.",          "anyrival.com/blog"),
+    ("blog-ph-tracking.png",       "Track competitor",                   "PH launches",      "4 launch signals worth alerting on · without drowning in noise.", "anyrival.com/blog"),
+    ("blog-yc-competitor-research.png", "Competitor research for",       "YC founders",      "Founder-stage workflow · 25-hour batch budget · the one question to be ready for.","anyrival.com/blog"),
+    ("blog-best-ci-tools.png",     "10 best competitive",                "intelligence tools","Tested 2026 edition · founder lens · price → fit decision tree.","anyrival.com/blog"),
 ]
 
 BG = (10, 10, 10)            # #0A0A0A
@@ -75,6 +75,8 @@ def font_ital(size: int) -> ImageFont.FreeTypeFont:
 def font_sans(size: int, bold: bool = False) -> ImageFont.FreeTypeFont:
     # Inter not bundled — fall back to HelveticaNeue for the small sans labels
     path = "/System/Library/Fonts/HelveticaNeue.ttc"
+    if not Path(path).exists():
+        return ImageFont.truetype("DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf", size=size)
     return ImageFont.truetype(path, size=size, index=(2 if bold else 0))
 
 
@@ -148,9 +150,9 @@ def make_card(title: str, accent: str, subtitle: str, kicker: str, output: Path)
     draw_top_stripe(img)
     draw = ImageDraw.Draw(img)
 
-    # Brand mark top-left (Instrument Serif italic "Analook")
+    # Brand mark top-left (Instrument Serif italic "AnyRival")
     brand_font = font_ital(38)
-    draw.text((80, 56), "Analook", font=brand_font, fill=INK)
+    draw.text((80, 56), "AnyRival", font=brand_font, fill=INK)
 
     # Tag chip top-right (small uppercase tracking)
     chip_font = font_sans(15, bold=True)

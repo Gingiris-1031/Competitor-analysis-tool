@@ -779,8 +779,8 @@ document.addEventListener('DOMContentLoaded', () => {
             '找到真正推动<br><span class="italic">GitHub Star</span> 的增长来源'
         );
         if (heroCopy) heroCopy.textContent = _t(
-            'Analook reconstructs growth stages, channels and influential content with original links, evidence scores and explicit uncertainty.',
-            'Analook 自动还原增长阶段、分发渠道与关键传播内容，并提供内容原链、证据评分和明确的不确定性说明。'
+            'AnyRival reconstructs growth stages, channels and influential content with original links, evidence scores and explicit uncertainty.',
+            'AnyRival 自动还原增长阶段、分发渠道与关键传播内容，并提供内容原链、证据评分和明确的不确定性说明。'
         );
         if (heroNote) {
             heroNote.textContent = _t('Open-source Growth Attribution · repository detected', '开源增长归因模式 · 已识别 GitHub 仓库');

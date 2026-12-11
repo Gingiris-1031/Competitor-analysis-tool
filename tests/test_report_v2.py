@@ -1118,7 +1118,7 @@ def test_finished_audit_emails_the_v2_report_link(monkeypatch):
     job_id = asyncio.run(go())
     assert service.jobs[job_id]["status"] == "completed" and service.jobs[job_id]["email_notified"] is True
     assert sent == [{"to_email": "a@b.co", "product_name": spec["brand"]["name"], "job_id": job_id, "lang": "zh",
-                     "report_url": f"https://www.analook.com/zh/growth-plan.html?job={job_id}"}]
+                     "report_url": f"https://www.anyrival.com/zh/growth-plan.html?job={job_id}"}]
     assert "user_email" not in service.public_view(job_id, service.jobs[job_id])
 
 
@@ -1287,7 +1287,7 @@ def _stripper(chapters):
     eng = Engine.__new__(Engine)
     eng.chapters, eng.card, eng.lang, eng.audit_date = chapters, {}, "zh", "2026-12-08"
     eng.reg = mock.Mock(ids=lambda: set(), render=lambda: "")
-    eng.brand = {"name": "Analook"}
+    eng.brand = {"name": "AnyRival"}
     eng._limits = lambda: {}
     return eng
 
@@ -1315,14 +1315,14 @@ def test_last_redline_stays_when_below_bar_or_not_strippable():
 
 
 def test_sentence_about_one_rival_citing_only_another_rivals_evidence_is_entity_mixup():
-    ev = "[E1] Analook · seo · x · 2026-12-11\n    a\n[E2] Crayon · seo · x · 2026-12-11\n    b\n[E3] Similarweb · web_alternatives · x · 2026-12-11\n    c"
-    bad = R.entity_mixups("B3", "争取进入 Crayon 替代方案列表（E3）。", ev, "Analook")
+    ev = "[E1] AnyRival · seo · x · 2026-12-11\n    a\n[E2] Crayon · seo · x · 2026-12-11\n    b\n[E3] Similarweb · web_alternatives · x · 2026-12-11\n    c"
+    bad = R.entity_mixups("B3", "争取进入 Crayon 替代方案列表（E3）。", ev, "AnyRival")
     assert [i["type"] for i in bad] == ["entity_mixup"] and "Similarweb" in bad[0]["detail"]
     for ok in ("Crayon 的自然流量更高（E2）。", "借鉴 Similarweb 的做法进入 Crayon 替代方案列表（E3）。",
-               "Analook 可以照搬这个列表打法（E3）。", "我们也进 Crayon 替代方案列表（E3）。", "Crayon 定价更贵（E1）。"):
-        assert not R.entity_mixups("B3", ok, ev, "Analook"), ok
+               "AnyRival 可以照搬这个列表打法（E3）。", "我们也进 Crayon 替代方案列表（E3）。", "Crayon 定价更贵（E1）。"):
+        assert not R.entity_mixups("B3", ok, ev, "AnyRival"), ok
     types = {i["type"] for i in R.check({"B3": "争取进入 Crayon 替代方案列表（E3）。\n**所以我们该：** 做。"}, {}, {"E1", "E2", "E3"},
-                                        "zh", "2026-12-07", evidence_text=ev, brand="Analook")}
+                                        "zh", "2026-12-07", evidence_text=ev, brand="AnyRival")}
     assert "entity_mixup" in types
 
 

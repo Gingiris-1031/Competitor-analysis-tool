@@ -35,7 +35,7 @@ if not (DRY_RUN or SEND):
     sys.exit(1)
 
 CAMPAIGN_ID = "2026_05_activated_feedback"
-FROM_ADDR = "Iris from Analook <iris@mail.analook.com>"
+FROM_ADDR = "Iris from AnyRival <iris@mail.analook.com>"
 REPLY_TO = "iris.wei@gingiris.com"
 
 IRIS_EMAILS = {
@@ -69,7 +69,7 @@ def resend_send(email):
         headers={
             "Authorization": f"Bearer {RESEND_KEY}",
             "Content-Type": "application/json",
-            "User-Agent": "analook-edm/1.0 (+https://www.analook.com)",
+            "User-Agent": "analook-edm/1.0 (+https://www.anyrival.com)",
         })
     try:
         with urllib.request.urlopen(req, timeout=20) as r:
@@ -95,9 +95,9 @@ def first_name(email):
 
 
 SUBJECT_VARIANTS = [
-    "Quick question about your Analook report",
-    "How was your Analook experience?",
-    "30 seconds — was Analook useful for {target}?",
+    "Quick question about your AnyRival report",
+    "How was your AnyRival experience?",
+    "30 seconds — was AnyRival useful for {target}?",
 ]
 
 
@@ -105,21 +105,21 @@ def render_text(fn, report_count, last_url, last_product):
     target_str = last_product or "your competitor" if last_url else "your research"
     return f"""Hi {fn},
 
-I'm Iris, the founder of Analook (analook.com). I noticed you ran {report_count} {'report' if report_count == 1 else 'reports'} this month — most recently on {last_url or 'your target'}.
+I'm Iris, the founder of AnyRival (anyrival.com). I noticed you ran {report_count} {'report' if report_count == 1 else 'reports'} this month — most recently on {last_url or 'your target'}.
 
-I'm trying to figure out whether Analook is actually useful, or just a curiosity. Could I ask you two quick questions?
+I'm trying to figure out whether AnyRival is actually useful, or just a curiosity. Could I ask you two quick questions?
 
 1. What were you trying to figure out about {target_str}? (one sentence is fine)
-2. Did Analook help, partially help, or miss the point?
+2. Did AnyRival help, partially help, or miss the point?
 
 Just hit reply — it lands straight in my inbox, no template.
 
 For context: I'm a solo bootstrapper. The tool you used was built in 4 weekends. Real feedback from real users is the only way I figure out what to build next.
 
-(If you'd like to keep using Analook beyond the free tier, Pro is $29/month for 30 reports — happy to comp you a month if you give me 15 minutes of feedback on a call. Just reply with 3 time slots in your timezone and I'll send a calendar invite.)
+(If you'd like to keep using AnyRival beyond the free tier, Pro is $29/month for 30 reports — happy to comp you a month if you give me 15 minutes of feedback on a call. Just reply with 3 time slots in your timezone and I'll send a calendar invite.)
 
 — Iris
-Founder, Analook
+Founder, AnyRival
 gingiris.com (ex-AFFiNE COO, 60K stars)
 
 ---
@@ -136,7 +136,7 @@ def render_html(fn, report_count, last_url, last_product, unsub):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>A quick question from Iris at Analook</title>
+<title>A quick question from Iris at AnyRival</title>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <style>
   @media (prefers-color-scheme: dark) { .bg-wrap { background:#1a1612 !important; } }
@@ -153,8 +153,8 @@ def render_html(fn, report_count, last_url, last_product, unsub):
   <tr><td style="height:4px;background:linear-gradient(90deg,#b8612d 0%,#d8923f 50%,#b8612d 100%);font-size:0;line-height:0">&nbsp;</td></tr>
 
   <tr><td style="padding:28px 40px 0 40px">
-    <a href="https://www.analook.com" style="text-decoration:none;color:#1f1b16">
-      <span style="font-family:'Instrument Serif',Georgia,serif;font-size:24px;font-style:italic;letter-spacing:-0.01em">Analook</span>
+    <a href="https://www.anyrival.com" style="text-decoration:none;color:#1f1b16">
+      <span style="font-family:'Instrument Serif',Georgia,serif;font-size:24px;font-style:italic;letter-spacing:-0.01em">AnyRival</span>
       <span style="display:inline-block;margin-left:8px;padding:3px 9px;font-size:11px;text-transform:uppercase;letter-spacing:0.06em;color:#8a6a3a;background:#f5ead4;border-radius:999px;vertical-align:2px">Founder check-in</span>
     </a>
   </td></tr>
@@ -167,9 +167,9 @@ def render_html(fn, report_count, last_url, last_product, unsub):
   </td></tr>
 
   <tr><td class="card" style="padding:20px 40px 8px 40px;font-size:16px;line-height:1.65;color:#2b2522">
-    <p style="margin:16px 0">I'm Iris, the founder of <a href="https://www.analook.com" style="color:#b8612d;text-decoration:underline">Analook</a>. I noticed you ran <strong>""" + str(report_count) + """ """ + report_word + """</strong> this month &mdash; most recently on <code style="background:#f5ead4;padding:2px 6px;border-radius:4px;font-size:14px">""" + last_target + """</code>.</p>
+    <p style="margin:16px 0">I'm Iris, the founder of <a href="https://www.anyrival.com" style="color:#b8612d;text-decoration:underline">AnyRival</a>. I noticed you ran <strong>""" + str(report_count) + """ """ + report_word + """</strong> this month &mdash; most recently on <code style="background:#f5ead4;padding:2px 6px;border-radius:4px;font-size:14px">""" + last_target + """</code>.</p>
 
-    <p style="margin:16px 0">I'm trying to figure out whether Analook is actually useful, or just a curiosity. Could I ask you:</p>
+    <p style="margin:16px 0">I'm trying to figure out whether AnyRival is actually useful, or just a curiosity. Could I ask you:</p>
   </td></tr>
 
   <tr><td class="card" style="padding:8px 40px 8px 40px">
@@ -180,7 +180,7 @@ def render_html(fn, report_count, last_url, last_product, unsub):
       </td></tr>
       <tr><td style="padding:12px 0;border-top:1px solid #f0e6cf;border-bottom:1px solid #f0e6cf">
         <span style="font-family:'Instrument Serif',Georgia,serif;font-style:italic;color:#b8612d;font-size:18px;margin-right:8px">02</span>
-        Did Analook help, partially help, or miss the point?
+        Did AnyRival help, partially help, or miss the point?
       </td></tr>
     </table>
     <p style="margin:18px 0 0 0;font-size:16px;line-height:1.65;color:#2b2522">Just hit reply &mdash; lands straight in my inbox, no template, no queue.</p>
@@ -198,7 +198,7 @@ def render_html(fn, report_count, last_url, last_product, unsub):
           One more thing &mdash; <span style="color:#b8612d">a month of Pro on me</span>
         </div>
         <div style="margin-top:10px;font-size:14px;color:#3d3424;line-height:1.6">
-          If you'd like to keep using Analook beyond the free tier, Pro is <strong>$29/month</strong> for 30 reports. Happy to <strong>comp you a month</strong> if you give me 15 minutes of feedback on a call.
+          If you'd like to keep using AnyRival beyond the free tier, Pro is <strong>$29/month</strong> for 30 reports. Happy to <strong>comp you a month</strong> if you give me 15 minutes of feedback on a call.
         </div>
         <div style="margin-top:12px;padding:10px 14px;background:#fffdf6;border:1px dashed #d8b873;border-radius:8px;font-size:13px;color:#3d3424;line-height:1.55">
           &#9656; <strong>Just reply</strong> with 3 time slots in your timezone and I'll send a calendar invite.
@@ -210,7 +210,7 @@ def render_html(fn, report_count, last_url, last_product, unsub):
   <tr><td class="card" style="padding:8px 40px 0 40px">
     <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background:#f3ede0;border:1px solid #e8dfca;border-radius:10px">
       <tr><td style="padding:16px 22px;font-size:14px;line-height:1.6;color:#3d3424">
-        &#128226; <strong>New: Analook user community on Telegram.</strong>
+        &#128226; <strong>New: AnyRival user community on Telegram.</strong>
         Real users sharing audit findings, swapping feedback, getting answers from me directly.
         <a href="https://t.me/analookgroup" style="color:#8a4a1d;text-decoration:underline;font-weight:600" target="_blank">t.me/analookgroup &rarr;</a>
       </td></tr>
@@ -219,12 +219,12 @@ def render_html(fn, report_count, last_url, last_product, unsub):
 
   <tr><td class="card" style="padding:28px 40px 32px 40px">
     <div style="font-family:'Instrument Serif',Georgia,serif;font-size:22px;font-style:italic;color:#1f1b16">— Iris</div>
-    <div style="font-size:13px;color:#6b5f4f;margin-top:2px">Founder, Analook &nbsp;·&nbsp; <a href="https://gingiris.com" style="color:#6b5f4f">gingiris.com</a> &nbsp;·&nbsp; ex&#8209;COO, AFFiNE (60K&nbsp;stars)</div>
+    <div style="font-size:13px;color:#6b5f4f;margin-top:2px">Founder, AnyRival &nbsp;·&nbsp; <a href="https://gingiris.com" style="color:#6b5f4f">gingiris.com</a> &nbsp;·&nbsp; ex&#8209;COO, AFFiNE (60K&nbsp;stars)</div>
   </td></tr>
 
   <tr><td style="background:#fbf5e6;border-top:1px solid #e8dfca;padding:18px 40px;font-size:11px;line-height:1.6;color:#8a7a5a">
-    You're receiving this because you signed up and used Analook.<br>
-    <a href=\"""" + unsub + """\" style="color:#8a7a5a;text-decoration:underline">Unsubscribe</a> from Analook product updates.
+    You're receiving this because you signed up and used AnyRival.<br>
+    <a href=\"""" + unsub + """\" style="color:#8a7a5a;text-decoration:underline">Unsubscribe</a> from AnyRival product updates.
   </td></tr>
 
 </table>
@@ -287,7 +287,7 @@ def main():
         fn = first_name(email)
         last_url, last_product = most_recent.get(uid, ("", ""))
         rc = rep_count[uid]
-        unsub = f"https://www.analook.com/unsubscribe.html?u={uid}&c={CAMPAIGN_ID}"
+        unsub = f"https://www.anyrival.com/unsubscribe.html?u={uid}&c={CAMPAIGN_ID}"
 
         # Subject rotation by uid hash (consistent per-user, varied across cohort)
         subj_idx = sum(ord(c) for c in uid) % len(SUBJECT_VARIANTS)

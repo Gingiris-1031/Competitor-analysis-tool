@@ -1,6 +1,6 @@
 # Ring2 × Retell：从竞品研究到首月可执行方案
 
-2026-12-06 · 真实 API 数据 + 官方页面复核 + 编辑审校。研究对象：Ring2.ai；直接竞品：Retell AI。此稿用于验证 Analook 的交付质量，不代表执行已发生，也不是未经审阅的模型原文。
+2026-12-06 · 真实 API 数据 + 官方页面复核 + 编辑审校。研究对象：Ring2.ai；直接竞品：Retell AI。此稿用于验证 AnyRival 的交付质量，不代表执行已发生，也不是未经审阅的模型原文。
 
 ## 1. 本月先做什么
 
@@ -49,7 +49,7 @@
 
 ## 4. 流量与 SEO：先分清看见了什么
 
-本次 Analook job `56f546c8` 已完成；API 返回 DataForSEO 估算。补采使用美国、英文，抓取 Retell 按搜索量排序的 100 条排名记录，并保留落地 URL、KD 和更新时间。[S4/S7]
+本次 AnyRival job `56f546c8` 已完成；API 返回 DataForSEO 估算。补采使用美国、英文，抓取 Retell 按搜索量排序的 100 条排名记录，并保留落地 URL、KD 和更新时间。[S4/S7]
 
 | 指标 | 数值 | 范围与限制 |
 |---|---:|---|
@@ -217,7 +217,7 @@ Retell 的当前产品广度、客户证明和品牌传播是它的公开优势�
 - **S1**：Ring2 当前官网，2026-12-06 直接抓取：[ring2.ai](https://ring2.ai/)。产品/价格/博客链接来自页面HTML；未将链接存在当成功能验收。
 - **S2**：Retell 当前官网，2026-12-06：[retellai.com](https://www.retellai.com/)。公司自报与客户证言未独立审计。
 - **S3**：Retell 价格页，2026-12-06：[Pricing](https://www.retellai.com/pricing)。展示组件计费结构；本稿不把最低单价当总成本。
-- **S4**：Analook 真实任务 `56f546c8` 的结构化数据，生成时间 2026-12-06T08:53:09；其中DataForSEO市场范围通过采集代码核对。
+- **S4**：AnyRival 真实任务 `56f546c8` 的结构化数据，生成时间 2026-12-06T08:53:09；其中DataForSEO市场范围通过采集代码核对。
 - **S5**：同任务TwitterAPI.io Top样本，10条；未保存帖级URL，不能冒充逐条已打开原帖。
 - **S6**：API历史快照：[2024-02-21](https://web.archive.org/web/20240221173732/https://www.retellai.com/)、[2024-09-01](https://web.archive.org/web/20240901192128/https://www.retellai.com/)、[2025-04-01](https://web.archive.org/web/20250401082951/https://www.retellai.com/)。未重新逐个渲染截图。
 - **S7**：本轮补采DataForSEO `ranked_keywords/live`，US2840/en，Retell100条、Ring2返回0条；接口返回成功。排名更新日期各异，保留在CSV中。查询成本合计$0.036。

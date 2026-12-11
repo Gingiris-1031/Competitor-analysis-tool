@@ -1,5 +1,5 @@
 /**
- * attribution.js — Analook first-touch acquisition capture
+ * attribution.js — AnyRival first-touch acquisition capture
  *
  * MUST load synchronously in <head>, as early as possible, on EVERY page —
  * it has to read utm_* / document.referrer before the SPA (app.js) can strip

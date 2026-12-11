@@ -13,7 +13,7 @@ import httpx
 log = logging.getLogger(__name__)
 
 REVIEWER = os.environ.get("ANALOOK_PARTNER_REVIEWER", "iris.wei@gingiris.com")
-_FROM = "Analook <notify@mail.analook.com>"
+_FROM = "AnyRival <notify@mail.analook.com>"
 _FIELDS = {"name": 120, "email": 200, "website": 300, "audience": 300, "plan": 1500}
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _RECENT: dict[str, deque] = defaultdict(deque)
@@ -66,7 +66,7 @@ async def _notify(app: dict) -> bool:
                 "https://api.resend.com/emails",
                 headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
                 json={"from": _FROM, "to": [REVIEWER], "reply_to": app["email"],
-                      "subject": f"Analook partner application: {app['name']}",
+                      "subject": f"AnyRival partner application: {app['name']}",
                       "html": f"<main style='font-family:sans-serif'>{rows}</main>",
                       "tags": [{"name": "campaign", "value": "partner_application"}]},
             )

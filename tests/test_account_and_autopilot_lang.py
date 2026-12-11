@@ -18,7 +18,7 @@ DIFF = {
 class AutopilotDigestLanguage(unittest.TestCase):
     def render(self, lang):
         return w._digest_html(product_name="Acme <b>", target_url="https://acme.dev", summary_md="ok",
-                              diff=DIFF, sub_id="sub-1", audit_share_url="https://www.analook.com/share/audit/j", lang=lang)
+                              diff=DIFF, sub_id="sub-1", audit_share_url="https://www.anyrival.com/share/audit/j", lang=lang)
 
     def test_english_digest(self):
         out = self.render("en")

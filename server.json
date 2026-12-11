@@ -1,9 +1,9 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.Gingiris-1031/analook",
-  "title": "Analook — Competitor Intelligence",
+  "title": "AnyRival — Competitor Intelligence",
   "description": "Competitor intelligence for AI agents — SEO, traffic, social, Product Hunt, pricing, AI insights.",
-  "websiteUrl": "https://www.analook.com",
+  "websiteUrl": "https://www.anyrival.com",
   "repository": {
     "url": "https://github.com/Gingiris-1031/Competitor-analysis-tool",
     "source": "github"
@@ -12,7 +12,7 @@
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://www.analook.com/mcp/"
+      "url": "https://www.anyrival.com/mcp/"
     }
   ]
 }

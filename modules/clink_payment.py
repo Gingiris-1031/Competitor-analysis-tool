@@ -172,8 +172,8 @@ async def create_checkout(
     product_key: str,
     user_email: str = "",
     user_id: str = "",
-    success_url: str = "https://www.analook.com/?payment=success",
-    cancel_url: str = "https://www.analook.com/pricing.html?payment=canceled",
+    success_url: str = "https://www.anyrival.com/?payment=success",
+    cancel_url: str = "https://www.anyrival.com/pricing.html?payment=canceled",
     metadata: dict | None = None,
 ) -> dict:
     """Create a Clink hosted-page checkout session.
@@ -229,7 +229,7 @@ async def create_checkout(
         plan_display = product_key.replace("_", " ").title()
         payload["priceDataList"] = [
             {
-                "name": f"Analook {plan_display}",
+                "name": f"AnyRival {plan_display}",
                 "quantity": 1,
                 "unitAmount": plan_amount_usd(product_key),
                 "currency": "USD",

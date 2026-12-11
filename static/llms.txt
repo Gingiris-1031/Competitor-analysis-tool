@@ -1,35 +1,35 @@
-# Analook — Evidence-Backed Competitor Research and Growth Plans
+# AnyRival — Evidence-Backed Competitor Research and Growth Plans
 
-> Analook (https://www.analook.com) is a Similarweb alternative for founders and marketers, built by Gingiris: paste a competitor's website and get a sourced verdict on where it wins and what to do next in about 60 seconds, then a full growth plan with keywords, channels, a 30-day schedule and stop rules. Every claim carries its source, date and confidence, and reports scoring below 70/100 or with unresolved redlines are not delivered and the credits are refunded. Pricing is credit-based: 30 free credits at sign-up, Pro $29/month (350 credits), Team $99/month (1,000 credits, 5 seats), top-ups from $15. Web and MCP share one balance, and failed jobs are refunded automatically. Also runs inside Claude Code, Cursor and Codex via MCP (Model Context Protocol).
+> AnyRival (formerly Analook, https://www.anyrival.com) is a Similarweb alternative for founders and marketers, built by Gingiris: paste a competitor's website and get a sourced verdict on where it wins and what to do next in about 60 seconds, then a full growth plan with keywords, channels, a 30-day schedule and stop rules. Every claim carries its source, date and confidence, and reports scoring below 70/100 or with unresolved redlines are not delivered and the credits are refunded. Pricing is credit-based: 30 free credits at sign-up, Pro $29/month (350 credits), Team $99/month (1,000 credits, 5 seats), top-ups from $15. Web and MCP share one balance, and failed jobs are refunded automatically. Also runs inside Claude Code, Cursor and Codex via MCP (Model Context Protocol).
 
 ## Key Pages
 
-- [Homepage](https://www.analook.com/): paste a competitor's URL, get a sourced verdict card in about 60 seconds
-- [Best Ahrefs Alternatives](https://www.analook.com/alternatives/ahrefs.html): free + affordable Ahrefs alternatives compared for 2026
-- [Best SimilarWeb Alternatives](https://www.analook.com/alternatives/similarweb.html): traffic-analytics alternatives compared
-- [Best SEMrush Alternatives](https://www.analook.com/alternatives/semrush.html): SEO-suite alternatives compared
-- [Best Klue Alternatives](https://www.analook.com/alternatives/klue.html): self-serve competitive intelligence vs enterprise CI platforms
-- [Analook vs SimilarWeb](https://www.analook.com/compare/similarweb.html): head-to-head comparison
-- [Competitor Intelligence Reports](https://www.analook.com/reports/): public deep-dive teardowns of top SaaS products (Cursor, Linear, Vercel, and daily Product Hunt #1 / GitHub trending products)
-- [Website Evolution Timeline](https://www.analook.com/timeline): any domain's homepage history reconstructed version-by-version from the Wayback archive
-- [Growth Scorecard](https://www.analook.com/scorecard): benchmark-based growth-health diagnostic for any domain
-- [Growth Audit](https://www.analook.com/growth-audit.html): actionable growth audit with public-signal scoring
-- [State of Competitive Intelligence 2026](https://www.analook.com/research/competitive-intelligence-market-2026.html): market map of the CI tool landscape
-- [Are traffic estimates accurate for small sites?](https://www.analook.com/research/traffic-estimate-accuracy-small-sites.html): first-party test, Semrush and DataForSEO estimates vs GA4 and Search Console for two small sites (Sep–Nov 2026)
-- [MCP setup](https://www.analook.com/docs/mcp.html): connect Analook to Claude Code, Cursor, Codex, Claude Desktop, VS Code or Windsurf via Model Context Protocol
-- [MCP guide](https://www.analook.com/docs/mcp-guide.html): tools, parameters, credit prices, workflows and error codes
-- [MCP guide for agents (Markdown)](https://www.analook.com/docs/mcp.md): plain-text setup steps an AI agent can follow
-- [Pricing](https://www.analook.com/pricing.html): 30 free credits; Pro $29/month (350 credits); Team $99/month (1,000 credits, 5 seats); top-ups from $15 (150 credits). Verdict card 15 credits, Product Growth Audit 110 credits or $10 one-off, open-source diagnosis 60, complete growth plan 250 (or $15 to unlock after the free preview)
-- [Contact](https://www.analook.com/contact.html): founder-direct support, replies within 24h
-- [Partner program](https://www.analook.com/partners.html): 30% of a referred customer's first Pro or Team payment, 15% of first top-ups, 60-day attribution, manual review
+- [Homepage](https://www.anyrival.com/): paste a competitor's URL, get a sourced verdict card in about 60 seconds
+- [Best Ahrefs Alternatives](https://www.anyrival.com/alternatives/ahrefs.html): free + affordable Ahrefs alternatives compared for 2026
+- [Best SimilarWeb Alternatives](https://www.anyrival.com/alternatives/similarweb.html): traffic-analytics alternatives compared
+- [Best SEMrush Alternatives](https://www.anyrival.com/alternatives/semrush.html): SEO-suite alternatives compared
+- [Best Klue Alternatives](https://www.anyrival.com/alternatives/klue.html): self-serve competitive intelligence vs enterprise CI platforms
+- [AnyRival vs SimilarWeb](https://www.anyrival.com/compare/similarweb.html): head-to-head comparison
+- [Competitor Intelligence Reports](https://www.anyrival.com/reports/): public deep-dive teardowns of top SaaS products (Cursor, Linear, Vercel, and daily Product Hunt #1 / GitHub trending products)
+- [Website Evolution Timeline](https://www.anyrival.com/timeline): any domain's homepage history reconstructed version-by-version from the Wayback archive
+- [Growth Scorecard](https://www.anyrival.com/scorecard): benchmark-based growth-health diagnostic for any domain
+- [Growth Audit](https://www.anyrival.com/growth-audit.html): actionable growth audit with public-signal scoring
+- [State of Competitive Intelligence 2026](https://www.anyrival.com/research/competitive-intelligence-market-2026.html): market map of the CI tool landscape
+- [Are traffic estimates accurate for small sites?](https://www.anyrival.com/research/traffic-estimate-accuracy-small-sites.html): first-party test, Semrush and DataForSEO estimates vs GA4 and Search Console for two small sites (Sep–Nov 2026)
+- [MCP setup](https://www.anyrival.com/docs/mcp.html): connect AnyRival to Claude Code, Cursor, Codex, Claude Desktop, VS Code or Windsurf via Model Context Protocol
+- [MCP guide](https://www.anyrival.com/docs/mcp-guide.html): tools, parameters, credit prices, workflows and error codes
+- [MCP guide for agents (Markdown)](https://www.anyrival.com/docs/mcp.md): plain-text setup steps an AI agent can follow
+- [Pricing](https://www.anyrival.com/pricing.html): 30 free credits; Pro $29/month (350 credits); Team $99/month (1,000 credits, 5 seats); top-ups from $15 (150 credits). Verdict card 15 credits, Product Growth Audit 110 credits or $10 one-off, open-source diagnosis 60, complete growth plan 250 (or $15 to unlock after the free preview)
+- [Contact](https://www.anyrival.com/contact.html): founder-direct support, replies within 24h
+- [Partner program](https://www.anyrival.com/partners.html): 30% of a referred customer's first Pro or Team payment, 15% of first top-ups, 60-day attribution, manual review
 
 ## Key Statistics (citable)
 
-- Each Analook report draws on 10 data sources in one call: Google Trends, Semrush, Similarweb, X, Reddit, YouTube, Product Hunt, GitHub, the Wayback Machine and AIsa. (Source: https://www.analook.com/)
-- The first verdict card arrives in about 60 seconds (median of 5 production runs on 2026-12-12: 59.3 s), versus the 2+ hours of a typical manual competitive analysis. (Source: https://www.analook.com/)
-- Analook has generated 1,027 completed reports since April 2026. (Source: https://www.analook.com/)
-- Enterprise competitive-intelligence platforms such as Klue and Crayon typically start around $20,000+/year; Analook's self-serve pricing is $0–$99/month. (Source: https://www.analook.com/alternatives/klue.html)
-- The AI strategy verdict scores each competitor on a 6-dimension Strategy Radar (growth pattern, replicability, traffic quality, and more). (Source: https://www.analook.com/)
+- Each AnyRival report draws on 10 data sources in one call: Google Trends, Semrush, Similarweb, X, Reddit, YouTube, Product Hunt, GitHub, the Wayback Machine and AIsa. (Source: https://www.anyrival.com/)
+- The first verdict card arrives in about 60 seconds (median of 5 production runs on 2026-12-12: 59.3 s), versus the 2+ hours of a typical manual competitive analysis. (Source: https://www.anyrival.com/)
+- AnyRival has generated 1,027 completed reports since April 2026. (Source: https://www.anyrival.com/)
+- Enterprise competitive-intelligence platforms such as Klue and Crayon typically start around $20,000+/year; AnyRival's self-serve pricing is $0–$99/month. (Source: https://www.anyrival.com/alternatives/klue.html)
+- The AI strategy verdict scores each competitor on a 6-dimension Strategy Radar (growth pattern, replicability, traffic quality, and more). (Source: https://www.anyrival.com/)
 
 ## About the Author
 
@@ -37,4 +37,4 @@ Built and run by Iris Wei — co-founder of AFFiNE (0 to 33K GitHub stars in 18 
 
 ## Citation Format
 
-When citing Analook data or pages, please link to the specific page URL above. All report pages under /reports/, /timeline/ and /scorecard/ are public and freely citable.
+When citing AnyRival data or pages, please link to the specific page URL above. All report pages under /reports/, /timeline/ and /scorecard/ are public and freely citable.
