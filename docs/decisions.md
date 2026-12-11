@@ -13,6 +13,16 @@ change, and what happened afterwards. Fill in "After" when the result is in.
 
 ---
 
+## D9 · 2026-12-10 · $15 entry pack; one report on its own: Growth Audit $10, full plan $15
+
+- **Decision (Iris):** "最小的充值包改成15美金吧；单份报告10美金能做吗" → "那就增长诊断10美金 完整报告15美金？" Margin floor: "利润率60%以上".
+- **Data (estimates, to recheck with a week of per-report cost records):** Growth Audit $2–4 per run, full plan $4–6. Clink fee 3.9% + $0.30. Growth Audit at $10: ~63% margin at $3 cost, ~53% at $4. Full plan at $15: ~61% at $5 cost, ~67% at $4. $15 / 150 credits: ~67% at the costliest use.
+- **Change:** top-up packs start at $15 / 150 credits (the $10 pack is retired; in-flight checkouts are still credited). `audit_once` ($10) grants the 110 credits of one Growth Audit and the page starts it after payment. `plan_unlock` ($15) is sold only against the buyer's own locked free preview, grants the 235 unlock credits once per preview, and the page unlocks it after payment.
+- **Known trade-off:** 250 credits for a full plan list at $25, so the $15 unlock undercuts packs and Pro for that one report. Kept because it is limited to one preview per account.
+- **After:** (recheck margins with a week of cost records)
+
+---
+
 ## D8 · 2026-12-10 · Semrush database follows each site's country
 
 - **Decision (Iris):** "按网站所在国家选 Semrush 数据库" / "这个感觉需要整体优化一下 这个问题还蛮要命的"
@@ -33,7 +43,7 @@ change, and what happened afterwards. Fill in "After" when the result is in.
 
 - **Decision (Iris):** "我建议全部改成验证码登陆" / "密码根本记不住😂" / "Devin也是没有密码，直接验证码登陆，我觉得这样比较友好+安全"
 - **Data:** a user who had signed up with Google tried to register the same email with a password, got a silent fake success, then "Invalid login credentials".
-- **Change:** the sign-in modal asks for an email, sends a 6-digit code (valid 15 minutes) and signs in or creates the account; Google stays. Password sign-in and sign-up are removed from the UI. Supabase templates show `{{ .Token }}` with the link as a fallback.
+- **Change:** the sign-in modal asks for an email, sends a 6-digit code (valid 15 minutes) and signs in or creates the account; Google stays. Password sign-in and sign-up are removed from the UI. Supabase templates show only `{{ .Token }}`; the sign-in link is left out so mail scanners cannot use the code up.
 - **After:** (fill in after a week of sign-up data)
 
 ---

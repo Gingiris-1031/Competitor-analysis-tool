@@ -18,7 +18,8 @@ from collections import OrderedDict
 
 import httpx
 
-from .credit_catalog import SUBSCRIPTIONS, TOPUP_PACKS, pricing_version
+from .credit_catalog import (ONE_OFF_PURCHASES, RETIRED_TOPUP_PACKS, SUBSCRIPTIONS, TOPUP_PACKS, one_off_credits,
+                             pricing_version)
 
 log = logging.getLogger(__name__)
 
@@ -65,6 +66,7 @@ CLINK_PRODUCTS: dict[str, str] = {
     "autopilot":     os.environ.get("CLINK_PRODUCT_AUTOPILOT", ""),
     "autopilot_team":os.environ.get("CLINK_PRODUCT_AUTOPILOT_TEAM", ""),
     **{f"topup_{p['usd']}": os.environ.get(f"CLINK_PRODUCT_TOPUP_{p['usd']}", "") for p in TOPUP_PACKS},
+    **{k: os.environ.get(f"CLINK_PRODUCT_{k.upper()}", "") for k in ONE_OFF_PURCHASES},
 }
 
 # Corresponding Clink price IDs (one price per product for simple plans).
@@ -76,6 +78,15 @@ CLINK_PRICES: dict[str, str] = {
     "autopilot":     os.environ.get("CLINK_PRICE_AUTOPILOT", ""),
     "autopilot_team":os.environ.get("CLINK_PRICE_AUTOPILOT_TEAM", ""),
     **{f"topup_{p['usd']}": os.environ.get(f"CLINK_PRICE_TOPUP_{p['usd']}", "") for p in TOPUP_PACKS},
+    **{k: os.environ.get(f"CLINK_PRICE_{k.upper()}", "") for k in ONE_OFF_PURCHASES},
+}
+
+# Retired packs stay reverse-mappable so in-flight checkouts are still credited.
+CLINK_RETIRED_PRODUCTS: dict[str, str] = {
+    f"topup_{p['usd']}": os.environ.get(f"CLINK_PRODUCT_TOPUP_{p['usd']}", "") for p in RETIRED_TOPUP_PACKS
+}
+CLINK_RETIRED_PRICES: dict[str, str] = {
+    f"topup_{p['usd']}": os.environ.get(f"CLINK_PRICE_TOPUP_{p['usd']}", "") for p in RETIRED_TOPUP_PACKS
 }
 
 # Pricing in USD cents (for non-registered product mode fallback)
@@ -88,6 +99,8 @@ PLAN_AMOUNTS_CENTS: dict[str, int] = {
     "autopilot":     49,    # $49/mo
     "autopilot_team":149,   # $149/mo
     **{f"topup_{p['usd']}": p["usd"] for p in TOPUP_PACKS},
+    **{k: v["usd"] for k, v in ONE_OFF_PURCHASES.items()},
+    **{f"topup_{p['usd']}": p["usd"] for p in RETIRED_TOPUP_PACKS},
 }
 
 PLAN_CREDITS: dict[str, int] = {
@@ -101,6 +114,8 @@ PLAN_CREDITS: dict[str, int] = {
 }
 
 TOPUP_PLANS = {f"topup_{p['usd']}" for p in TOPUP_PACKS}
+RETIRED_TOPUP_PLANS = {f"topup_{p['usd']}": p["credits"] for p in RETIRED_TOPUP_PACKS}
+V2_ONLY_PLANS = TOPUP_PLANS | set(ONE_OFF_PURCHASES)
 V2_FREE_CREDITS = int(os.environ.get("ANALOOK_V2_FREE_CREDITS", "30"))
 
 
@@ -111,9 +126,13 @@ def plan_credits(plan: str, default: int = 0) -> int:
             return SUBSCRIPTIONS[plan]["credits_per_month"]
         if plan in TOPUP_PLANS:
             return next(p["credits"] for p in TOPUP_PACKS if f"topup_{p['usd']}" == plan)
+        if plan in RETIRED_TOPUP_PLANS:
+            return RETIRED_TOPUP_PLANS[plan]
+        if plan in ONE_OFF_PURCHASES:
+            return one_off_credits(plan)
         if plan == "free":
             return V2_FREE_CREDITS
-    elif plan in TOPUP_PLANS:
+    elif plan in V2_ONLY_PLANS or plan in RETIRED_TOPUP_PLANS:
         return 0
     return PLAN_CREDITS.get(plan, default)
 
@@ -125,7 +144,9 @@ def plan_amount_usd(plan: str) -> int:
 
 
 def plan_available(plan: str) -> bool:
-    return plan not in TOPUP_PLANS or pricing_version() == "v2"
+    if plan in RETIRED_TOPUP_PLANS:
+        return False
+    return plan not in V2_ONLY_PLANS or pricing_version() == "v2"
 
 
 # Subscription plans (monthly recurring) vs one-time plans
@@ -153,6 +174,7 @@ async def create_checkout(
     user_id: str = "",
     success_url: str = "https://www.analook.com/?payment=success",
     cancel_url: str = "https://www.analook.com/pricing.html?payment=canceled",
+    metadata: dict | None = None,
 ) -> dict:
     """Create a Clink hosted-page checkout session.
 
@@ -179,6 +201,7 @@ async def create_checkout(
         "metadata": {
             "product_key": product_key,
             **({"user_id": user_id} if user_id else {}),
+            **(metadata or {}),
         },
     }
 
@@ -447,10 +470,10 @@ def _extract_product_key(obj: dict) -> str:
     # Fallback: reverse-map by productId or priceId
     product_id = obj.get("productId", "")
     price_id = obj.get("priceId", "")
-    for plan, pid in CLINK_PRODUCTS.items():
+    for plan, pid in {**CLINK_PRODUCTS, **CLINK_RETIRED_PRODUCTS}.items():
         if pid and pid == product_id:
             return plan
-    for plan, pid in CLINK_PRICES.items():
+    for plan, pid in {**CLINK_PRICES, **CLINK_RETIRED_PRICES}.items():
         if pid and pid == price_id:
             return plan
 
@@ -497,7 +520,8 @@ async def _grant_credits(user_id: str, plan: str, source_event_id: str | None = 
             return False
         subscription = plan in SUBSCRIPTION_PLANS
         reason = ("subscription_credit_grant" if subscription
-                  else "purchase_single_report" if plan == "single_report" else "purchase_topup")
+                  else "purchase_single_report" if plan == "single_report" or plan in ONE_OFF_PURCHASES
+                  else "purchase_topup")
         profile = await get_user_profile(user_id)
         claim = None
         if profile and source_event_id:

@@ -76,7 +76,12 @@
       '<section class="pv2-band pv2-blue" id="topup"><div class="pv2-wrap">' +
       head(t('Top-up packs', '充值包'), t('Need more? Top up anytime', '不够用？随时充值'),
         t('Packs never expire and stack on top of any subscription.', '充值包永不过期，可以和订阅叠加使用。'), false) +
-      '<div class="pv2-grid4">' + packs + '</div></div></section>';
+      '<div class="pv2-grid4">' + packs + '</div>' +
+      (cat.one_off && cat.one_off.audit_once && cat.one_off.plan_unlock
+        ? '<p class="pv2-sub">' + t('Just one report? A Growth Audit is $' + cat.one_off.audit_once.usd + ' on its own, and a full growth plan unlocks from its free preview for $' + cat.one_off.plan_unlock.usd + '.',
+            '只要一份报告？增长诊断单买 $' + cat.one_off.audit_once.usd + '；完整增长方案看完免费预览后，$' + cat.one_off.plan_unlock.usd + ' 单独解锁。') + '</p>'
+        : '') +
+      '</div></section>';
     var faq = [
       [t('What is a credit?', '1 个 credit 是多少？'), t('One credit is worth $0.10 at list price. Bigger packs and subscriptions give you more credits per dollar.', '按标价 1 credit = $0.10，大额充值包和订阅更划算。')],
       [t('What if a report fails?', '报告失败怎么办？'), t('Credits are reserved when a job starts. Failed jobs, and growth plans that miss our quality bar, are refunded automatically.', '任务开始时预留 credits，任务失败或增长方案没过质量线都会自动退回。')],

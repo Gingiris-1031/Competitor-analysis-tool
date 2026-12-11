@@ -295,6 +295,20 @@ class PlanCreditsByPricingVersion(unittest.TestCase):
             self.assertEqual(cp.plan_amount_usd("team"), 99)
             self.assertEqual(cp.plan_amount_usd("topup_30"), 30)
 
+    def test_v2_entry_pack_and_one_off_purchases(self):
+        from modules import clink_payment as cp
+        with patch.dict(os.environ, {"ANALOOK_CREDIT_PRICING": "v2"}):
+            self.assertEqual(cp.plan_credits("topup_15"), 150)
+            self.assertEqual(cp.plan_amount_usd("topup_15"), 15)
+            self.assertEqual(cp.plan_credits("topup_10"), 100)  # retired pack: in-flight checkouts still credited
+            self.assertFalse(cp.plan_available("topup_10"))
+            self.assertEqual((cp.plan_amount_usd("audit_once"), cp.plan_credits("audit_once")), (10, 110))
+            self.assertEqual((cp.plan_amount_usd("plan_unlock"), cp.plan_credits("plan_unlock")), (15, 235))
+            self.assertTrue(cp.plan_available("plan_unlock"))
+        with patch.dict(os.environ, {"ANALOOK_CREDIT_PRICING": ""}):
+            self.assertFalse(cp.plan_available("audit_once"))
+            self.assertEqual(cp.plan_credits("plan_unlock"), 0)
+
     def test_v2_checkout_total_matches_line_item(self):
         from modules import clink_payment as cp
         sent = {}
@@ -380,6 +394,21 @@ class ClinkWebhookTests(unittest.IsolatedAsyncioTestCase):
         await self.cp.handle_webhook_event(self.ev("order.succeeded", sessionId="s1", orderId="o1"))
         self.cp._seen_events.clear()  # another machine / restart
         await self.cp.handle_webhook_event(self.ev("order.succeeded", sessionId="s1", orderId="o1"))
+        self.assertEqual(100, self.balance["u1"])
+
+    async def test_plan_unlock_grants_once_per_paid_checkout(self):
+        meta = {"user_id": "u1", "product_key": "plan_unlock", "preview_id": "gp-abc"}
+        await self.cp.handle_webhook_event(self.ev("session.complete", sessionId="s20", metadata=dict(meta)))
+        await self.cp.handle_webhook_event(self.ev("order.succeeded", sessionId="s20", orderId="o20", metadata=dict(meta)))
+        self.assertEqual(235, self.balance["u1"])
+        await self.cp.handle_webhook_event(self.ev("session.complete", sessionId="s21", metadata=dict(meta)))
+        self.assertEqual(470, self.balance["u1"])
+
+    async def test_retired_topup_matched_by_product_id(self):
+        with patch.dict(self.cp.CLINK_RETIRED_PRODUCTS, {"topup_10": "prod_old10"}):
+            await self.cp.handle_webhook_event({"id": "evt_old", "type": "session.complete", "data": {"object": {
+                "sessionId": "s30", "status": "complete", "productId": "prod_old10",
+                "metadata": {"user_id": "u1"}}}})
         self.assertEqual(100, self.balance["u1"])
 
     async def test_subscription_grants_per_paid_invoice_only(self):
