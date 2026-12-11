@@ -249,6 +249,7 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
         el = document.createElement('a');
         el.id = 'credits-display';
         el.className = 'ac-credits';
+        el.href = (_LANG_ZH ? '/zh' : '') + '/account.html';
         el.style.cssText = 'border:1px solid #000;border-radius:999px;padding:7px 14px;font-size:14px;color:#000;background:#fff;white-space:nowrap';
         actions.insertBefore(el, actions.querySelector('.ac-cta'));
       }
