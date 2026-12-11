@@ -289,7 +289,7 @@ class CollectWordingTests(unittest.TestCase):
         self.assertEqual(out, "Pricing model: subscription | Free plan: no | Trial: yes | Basic: monthly 9.99, billed annually per month 8.99")
         out = claim_label("2007-03-29 存档：标题：notion.com｜结构：导航栏: Home / Pricing, 💰 定价页面, 🏢 企业 Logo 墙, 📝 用户案例/评价", "en")
         self.assertEqual(out, "2007-03-29 snapshot: Title: notion.com | Structure: Nav: Home / Pricing, 💰 Pricing page, 🏢 Customer logo wall, 📝 Case studies / testimonials")
-        out = claim_label("客户未提供自己的项目，复制方案按同类开源项目写", "en")
+        out = claim_label("客户未提供自己的项目：我方的许可证、语言版本、功能和上手步骤都未知，草稿用方括号占位符，不能借用对标项目的属性", "en")
         self.assertIsNone(re.search(r"[\u4e00-\u9fff]", out))
         from modules.report_v2.service import validate
         spec, _ = validate({"repo": "github.com/a/b", "lang": "en"}, "oss")
@@ -1287,6 +1287,7 @@ def _stripper(chapters):
     eng = Engine.__new__(Engine)
     eng.chapters, eng.card, eng.lang, eng.audit_date = chapters, {}, "zh", "2026-12-08"
     eng.reg = mock.Mock(ids=lambda: set(), render=lambda: "")
+    eng.brand = {"name": "Analook"}
     eng._limits = lambda: {}
     return eng
 
@@ -1311,6 +1312,106 @@ def test_last_redline_stays_when_below_bar_or_not_strippable():
             eng._clear_last_redlines(final)
         assert final["redlines"] == before
     assert "共享" in eng.chapters["A2"]
+
+
+def test_sentence_about_one_rival_citing_only_another_rivals_evidence_is_entity_mixup():
+    ev = "[E1] Analook · seo · x · 2026-12-11\n    a\n[E2] Crayon · seo · x · 2026-12-11\n    b\n[E3] Similarweb · web_alternatives · x · 2026-12-11\n    c"
+    bad = R.entity_mixups("B3", "争取进入 Crayon 替代方案列表（E3）。", ev, "Analook")
+    assert [i["type"] for i in bad] == ["entity_mixup"] and "Similarweb" in bad[0]["detail"]
+    for ok in ("Crayon 的自然流量更高（E2）。", "借鉴 Similarweb 的做法进入 Crayon 替代方案列表（E3）。",
+               "Analook 可以照搬这个列表打法（E3）。", "我们也进 Crayon 替代方案列表（E3）。", "Crayon 定价更贵（E1）。"):
+        assert not R.entity_mixups("B3", ok, ev, "Analook"), ok
+    types = {i["type"] for i in R.check({"B3": "争取进入 Crayon 替代方案列表（E3）。\n**所以我们该：** 做。"}, {}, {"E1", "E2", "E3"},
+                                        "zh", "2026-12-07", evidence_text=ev, brand="Analook")}
+    assert "entity_mixup" in types
+
+
+def test_card_redline_is_cleared_by_rewriting_the_card_when_the_rejudge_passes():
+    from modules.report_v2 import engine as E
+
+    def make(flag_again):
+        eng = _stripper({"A2": "正文（E1）。\n**所以我们该：** 做。"})
+        eng.card = {"verdict": "旧的错误判断，引用别家证据"}
+        eng.reg = mock.Mock(ids=lambda: set(), render=lambda: "")
+        eng.llm, eng.rubric = None, None
+        eng._card_md = lambda: eng.card["verdict"]
+        eng.markdown = lambda: eng.card["verdict"]
+
+        async def rewrite(fixes):
+            eng.card = {"verdict": "新的判断只引用同主体证据"}
+        eng._card = rewrite
+        again = [{"type": "entity_mixup", "quote": "新的判断只引用同主体证据"}] if flag_again else []
+        return eng, again
+
+    card_flag = {"type": "entity_mixup", "chapter": "结论卡", "quote": "旧的错误判断，引用别家证据"}
+
+    def run(eng, again, redlines):
+        final = {"score": 76.0, "redlines": redlines}
+        score = mock.AsyncMock(return_value={"total": 74.0, "redlines": again})
+        with mock.patch.object(R, "check", return_value=[]), mock.patch.object(E.S, "score", score), \
+             mock.patch.object(E.S, "verify", mock.AsyncMock(return_value=again)):
+            asyncio.run(eng._clear_card_redlines(final))
+        return final, score
+
+    for flag_again in (False, True):
+        eng, again = make(flag_again)
+        final, _ = run(eng, again, [card_flag])
+        if flag_again:
+            assert final["redlines"] and eng.card["verdict"].startswith("旧")
+        else:
+            assert final["redlines"] == [] and eng.card["verdict"].startswith("新") and final["stripped"]
+
+    eng, _ = make(False)
+    async def keep_quote(fixes):
+        eng.card = {"verdict": "旧的错误判断，引用别家证据，改了一点"}
+    eng._card = keep_quote
+    final, score = run(eng, [], [card_flag])
+    assert final["redlines"] == [card_flag] and not score.called and eng.card["verdict"] == "旧的错误判断，引用别家证据"
+
+    eng, _ = make(False)
+    chapter_flag = {"type": "entity_mixup", "chapter": "A2", "quote": "旧的错误判断，引用别家证据"}
+    final, score = run(eng, [], [chapter_flag])
+    assert final["redlines"] == [chapter_flag] and not score.called
+
+    eng, _ = make(False)
+    new_chapter = {"type": "entity_mixup", "chapter": "A2", "quote": "正文（E1）"}
+    final, _ = run(eng, [new_chapter], [card_flag])
+    assert final["redlines"] == [new_chapter] and eng.card["verdict"].startswith("新")
+
+
+def test_tinyfish_bypasses_its_cache_and_keys_results_by_the_callers_url(monkeypatch):
+    from modules import tinyfish
+    sent = {}
+
+    class Resp:
+        status_code = 200
+
+        def json(self):
+            return {"results": [{"url": u, "text": "<p>$29/month</p>"} for u in sent["urls"]]}
+
+    class Client:
+        def __init__(self, *a, **k): pass
+        async def __aenter__(self): return self
+        async def __aexit__(self, *a): return False
+        async def post(self, url, headers=None, json=None):
+            sent["urls"] = json["urls"]
+            return Resp()
+
+    monkeypatch.setattr(tinyfish, "_API_KEY", "k")
+    monkeypatch.setattr(tinyfish.httpx, "AsyncClient", Client)
+    out = asyncio.run(tinyfish.fetch_batch_html(["https://a.com/pricing", "https://a.com/p?x=1"]))
+    assert all("_af=" in u for u in sent["urls"]) and "x=1&_af=" in sent["urls"][1]
+    assert set(out) == {"https://a.com/pricing", "https://a.com/p?x=1"} and out["https://a.com/pricing"]["url"] == "https://a.com/pricing"
+
+
+def test_pricing_skips_a_question_heading_like_need_more_credits():
+    from bs4 import BeautifulSoup
+    from modules.pricing import _extract_pricing
+    html = ("<div class='plan'><h3>Pro</h3><p>$29/month</p></div><div class='plan'><h3>Team</h3><p>$99/month</p></div>"
+            "<div class='plan'><h3>Need more credits?</h3><p>Top-ups from $15/month</p></div>")
+    soup = BeautifulSoup(html, "html.parser")
+    names = [t["name"] for t in _extract_pricing(soup, soup.get_text("\n"), "https://a.com/pricing", "A").get("tiers") or []]
+    assert "Need more credits?" not in names
 
 
 def test_last_redline_stays_when_markdown_hides_the_quote_or_it_sits_in_a_table():

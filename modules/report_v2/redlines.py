@@ -18,6 +18,8 @@ MARKERS_EN = re.compile(r"\b(assum\w*|budget\w*|target\w*|estimat\w*|benchmark\w
 DECISIONS = ("所以我们该", "So we should")
 CONFIDENCE = re.compile(r"置信度|confidence", re.I)
 EXEMPT_LANG = {"B6", "B7"}
+EVIDENCE_ROW = re.compile(r"^\[(E\d+)\] (.+?) · ", re.M)
+FIRST_PERSON = re.compile(r"我方|我们|\b(we|our|us)\b", re.I)
 
 
 def has_decision(text: str) -> bool:
@@ -56,13 +58,41 @@ def _grounded(unit: str, evidence_numbers: set) -> bool:
 
 
 
+def _aliases(name: str) -> set:
+    names = {name.lower(), name.split("/")[-1].lower()}
+    return {n for n in names if len(n) >= 3}
+
+
+def _mentions(text: str, name: str) -> bool:
+    return any(re.search(rf"(?<![a-z0-9]){re.escape(a)}(?![a-z0-9])", text) for a in _aliases(name))
+
+
+def entity_mixups(cid: str, text: str, evidence_text: str, brand: str = "") -> list:
+    """A sentence about one competitor whose every cited evidence ID belongs to another competitor."""
+    owners = dict(EVIDENCE_ROW.findall(evidence_text))
+    rivals = {e for e in owners.values() if e != brand}
+    issues = []
+    for unit in _units(text):
+        ids = {f"E{n}" for n in CITE.findall(unit)} & owners.keys()
+        low = unit.lower()
+        if not ids or FIRST_PERSON.search(unit) or brand and _mentions(low, brand):
+            continue
+        named = {e for e in rivals if _mentions(low, e)}
+        cited = {owners[i] for i in ids}
+        if len(named) == 1 and not named & cited and not cited & {brand}:
+            issues.append({"type": "entity_mixup", "chapter": cid,
+                           "detail": f"{unit[:120]}（这句写的是 {next(iter(named))}，引用的 {','.join(sorted(ids))} "
+                                     f"却是 {'、'.join(sorted(cited))} 的证据）"})
+    return issues
+
+
 def word_count(text: str) -> int:
     """字数 the way Word counts it: each CJK character, plus each Latin word or number; markup and URLs are free."""
     text = re.sub(r"https?://\S+", "", text)
     return len(re.findall(r"[\u4e00-\u9fff]", text)) + len(re.findall(r"[A-Za-z0-9][A-Za-z0-9.,%$'’-]*", text))
 
 def check(chapters: dict, card: dict, valid_ids: set, lang: str, audit_date: str, *, evidence_text: str = "",
-          limits: dict | None = None) -> list:
+          limits: dict | None = None, brand: str = "") -> list:
     issues = []
     evidence_numbers = {n.replace(",", "") for n in re.findall(r"\d[\d,]*(?:\.\d+)?", evidence_text)}
     evidence_lower = evidence_text.lower()
@@ -71,6 +101,7 @@ def check(chapters: dict, card: dict, valid_ids: set, lang: str, audit_date: str
         bad_ids = sorted({f"E{n}" for n in CITE.findall(text)} - valid_ids)
         if bad_ids:
             issues.append({"type": "unknown_citation", "chapter": cid, "detail": "引用了不存在的证据：" + ", ".join(bad_ids[:8])})
+        issues += entity_mixups(cid, text, evidence_text, brand)
         lowered = text.lower()
         for marker in BLOCKED_PAGE_MARKERS:
             if marker in lowered and marker not in ("captcha", "access denied"):

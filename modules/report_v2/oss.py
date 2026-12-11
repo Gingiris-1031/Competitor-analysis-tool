@@ -479,7 +479,7 @@ async def collect_oss(target: dict, mine: dict, *, data_budget_usd: float = 1.0)
             from .collect import _site
             await _site(reg, mine)
     else:
-        reg.add(mine["name"], "my_project", "客户未提供自己的项目，复制方案按同类开源项目写", source="客户提供（未经核实）",
+        reg.add(mine["name"], "my_project", "客户未提供自己的项目：我方的许可证、语言版本、功能和上手步骤都未知，草稿用方括号占位符，不能借用对标项目的属性", source="客户提供（未经核实）",
                 confidence="medium")
 
     reg.items.sort(key=lambda i: (i["entity"] != name, i["kind"], i["date"]))
