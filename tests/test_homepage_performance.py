@@ -26,8 +26,8 @@ class HomepagePerformance(unittest.TestCase):
                           ("compare/similarweb.html", "en"), ("alternatives/similarweb.html", "en")):
             text = (STATIC / rel).read_text(encoding="utf-8")
             self.assertNotIn("<video", text, rel)
-            self.assertIn(f'data-src="/assets/video/analook-demo-{lang}.mp4"', text, rel)
-            self.assertTrue((STATIC / "assets" / "video" / f"analook-demo-{lang}.mp4").exists())
+            self.assertIn(f'data-src="/assets/video/anyrival-demo-{lang}.mp4"', text, rel)
+            self.assertTrue((STATIC / "assets" / "video" / f"anyrival-demo-{lang}.mp4").exists())
             graphs = [json.loads(m) for m in re.findall(r'<script type="application/ld\+json"[^>]*>(.*?)</script>', text, re.S)]
             nodes = [n for g in graphs for n in (g.get("@graph") or [g])]
             video = [n for n in nodes if n.get("@type") == "VideoObject"]
@@ -66,12 +66,12 @@ class DemoVideoRoutes(unittest.TestCase):
         import app
 
         client = TestClient(app.app)
-        r = client.get("/assets/video/analook-demo-en.mp4", headers={"Range": "bytes=0-99"})
+        r = client.get("/assets/video/anyrival-demo-en.mp4", headers={"Range": "bytes=0-99"})
         self.assertEqual(r.status_code, 206)
         self.assertEqual(len(r.content), 100)
-        self.assertEqual(client.get("/assets/video/analook-demo-en.jpg").status_code, 200)
-        self.assertEqual(client.get("/assets/video/analook-demo-zh.jpg").status_code, 200)
-        self.assertEqual(client.get("/assets/video/analook-demo-en.vtt").status_code, 200)
+        self.assertEqual(client.get("/assets/video/anyrival-demo-en.jpg").status_code, 200)
+        self.assertEqual(client.get("/assets/video/anyrival-demo-zh.jpg").status_code, 200)
+        self.assertEqual(client.get("/assets/video/anyrival-demo-en.vtt").status_code, 200)
         self.assertEqual(client.get("/assets/video/Bad_Name.mp4").status_code, 404)
 
 
