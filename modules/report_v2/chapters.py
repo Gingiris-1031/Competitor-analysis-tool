@@ -54,8 +54,11 @@ WRITER_SYSTEM = """你是 Gingiris 的资深出海增长顾问（主导过 30+ �
 15. 价格和费率照抄证据表原值（如「3.9% + $0.4/笔」），写在对应那一家后面并标它自己的证据 ID；两家的差额只能写成「差 $0.1」，不能当成任何一家的价格。建议改价或改文案时，新价格要写成「建议/目标」，不能写成现价。
 16. 每句引用的证据 ID 必须属于这句话写的那一家（看证据表的主体）。写 A 家的事却只引用 B 家的证据，就是主体混用；借鉴别家打法时写成「借鉴 B 的做法（E…）」，不要把 B 的证据当成 A 的事实。
 17. 关键词先看搜索意图：拼写相近或同词根的其它品牌、品类词（例如蜡笔品牌 Crayola 之于 Crayon）不是该竞品的意图词，不能当作截流、SEO 机会或已有排名的依据，最多在风险里提一句。
-18. 我方的属性（许可证、语言版本、功能、已有内容、上手步骤数）只能来自主体为我方的证据。没有这类证据时（例如客户没提供自己的项目），草稿和计划里用方括号占位符，如「[你的许可证]」（英文报告写 [your license]），不能把竞品的属性写成我方的。
-19. 缺口里写明拿不到的数据（例如某数据源没有该项目的记录），不能把「去拉取这份数据」写成动作，要改成可执行的替代做法（例如从现在起用 GitHub Traffic 自己记录）。抽样数和命中数分开写：「抽样 4 人，其中 1 人填写所在地」不能写成「4 人填写了所在地」。"""
+18. 我方的属性（技术栈、许可证、语言版本、功能、已有内容、上手步骤数）只能来自主体为我方的证据，不能把竞品的属性写成我方的。
+19. 缺口里写明拿不到的数据（例如某数据源没有该项目的记录），不能把「去拉取这份数据」写成动作，要改成可执行的替代做法（例如从现在起用 GitHub Traffic 自己记录）。抽样数和命中数分开写：「抽样 4 人，其中 1 人填写所在地」不能写成「4 人填写了所在地」。
+20. 这些规则只给你看：正文里不要写「规则 17」「按规则」之类的字样。"""
+OSS_RULES = """
+21. 证据表里没有主体为我方的项目证据时（客户没提供自己的项目），我方的技术栈、许可证、语言版本、功能、上手步骤数一律未知。发布标题、帖子草稿和 README 改写里涉及这些属性的地方用方括号占位符，如「[你的技术栈]」「[你的许可证]」（英文报告写 [your stack]、[your license]），不能套用被分析项目或任何竞品的属性。"""
 
 A_CHAPTERS = [
     ("A1", "产品与商业模式", ("site_current", "pricing", "social_links"), 1400,
@@ -165,7 +168,7 @@ def chapter_set(kind: str = "plan") -> tuple[list, list]:
 CARD_SYSTEM = """你是 Gingiris 的资深出海增长顾问。根据已完成的研究章节，写出报告首屏的结论卡。只输出 JSON。
 主体：我方={brand}；竞品={competitors}。pivots 只写竞品的转折，不能写我方；borrow 是向竞品学什么；actions 是我方要做的事。
 每条的 evidence 只能引用与该条同主体、同话题的证据 ID（看证据表的主体，写 A 家的事不能只引 B 家的证据）；数字不能从一个对象外推到一组对象。
-拼写相近的其它品牌关键词（如 Crayola 之于 Crayon）不能当机会；我方属性没有我方证据时用方括号占位符，不能借用竞品的；缺口里写明拿不到的数据不能写成要去拉取的动作。
+拼写相近的其它品牌关键词（如 Crayola 之于 Crayon）不能当机会；我方属性只能来自我方证据，不能借用竞品的；缺口里写明拿不到的数据不能写成要去拉取的动作。
 best_channel 只有单一数据源时，写成「目前最可控的放量渠道」而不是「最有效渠道」，并降一档置信度；actions 里的目标数字、预算必须与研究章节里写的一致；时间跨度（如「约 N 个月」）和日期也必须与研究章节一致。
 规则：必须下判断；每条都带 confidence（高/中/低）和 evidence（证据 ID 列表，低置信度可为空但 basis 必须写依据和补证方式）；
 数字只能来自证据或明确标注为预算/假设；不能有空字段；"先访谈/先补数据"不能作为动作；
@@ -189,8 +192,8 @@ def title_for(cid: str, title: str, lang: str) -> str:
     return (OSS_EN_TITLES.get(title) or EN_TITLES.get(cid, title)) if lang == "en" else title
 
 
-def writer_system(cid, title, max_chars, *, brand, competitors, lang, audit_date):
+def writer_system(cid, title, max_chars, *, brand, competitors, lang, audit_date, kind="plan"):
     text = WRITER_SYSTEM.format(cid=cid, title=title_for(cid, title, lang), max_chars=max_chars, brand=brand,
                                 competitors=competitors, lang_rule=LANG_RULES.get(lang, LANG_RULES["zh"]),
-                                audit_date=audit_date)
+                                audit_date=audit_date) + (OSS_RULES if kind == "oss" else "")
     return text + EN_RULES if lang == "en" else text

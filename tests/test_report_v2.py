@@ -289,7 +289,7 @@ class CollectWordingTests(unittest.TestCase):
         self.assertEqual(out, "Pricing model: subscription | Free plan: no | Trial: yes | Basic: monthly 9.99, billed annually per month 8.99")
         out = claim_label("2007-03-29 存档：标题：notion.com｜结构：导航栏: Home / Pricing, 💰 定价页面, 🏢 企业 Logo 墙, 📝 用户案例/评价", "en")
         self.assertEqual(out, "2007-03-29 snapshot: Title: notion.com | Structure: Nav: Home / Pricing, 💰 Pricing page, 🏢 Customer logo wall, 📝 Case studies / testimonials")
-        out = claim_label("客户未提供自己的项目：我方的许可证、语言版本、功能和上手步骤都未知，草稿用方括号占位符，不能借用对标项目的属性", "en")
+        out = claim_label("客户未提供自己的项目：我方的技术栈、许可证、语言版本、功能和上手步骤都未知，草稿用方括号占位符，不能借用对标项目的属性", "en")
         self.assertIsNone(re.search(r"[\u4e00-\u9fff]", out))
         from modules.report_v2.service import validate
         spec, _ = validate({"repo": "github.com/a/b", "lang": "en"}, "oss")
@@ -1324,6 +1324,27 @@ def test_sentence_about_one_rival_citing_only_another_rivals_evidence_is_entity_
     types = {i["type"] for i in R.check({"B3": "争取进入 Crayon 替代方案列表（E3）。\n**所以我们该：** 做。"}, {}, {"E1", "E2", "E3"},
                                         "zh", "2026-12-07", evidence_text=ev, brand="Analook")}
     assert "entity_mixup" in types
+
+
+def test_oss_stage_thresholds_are_not_unsourced_numbers():
+    types = {i["type"] for i in R.check({"A1": "| Accumulation (1 K → 5 K) | Not reached | — |\n**So we should:** ship."}, {}, set(),
+                                        "en", "2026-12-11")}
+    assert "unsourced_number" not in types
+    for text in ("Stage: 0 → 1K, next 1K → 5K.", "| Cold-start | 0 → 1K | Active |", "冷启动（0→1K），积累期（1K→5K）。"):
+        assert not [i for i in R.check({"A1": text + "\n**So we should:** ship."}, {}, set(), "en", "2026-12-11")
+                    if i["type"] == "unsourced_number"], text
+    for row in ("| Organic traffic | 100K → 200K visits |", "Monthly visits rose: 1K → 5K.", "| Long-tail traffic | 1K → 5K monthly visits |", "| Cold start (0 → 1 K) | 12,000 monthly visits |"):
+        found = [i for i in R.check({"A1": row + "\n**So we should:** ship."}, {}, set(), "en", "2026-12-11")
+                 if i["type"] == "unsourced_number"]
+        assert found and found[0]["detail"] == row, row
+
+
+def test_placeholder_rule_is_only_given_to_oss_reports():
+    from modules.report_v2 import chapters as C
+    args = dict(brand="A", competitors="B", lang="zh", audit_date="2026-12-11")
+    assert "[你的技术栈]" in C.writer_system("B3", "t", 900, kind="oss", **args)
+    plan = C.writer_system("B3", "t", 900, **args)
+    assert "[你的" not in plan and "规则 17" in plan
 
 
 def test_card_redline_is_cleared_by_rewriting_the_card_when_the_rejudge_passes():

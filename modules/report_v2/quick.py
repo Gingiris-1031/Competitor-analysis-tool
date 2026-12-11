@@ -99,7 +99,7 @@ _CLAIM_EN = [
     ("全渠道月访问估算", "total monthly visits (est.)"), ("渠道占比：", "channel share: "),
     ("流量价值 ", "traffic value "), ("Semrush 排名 ", "Semrush rank "),
     ("首屏主张：", "Hero: "), ("标题：", "Title: "), ("描述：", "Description: "), ("区块数：", "Sections: "),
-    ("客户未提供自己的项目：我方的许可证、语言版本、功能和上手步骤都未知，草稿用方括号占位符，不能借用对标项目的属性", "No project of your own was provided: our license, languages, features and setup steps are unknown; drafts use [placeholders] and never borrow attributes from the comparable project"),
+    ("客户未提供自己的项目：我方的技术栈、许可证、语言版本、功能和上手步骤都未知，草稿用方括号占位符，不能借用对标项目的属性", "No project of your own was provided: our stack, license, languages, features and setup steps are unknown; drafts use [placeholders] and never borrow attributes from the comparable project"),
     ("；创建于 ", "; created "), ("；最近推送 ", "; last push "),
     ("💰 定价页面", "💰 Pricing page"), ("🏢 企业 Logo 墙", "🏢 Customer logo wall"),
     ("📝 用户案例/评价", "📝 Case studies / testimonials"), ("导航栏: ", "Nav: "),
