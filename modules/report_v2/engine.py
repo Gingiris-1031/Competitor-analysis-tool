@@ -299,7 +299,8 @@ class Engine:
             return
         squash = lambda t: re.sub(r"[\s*`_#>\\]+", "", str(t))
         quote = lambda r: squash((r.get("quote") or r.get("detail") or "")[:60])
-        on_card = [r for r in final["redlines"] if quote(r) and quote(r) in squash(self._card_md())]
+        on_card = [r for r in final["redlines"] if r.get("chapter") not in self.chapters and quote(r)
+                   and quote(r) in squash(self._card_md())]
         if not on_card:
             return
         kept = json.loads(json.dumps(self.card))
@@ -307,18 +308,26 @@ class Engine:
         card_md = squash(self._card_md())
         left = R.redlines(R.check({"card": self._card_md()}, self.card, self.reg.ids(), self.lang, self.audit_date,
                                   evidence_text=self.reg.render(), brand=self.brand["name"]))
-        if not left and not any(quote(r) in card_md for r in on_card):
+        if any(quote(r) in card_md for r in on_card):
+            left = left or [None]
+        new_in_chapters = []
+        if not left:
             try:
                 judged = await S.score(self.llm, self.markdown(), self.reg.render(), passes=1, rubric=self.rubric)
                 flagged = await S.verify(self.llm, judged["redlines"], self._checkable(), self.reg.render())
-                left = [r for r in flagged if quote(r) and quote(r) in card_md] if judged["total"] >= SELL_SCORE else [None]
+                if judged["total"] < SELL_SCORE:
+                    left = [None]
+                else:
+                    left = [r for r in flagged if quote(r) and quote(r) in card_md]
+                    known = {quote(r) for r in final["redlines"]}
+                    new_in_chapters = [r for r in flagged if r not in left and quote(r) not in known]
             except (RuntimeError, ValueError):
                 left = [None]
         if left:
             self.card = kept
             return
         final["stripped"] = final.get("stripped", []) + on_card
-        final["redlines"] = [r for r in final["redlines"] if r not in on_card]
+        final["redlines"] = [r for r in final["redlines"] if r not in on_card] + new_in_chapters
 
     async def _enforce_length(self, passes: int = 3):
         """Shave only the excess 字数 over each cap, taking it first from chapters past their own limit."""

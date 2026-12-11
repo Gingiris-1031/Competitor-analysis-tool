@@ -1343,17 +1343,40 @@ def test_card_redline_is_cleared_by_rewriting_the_card_when_the_rejudge_passes()
         again = [{"type": "entity_mixup", "quote": "新的判断只引用同主体证据"}] if flag_again else []
         return eng, again
 
-    for flag_again in (False, True):
-        eng, again = make(flag_again)
-        final = {"score": 76.0, "redlines": [{"type": "entity_mixup", "chapter": "结论卡", "quote": "旧的错误判断，引用别家证据"}]}
-        with mock.patch.object(R, "check", return_value=[]), \
-             mock.patch.object(E.S, "score", mock.AsyncMock(return_value={"total": 74.0, "redlines": again})), \
+    card_flag = {"type": "entity_mixup", "chapter": "结论卡", "quote": "旧的错误判断，引用别家证据"}
+
+    def run(eng, again, redlines):
+        final = {"score": 76.0, "redlines": redlines}
+        score = mock.AsyncMock(return_value={"total": 74.0, "redlines": again})
+        with mock.patch.object(R, "check", return_value=[]), mock.patch.object(E.S, "score", score), \
              mock.patch.object(E.S, "verify", mock.AsyncMock(return_value=again)):
             asyncio.run(eng._clear_card_redlines(final))
+        return final, score
+
+    for flag_again in (False, True):
+        eng, again = make(flag_again)
+        final, _ = run(eng, again, [card_flag])
         if flag_again:
             assert final["redlines"] and eng.card["verdict"].startswith("旧")
         else:
             assert final["redlines"] == [] and eng.card["verdict"].startswith("新") and final["stripped"]
+
+    eng, _ = make(False)
+    async def keep_quote(fixes):
+        eng.card = {"verdict": "旧的错误判断，引用别家证据，改了一点"}
+    eng._card = keep_quote
+    final, score = run(eng, [], [card_flag])
+    assert final["redlines"] == [card_flag] and not score.called and eng.card["verdict"] == "旧的错误判断，引用别家证据"
+
+    eng, _ = make(False)
+    chapter_flag = {"type": "entity_mixup", "chapter": "A2", "quote": "旧的错误判断，引用别家证据"}
+    final, score = run(eng, [], [chapter_flag])
+    assert final["redlines"] == [chapter_flag] and not score.called
+
+    eng, _ = make(False)
+    new_chapter = {"type": "entity_mixup", "chapter": "A2", "quote": "正文（E1）"}
+    final, _ = run(eng, [new_chapter], [card_flag])
+    assert final["redlines"] == [new_chapter] and eng.card["verdict"].startswith("新")
 
 
 def test_tinyfish_bypasses_its_cache_and_keys_results_by_the_callers_url(monkeypatch):
