@@ -287,6 +287,13 @@ class CollectWordingTests(unittest.TestCase):
         from modules.report_v2.quick import claim_label
         out = claim_label("收费模式：subscription｜免费版：无｜试用：有｜Basic: 月付 9.99，年付折合 8.99", "en")
         self.assertEqual(out, "Pricing model: subscription | Free plan: no | Trial: yes | Basic: monthly 9.99, billed annually per month 8.99")
+        out = claim_label("2007-03-29 存档：标题：notion.com｜结构：导航栏: Home / Pricing, 💰 定价页面, 🏢 企业 Logo 墙, 📝 用户案例/评价", "en")
+        self.assertEqual(out, "2007-03-29 snapshot: Title: notion.com | Structure: Nav: Home / Pricing, 💰 Pricing page, 🏢 Customer logo wall, 📝 Case studies / testimonials")
+        out = claim_label("客户未提供自己的项目，复制方案按同类开源项目写", "en")
+        self.assertIsNone(re.search(r"[\u4e00-\u9fff]", out))
+        from modules.report_v2.service import validate
+        spec, _ = validate({"repo": "github.com/a/b", "lang": "en"}, "oss")
+        self.assertEqual(spec["brand"]["name"], "Your project")
         out = claim_label("自然关键词 6732 个；自然流量估算 2504/月；流量价值 $1738；付费关键词 0 个；Semrush 排名 559249", "en")
         self.assertIsNone(re.search(r"[\u4e00-\u9fff]", out))
 

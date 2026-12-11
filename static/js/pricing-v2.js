@@ -37,7 +37,7 @@
       '<p class="pv2-eyebrow">' + t('Pricing', '定价') + '</p>' +
       '<h1 class="pv2-h1">' + t('Pay for verdicts you can act on', '为能直接执行的判断付费') + '</h1>' +
       '<p class="pv2-sub">' + t('One credit balance for the web app and the cloud MCP/API. Credits are reserved when a job starts and refunded if it fails.',
-        '网页和云端 MCP/API 共用一个 credits 余额。任务开始时预留，失败自动退回。') + '</p>' +
+        '网页和云端 MCP/API 共用一个积分余额。任务开始时预留，失败自动退回。') + '</p>' +
       '<div class="pv2-stats">' +
       '<div><span class="pv2-big">30s</span><b>' + t('First verdict', '首个结论') + '</b><small>' + t('free verdict card', '免费结论卡') + '</small></div>' +
       '<div><span class="pv2-big">1</span><b>' + t('Balance', '个余额') + '</b><small>' + t('web + MCP/API', '网页 + MCP/API') + '</small></div>' +
@@ -45,13 +45,13 @@
       '</div>' +
       '<div class="pv2-grid3">' +
       plan(1, 'Free', t('Try it on your own product', '先拿自己的产品试一下'),
-        [free + ' ' + t('credits at sign-up', 'credits 注册即送'), t('Two 30-second verdict cards', '可看 2 张 30 秒结论卡'), t('Source, date and confidence on every claim', '每条结论带来源、日期和置信度')],
+        [free + ' ' + t('credits at sign-up', '积分注册即送'), t('Two 30-second verdict cards', '可看 2 张 30 秒结论卡'), t('Source, date and confidence on every claim', '每条结论带来源、日期和置信度')],
         '$0', '', t('No card required', '无需绑卡'), t('Start free', '免费开始'), null, false) +
       plan(2, 'Pro', t('For founders and growth leads', '适合创始人和增长负责人'),
-        [num(pro.credits_per_month) + ' ' + t('credits every month', 'credits / 月'), t('Web and MCP/API share one balance', '网页和 MCP/API 共用余额'), t('Unused credits roll over while subscribed', '订阅期间未用完自动结转'), t('Failed jobs refunded automatically', '任务失败自动退回')],
+        [num(pro.credits_per_month) + ' ' + t('credits every month', '积分 / 月'), t('Web and MCP/API share one balance', '网页和 MCP/API 共用余额'), t('Unused credits roll over while subscribed', '订阅期间未用完自动结转'), t('Failed jobs refunded automatically', '任务失败自动退回')],
         '$' + pro.usd_per_month, t('/month', '/月'), t('About one complete growth plan plus scans', '约 1 份完整增长方案 + 若干次扫描'), t('Subscribe', '订阅 Pro'), 'pro', true) +
       plan(3, 'Team', t('For agencies and VC teams', '适合代理机构和投资团队'),
-        [num(team.credits_per_month) + ' ' + t('credits every month', 'credits / 月'), (team.seats || 5) + ' ' + t('seats, one shared balance', '个席位，共用余额'), t('MCP keys with monthly budgets', 'MCP 密钥可设月预算'), t('Priority support', '优先支持')],
+        [num(team.credits_per_month) + ' ' + t('credits every month', '积分 / 月'), (team.seats || 5) + ' ' + t('seats, one shared balance', '个席位，共用余额'), t('MCP keys with monthly budgets', 'MCP 密钥可设月预算'), t('Priority support', '优先支持')],
         '$' + team.usd_per_month, t('/month', '/月'), t('Best value per credit', '单个 credit 最划算'), t('Subscribe', '订阅 Team'), 'team', false) +
       '</div></div></section>';
     var tasks = TASKS.filter(function (r) { return cat.tasks[r[0]]; }).map(function (r) {
@@ -61,8 +61,8 @@
     }).join('');
     var costs =
       '<section class="pv2-band pv2-black"><div class="pv2-wrap">' +
-      head(t('Credits per job', '每项任务消耗'), t('What each job costs', '每份报告多少 credits'),
-        t('Prices are per job, with one competitor included. Traffic-source data costs 25 credits per extra domain.', '按单次任务计价，含 1 个竞品；额外域名的流量来源数据每个 25 credits。'), true) +
+      head(t('Credits per job', '每项任务消耗'), t('What each job costs', '每份报告多少积分'),
+        t('Prices are per job, with one competitor included. Traffic-source data costs 25 credits per extra domain.', '按单次任务计价，含 1 个竞品；额外域名的流量来源数据每个 25 积分。'), true) +
       '<div class="pv2-tasks">' + tasks + '</div></div></section>';
     var packs = cat.topup_packs.map(function (p, i) {
       var bonus = Math.round((perUsd(p) / base - 1) * 100);
@@ -86,7 +86,7 @@
     var oneOff = cat.one_off || {};
     var Y = '✓', N = '—';
     var rows = [
-      [t('Credits', 'credits'), free + ' ' + t('once', '（一次性）'), num(pro.credits_per_month) + t(' / month', ' / 月'), num(team.credits_per_month) + t(' / month', ' / 月')],
+      [t('Credits', '积分'), free + ' ' + t('once', '（一次性）'), num(pro.credits_per_month) + t(' / month', ' / 月'), num(team.credits_per_month) + t(' / month', ' / 月')],
       [t('30-second verdict card', '30 秒结论卡') + (credit('quick_scan') ? ' · ' + credit('quick_scan') : ''), Y, Y, Y],
       [t('Product Growth Audit', '产品增长诊断') + (credit('run_growth_audit') ? ' · ' + credit('run_growth_audit') : ''),
         oneOff.audit_once ? t('$' + oneOff.audit_once.usd + ' on its own', '单买 $' + oneOff.audit_once.usd) : N, Y, Y],
@@ -95,7 +95,7 @@
       [t('Open-source diagnosis', '开源项目诊断') + (credit('diagnose_oss_repo') ? ' · ' + credit('diagnose_oss_repo') : ''), t('After a top-up', '充值后可用'), Y, Y],
       [t('Growth Autopilot', '增长自动巡检'), N, t('3 products, weekly', '3 个产品，每周'), t('30 products, up to daily', '30 个产品，可每天')],
       [t('Web and MCP/API share one balance', '网页和 MCP/API 共用余额'), Y, Y, Y],
-      [t('Unused credits roll over', '未用完的 credits 结转'), N, Y, Y],
+      [t('Unused credits roll over', '未用完的积分结转'), N, Y, Y],
       [t('Seats', '席位'), '1', '1', String(team.seats || 5)],
       [t('Failed jobs refunded', '失败自动退回'), Y, Y, Y],
       [t('Priority support', '优先支持'), N, N, Y]
@@ -103,15 +103,15 @@
     var compare =
       '<section class="pv2-band" id="compare"><div class="pv2-wrap">' +
       head(t('Compare plans', '套餐对比'), t('What each plan includes', '每个套餐包含什么'),
-        t('Numbers after a job are its credits.', '任务后面的数字是它消耗的 credits。'), false) +
+        t('Numbers after a job are its credits.', '任务后面的数字是它消耗的积分。'), false) +
       '<div class="pv2-table-wrap"><table class="pv2-table"><thead><tr><th></th><th>Free</th><th>Pro · $' + pro.usd_per_month + '</th><th>Team · $' + team.usd_per_month + '</th></tr></thead><tbody>' +
       rows.map(function (r) { return '<tr>' + r.map(function (c, i) { return i ? '<td>' + esc(c) + '</td>' : '<th scope="row">' + esc(c) + '</th>'; }).join('') + '</tr>'; }).join('') +
       '</tbody></table></div></div></section>';
     var faq = [
       [t('What is a credit?', '1 个 credit 是多少？'), t('One credit is worth $0.10 at list price. Bigger packs and subscriptions give you more credits per dollar.', '按标价 1 credit = $0.10，大额充值包和订阅更划算。')],
-      [t('What if a report fails?', '报告失败怎么办？'), t('Credits are reserved when a job starts. Failed jobs, and growth plans that miss our quality bar, are refunded automatically.', '任务开始时预留 credits，任务失败或增长方案没过质量线都会自动退回。')],
+      [t('What if a report fails?', '报告失败怎么办？'), t('Credits are reserved when a job starts. Failed jobs, and growth plans that miss our quality bar, are refunded automatically.', '任务开始时预留积分，任务失败或增长方案没过质量线都会自动退回。')],
       [t('Can I use it from Claude or Cursor?', '能在 Claude、Cursor 里用吗？'), t('Yes. The cloud MCP server spends the same balance as the web app, and each key can have a monthly budget.', '可以。云端 MCP 和网页扣同一个余额，每个密钥都能设每月预算。')],
-      [t('Do credits expire?', 'credits 会过期吗？'), t('Subscription credits roll over while you stay subscribed. Top-up packs never expire.', '订阅期间没用完的 credits 自动结转，充值包永不过期。')]
+      [t('Do credits expire?', '积分会过期吗？'), t('Subscription credits roll over while you stay subscribed. Top-up packs never expire.', '订阅期间没用完的积分自动结转，充值包永不过期。')]
     ].map(function (q) { return '<details class="pv2-faq"><summary>' + q[0] + '</summary><p>' + q[1] + '</p></details>'; }).join('');
     var faqSec = '<section class="pv2-band"><div class="pv2-wrap pv2-narrow">' + head('FAQ', t('Questions before you pay', '付款前常见问题'), '', false) + faq + '</div></section>';
     main.className = 'pv2';

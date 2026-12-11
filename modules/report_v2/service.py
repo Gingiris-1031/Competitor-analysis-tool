@@ -217,7 +217,7 @@ def _validate_oss(body: dict) -> tuple[dict | None, str | None]:
             return None, "my_url must be a GitHub repository or an http(s) website"
         if mine["url"].lower() == target["url"].lower():
             return None, "my_url must differ from repo"
-    mine = mine or {"name": "你的项目", "url": ""}
+    mine = mine or {"name": "Your project" if lang == "en" else "你的项目", "url": ""}
     return {"brand": mine, "competitors": [target], "lang": lang, "kind": "oss", "repo": full}, None
 
 
