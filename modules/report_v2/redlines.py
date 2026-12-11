@@ -20,7 +20,7 @@ CONFIDENCE = re.compile(r"置信度|confidence", re.I)
 EXEMPT_LANG = {"B6", "B7"}
 EVIDENCE_ROW = re.compile(r"^\[(E\d+)\] (.+?) · ", re.M)
 STAGE_RANGE = re.compile(r"(?<![\d.,])(?:0|1|5)\s*[Kk]?\s*(?:→|->)\s*(?:1|5|20)\s*[Kk](?![\d]|[.,]\d)")
-STAGE_WORDS = re.compile(r"冷启动|积累期|爆发期|长尾期|阶段|cold[\s-]?start|accumulation|breakout|explosive|long[\s-]?tail|stage", re.I)
+STAGE_WORDS = re.compile(r"冷启动|积累期|爆发期|阶段|cold[\s-]?start|accumulation|breakout|explosive|stage", re.I)
 FIRST_PERSON = re.compile(r"我方|我们|\b(we|our|us)\b", re.I)
 
 
