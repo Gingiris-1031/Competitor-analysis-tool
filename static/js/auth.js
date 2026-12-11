@@ -138,7 +138,15 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
       window.posthog.identify(`user:${user.id}`, {
         auth_provider: user.app_metadata?.provider || 'email',
       });
-      if (event === 'SIGNED_IN') window.analookTrack?.('login', { method: user.app_metadata?.provider || 'email' });
+      // Supabase also emits SIGNED_IN when a stored session is restored on tab focus;
+      // only a sign-in started in this browser within the last hour counts as a login.
+      if (event === 'SIGNED_IN') {
+        const started = Number(localStorage.getItem('al_login_started') || 0);
+        if (started && Date.now() - started < 3600e3) {
+          localStorage.removeItem('al_login_started');
+          window.analookTrack?.('login', { method: user.app_metadata?.provider || 'email' });
+        }
+      }
     } catch (_) {
       // Analytics must never affect authentication.
     }
@@ -344,6 +352,7 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
     if (!email) return _setAuthError(_t('Please enter your email', '请输入邮箱'));
     _setLoading(true);
     _rememberAuthReturn();
+    try { localStorage.setItem('al_login_started', String(Date.now())); } catch (_) {}
     const { error } = await sb.auth.signInWithOtp({
       email,
       options: { shouldCreateUser: true, emailRedirectTo: window.location.origin },
@@ -375,6 +384,7 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
   async function _signInWithGoogle() {
     _clearAuthError();
     _rememberAuthReturn();
+    try { localStorage.setItem('al_login_started', String(Date.now())); } catch (_) {}
     const { error } = await sb.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: window.location.origin },

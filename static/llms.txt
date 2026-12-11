@@ -15,6 +15,7 @@
 - [Growth Scorecard](https://www.analook.com/scorecard): benchmark-based growth-health diagnostic for any domain
 - [Growth Audit](https://www.analook.com/growth-audit.html): actionable growth audit with public-signal scoring
 - [State of Competitive Intelligence 2026](https://www.analook.com/research/competitive-intelligence-market-2026.html): market map of the CI tool landscape
+- [Are traffic estimates accurate for small sites?](https://www.analook.com/research/traffic-estimate-accuracy-small-sites.html): first-party test, Semrush and DataForSEO estimates vs GA4 and Search Console for two small sites (Sep–Nov 2026)
 - [MCP setup](https://www.analook.com/docs/mcp.html): connect Analook to Claude Code, Cursor, Codex, Claude Desktop, VS Code or Windsurf via Model Context Protocol
 - [MCP guide](https://www.analook.com/docs/mcp-guide.html): tools, parameters, credit prices, workflows and error codes
 - [MCP guide for agents (Markdown)](https://www.analook.com/docs/mcp.md): plain-text setup steps an AI agent can follow

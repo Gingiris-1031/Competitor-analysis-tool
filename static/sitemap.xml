@@ -227,6 +227,12 @@
     <changefreq>monthly</changefreq>
     <priority>1.0</priority>
   </url>
+  <url>
+    <loc>https://www.analook.com/research/traffic-estimate-accuracy-small-sites.html</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
   <!-- Growth Audit (revenue tool — Service + WebApplication + FAQPage schema) -->
   <url>
     <loc>https://www.analook.com/growth-audit.html</loc>

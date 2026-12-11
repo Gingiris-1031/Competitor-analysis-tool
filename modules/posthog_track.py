@@ -94,6 +94,22 @@ _INTERNAL_DOMAINS = ("@gingiris.com",)
 _sent_ids: set[str] = set()
 
 
+def track_crawler_hit(bot, operator, purpose, path, status_code):
+    """``ai_crawler_hit``: one known AI/search crawler request. Path only, no query."""
+    if not _posthog.api_key:
+        return
+    try:
+        _posthog.capture(
+            distinct_id=f"bot:{bot}",
+            event="ai_crawler_hit",
+            properties={"bot": bot, "operator": operator, "purpose": purpose,
+                        "path": path, "status_code": status_code, "site": "analook",
+                        "$lib": "analook-backend", "$process_person_profile": False},
+        )
+    except Exception:
+        pass
+
+
 def is_internal_email(email: str | None) -> bool:
     """Our own and test accounts never enter the funnel."""
     email = (email or "").strip().lower()
