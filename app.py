@@ -806,7 +806,12 @@ async def credits_balance(request: Request):
     if not user:
         return JSONResponse({"error": "AUTH_REQUIRED"}, status_code=401)
     from modules import credit_service
-    return await credit_service.get_balance(user)
+    balance = await credit_service.get_balance(user)
+    try:
+        balance["free_preview_available"] = not await credit_service.used_free_preview(user)
+    except Exception:
+        balance["free_preview_available"] = False
+    return balance
 
 
 @app.get("/api/credits/usage")

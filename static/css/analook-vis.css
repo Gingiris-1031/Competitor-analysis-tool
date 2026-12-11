@@ -255,3 +255,9 @@ body.vis-serif .pv2-list,body.vis-serif .pv2-tagline,body.vis-serif .pv2-faq p{c
 /* Solid action fills keep white labels even where legacy sheets force .text-white to ink. */
 .text-white:is(.bg-blue-600,.bg-blue-500,.bg-indigo-600,.bg-indigo-500,.bg-purple-600,.bg-emerald-600,.bg-green-600,.bg-orange-500,.bg-black),
 #report-section .text-white:is(.bg-blue-600,.bg-blue-500,.bg-indigo-600,.bg-indigo-500,.bg-purple-600,.bg-emerald-600,.bg-green-600,.bg-orange-500,.bg-black){color:#fff!important}
+.pv2-table-wrap{overflow-x:auto;margin-top:12px;border:1px solid #000;border-radius:20px;background:#fff}
+.pv2-table{width:100%;border-collapse:collapse;font-size:15px}
+.pv2-table th,.pv2-table td{padding:12px 16px;border-bottom:1px solid rgba(0,0,0,.12);text-align:left;vertical-align:top}
+.pv2-table thead th{font-weight:600;background:#C0D696}
+.pv2-table tbody th{font-weight:400;color:#3f4a43}
+.pv2-table tr:last-child th,.pv2-table tr:last-child td{border-bottom:0}
