@@ -381,7 +381,7 @@ def _find_price_cards(soup: BeautifulSoup) -> list:
         
         # A generic page heading (or no nearby heading) is not enough
         # evidence to label a price as a plan.
-        if plan_name == "Plan" or re.search(r'[$€£]\s*\d', plan_name):
+        if plan_name == "Plan" or re.search(r'[$€£]\s*\d', plan_name) or plan_name.endswith(("?", "？")):
             continue
         
         # Extract feature bullets

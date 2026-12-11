@@ -285,12 +285,40 @@ class Engine:
         self._strip_units(final["redlines"])
         text = squash("\n".join(self._checkable().values()))
         left = R.redlines(R.check(self._checkable(), self.card, self.reg.ids(), self.lang, self.audit_date,
-                                  evidence_text=self.reg.render(), limits=self._limits()))
+                                  evidence_text=self.reg.render(), brand=self.brand["name"], limits=self._limits()))
         left += [r for r in final["redlines"] if squash((r.get("quote") or r.get("detail") or "")[:60]) in text]
         if left:
             self.chapters = kept
             return
-        final["stripped"], final["redlines"] = final["redlines"], []
+        final["stripped"], final["redlines"] = final.get("stripped", []) + final["redlines"], []
+
+    async def _clear_card_redlines(self, final: dict) -> None:
+        """Sentence stripping cannot touch the verdict card, so card redlines in an over-the-bar report are fixed by
+        rewriting the card. The new card is judged once more and kept only if nothing on it is flagged."""
+        if final["score"] < SELL_SCORE or not final["redlines"] or any(r["type"] not in STRIPPABLE for r in final["redlines"]):
+            return
+        squash = lambda t: re.sub(r"[\s*`_#>\\]+", "", str(t))
+        quote = lambda r: squash((r.get("quote") or r.get("detail") or "")[:60])
+        on_card = [r for r in final["redlines"] if quote(r) and quote(r) in squash(self._card_md())]
+        if not on_card:
+            return
+        kept = json.loads(json.dumps(self.card))
+        await self._card([f"[{r['type']}] {r.get('quote') or r.get('detail', '')} {r.get('why', '')}".strip() for r in on_card])
+        card_md = squash(self._card_md())
+        left = R.redlines(R.check({"card": self._card_md()}, self.card, self.reg.ids(), self.lang, self.audit_date,
+                                  evidence_text=self.reg.render(), brand=self.brand["name"]))
+        if not left and not any(quote(r) in card_md for r in on_card):
+            try:
+                judged = await S.score(self.llm, self.markdown(), self.reg.render(), passes=1, rubric=self.rubric)
+                flagged = await S.verify(self.llm, judged["redlines"], self._checkable(), self.reg.render())
+                left = [r for r in flagged if quote(r) and quote(r) in card_md] if judged["total"] >= SELL_SCORE else [None]
+            except (RuntimeError, ValueError):
+                left = [None]
+        if left:
+            self.card = kept
+            return
+        final["stripped"] = final.get("stripped", []) + on_card
+        final["redlines"] = [r for r in final["redlines"] if r not in on_card]
 
     async def _enforce_length(self, passes: int = 3):
         """Shave only the excess 字数 over each cap, taking it first from chapters past their own limit."""
@@ -355,7 +383,7 @@ class Engine:
         await self._card()
         await self._write("A0")
         issues = R.check({"A0": self.chapters["A0"]}, self.card, self.reg.ids(), self.lang, self.audit_date,
-                         evidence_text=self.reg.render(), limits={"A0": self._limits()["A0"]})
+                         evidence_text=self.reg.render(), brand=self.brand["name"], limits={"A0": self._limits()["A0"]})
         red = [f"[{i['type']}] {i.get('detail') or i.get('quote', '')}".strip() for i in R.redlines(issues)
                if str(i.get("chapter") or "").startswith("A0")]
         if red:
@@ -457,7 +485,7 @@ class Engine:
         for rnd in range(self.max_rounds + 1):
             await self._enforce_length()
             issues = R.check(self._checkable(), self.card, self.reg.ids(), self.lang, self.audit_date,
-                             evidence_text=self.reg.render(), limits=self._limits())
+                             evidence_text=self.reg.render(), brand=self.brand["name"], limits=self._limits())
             issues += self._length_issues()
             judged = None
             for _ in range(3):
@@ -502,9 +530,10 @@ class Engine:
                 await self._enforce_length()
                 self._strip_units(judge_red + R.redlines(R.check(self._checkable(), self.card, self.reg.ids(), self.lang,
                                                                  self.audit_date, evidence_text=self.reg.render(),
-                                                                 limits=self._limits())))
+                                                                 brand=self.brand["name"], limits=self._limits())))
+        await self._clear_card_redlines(rounds[-1])
         self._clear_last_redlines(rounds[-1])
-        snapshots[-1] = (dict(self.chapters), snapshots[-1][1])
+        snapshots[-1] = (dict(self.chapters), json.loads(json.dumps(self.card)))
         pick = best_round(rounds)
         self.chapters, self.card = snapshots[pick]
         final = rounds[pick]

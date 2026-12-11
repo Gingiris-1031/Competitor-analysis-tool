@@ -15,13 +15,22 @@ Docs: https://docs.tinyfish.ai/
 from __future__ import annotations
 
 import os
+import time
 from typing import Optional
+from urllib.parse import urlsplit, urlunsplit
 
 import httpx
 
 _API_KEY = os.environ.get("TINYFISH_API_KEY", "").strip()
 _FETCH_URL = "https://api.fetch.tinyfish.ai"
 _BATCH_LIMIT = 10  # API hard limit per request
+
+
+def _fresh(url: str) -> str:
+    """TinyFish serves cached copies of a page for weeks; a throwaway query parameter forces a fresh render."""
+    parts = urlsplit(url)
+    query = (parts.query + "&" if parts.query else "") + f"_af={int(time.time())}"
+    return urlunsplit(parts._replace(query=query))
 
 
 def is_available() -> bool:
@@ -45,7 +54,7 @@ async def fetch_html(url: str, timeout: float = 20.0) -> Optional[dict]:
                     "X-API-Key": _API_KEY,
                     "Content-Type": "application/json",
                 },
-                json={"urls": [url], "format": "html"},
+                json={"urls": [_fresh(url)], "format": "html"},
             )
             if resp.status_code != 200:
                 return None
@@ -73,7 +82,7 @@ async def fetch_markdown(url: str, timeout: float = 20.0) -> Optional[str]:
                     "X-API-Key": _API_KEY,
                     "Content-Type": "application/json",
                 },
-                json={"urls": [url]},  # default format is markdown
+                json={"urls": [_fresh(url)]},  # default format is markdown
             )
             if resp.status_code != 200:
                 return None
@@ -95,7 +104,7 @@ async def fetch_batch_html(urls: list, timeout: float = 30.0) -> dict:
     """
     if not _API_KEY or not urls:
         return {}
-    urls = urls[:_BATCH_LIMIT]
+    asked = {_fresh(u): u for u in urls[:_BATCH_LIMIT]}
     try:
         async with httpx.AsyncClient(timeout=timeout) as client:
             resp = await client.post(
@@ -104,7 +113,7 @@ async def fetch_batch_html(urls: list, timeout: float = 30.0) -> dict:
                     "X-API-Key": _API_KEY,
                     "Content-Type": "application/json",
                 },
-                json={"urls": urls, "format": "html"},
+                json={"urls": list(asked), "format": "html"},
             )
             if resp.status_code != 200:
                 return {}
@@ -112,8 +121,9 @@ async def fetch_batch_html(urls: list, timeout: float = 30.0) -> dict:
             out = {}
             for r in data.get("results") or []:
                 if r.get("text"):
-                    # Index by the requested URL (not final_url after redirects)
-                    out[r.get("url", "")] = r
+                    # Index by the caller's URL (not the cache-busted one, nor final_url after redirects)
+                    url = r.get("url", "")
+                    out[asked.get(url, url)] = dict(r, url=asked.get(url, url))
             return out
     except Exception:
         return {}
