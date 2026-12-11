@@ -18,8 +18,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Josefin+Slab:wght@600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<script src="https://cdn.tailwindcss.com"></script>
-<script>tailwind.config={darkMode:'class',theme:{extend:{fontFamily:{serif:['"Josefin Slab"','Georgia','serif'],sans:['Inter','-apple-system','system-ui','sans-serif'],mono:['"JetBrains Mono"','Menlo','monospace']}}}}</script>
 <style>
 :root{--bg:#0A0A0A;--card:#141414;--elev:#1A1A1C;--border:rgba(255,255,255,0.08);--border-strong:rgba(255,255,255,0.18);--ink:#F5F1EB;--ink-muted:#A1A1A0;--ink-faint:#6B6864;--accent:#FB923C}
 body{font-family:Inter,-apple-system,system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
@@ -56,12 +54,13 @@ body{font-family:Inter,-apple-system,system-ui,sans-serif;background:var(--bg);c
 {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "首页", "item": "https://www.analook.com/"}, {"@type": "ListItem", "position": 2, "name": "博客", "item": "https://www.analook.com/zh/blog/"}, {"@type": "ListItem", "position": 3, "name": "竞品分析策略", "item": "https://www.analook.com/blog/index.html"}]}
 </script>
     <script src="/js/posthog.js?v=20261210"></script>
-<link href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-regular.css" rel="stylesheet"/><link href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkai-bold.css" rel="stylesheet"/><link href="/css/analook-vis.css?v=20261207b" rel="stylesheet"/><link href="/css/site-chrome.css?v=20261207" rel="stylesheet"/>
+<link href="/css/analook-vis.css?v=20261207b" rel="stylesheet"/><link href="/css/site-chrome.css?v=20261212" rel="stylesheet"/>
 <link rel="alternate" hreflang="en" href="https://www.analook.com/blog/"/>
 <link rel="alternate" hreflang="zh" href="https://www.analook.com/zh/blog/"/>
 <link rel="alternate" hreflang="x-default" href="https://www.analook.com/blog/"/>
 <link href="/css/vis-content.css?v=20261209" rel="stylesheet"/>
-</head>
+<link href="/css/tailwind.css?v=bb2e0916e9" rel="stylesheet"/>
+<link as="font" crossorigin href="/fonts/wenkai/zh-blog-index-400.woff2?v=3ce66d9b3f" id="wenkai-preload" rel="preload" type="font/woff2"/><style id="wenkai-faces">@font-face{font-family:'LXGW WenKai';font-style:normal;font-weight:400;font-display:swap;src:url(/fonts/wenkai/zh-blog-index-400.woff2?v=3ce66d9b3f) format('woff2')}@font-face{font-family:'LXGW WenKai';font-style:normal;font-weight:700;font-display:swap;src:url(/fonts/wenkai/zh-blog-index-700.woff2?v=01fe97248f) format('woff2')}</style></head>
 <body class="vis-page min-h-screen">
 <div class="top-accent"></div>
 
@@ -171,8 +170,8 @@ body{font-family:Inter,-apple-system,system-ui,sans-serif;background:var(--bg);c
         <h4 class="text-[color:var(--ink)] font-medium leading-snug">Product Hunt 发布手册 — 权威指南</h4>
       </a>
       <a href="https://gingiris.tools/blog/2026/03/07/i-led-affine-from-0-to-60k-github-stars-here-are-my-open-source-growth-playbooks/" class="card-subtle p-5 hover:border-[color:var(--border-strong)] transition-colors block">
-        <div class="text-[11px] uppercase tracking-wider text-[color:var(--ink-faint)] mb-2">OPEN SOURCE · 60K STARS CASE</div>
-        <h4 class="text-[color:var(--ink)] font-medium leading-snug">我带领 AFFiNE 从 0 增长到 60K Star，这是我的开源增长手册。</h4>
+        <div class="text-[11px] uppercase tracking-wider text-[color:var(--ink-faint)] mb-2">OPEN SOURCE · AFFINE CASE</div>
+        <h4 class="text-[color:var(--ink)] font-medium leading-snug">我带领 AFFiNE 从 0 增长到 33K Star，这是我的开源增长手册。</h4>
       </a>
       <a href="https://gingiris.tools/blog/2026/05/27/best-competitor-analysis-tools-2026/" class="card-subtle p-5 hover:border-[color:var(--border-strong)] transition-colors block">
         <div class="text-[11px] uppercase tracking-wider text-[color:var(--ink-faint)] mb-2">COMPETITIVE ANALYSIS</div>

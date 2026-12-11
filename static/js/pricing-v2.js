@@ -5,7 +5,7 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
   function num(n) { return Number(n).toLocaleString('en-US'); }
   var TASKS = [
-    ['quick_scan', '30-second verdict card', '30 秒结论卡', 'One-line call, 3 actions, confidence', '一句话判断 + 3 个动作 + 置信度'],
+    ['quick_scan', '60-second verdict card', '60 秒结论卡', 'One-line call, 3 actions, confidence', '一句话判断 + 3 个动作 + 置信度'],
     ['analyze_competitor', 'Competitor deep report', '竞品深度报告', 'Traffic, keywords, pricing, positioning', '流量、关键词、定价、定位'],
     ['run_growth_audit', 'Product Growth Audit', '产品增长诊断', 'Your product vs. the market', '你的产品对比市场'],
     ['diagnose_oss_repo', 'Open-source diagnosis', '开源项目诊断', 'Stars, community, launch plan', '星标、社区、发布计划'],
@@ -45,7 +45,7 @@
       '</div>' +
       '<div class="pv2-grid3">' +
       plan(1, 'Free', t('Try it on your own product', '先拿自己的产品试一下'),
-        [free + ' ' + t('credits at sign-up', '积分注册即送'), t('Two 30-second verdict cards', '可看 2 张 30 秒结论卡'), t('Source, date and confidence on every claim', '每条结论带来源、日期和置信度')],
+        [free + ' ' + t('credits at sign-up', '积分注册即送'), t('Two 60-second verdict cards', '可看 2 张 60 秒结论卡'), t('Source, date and confidence on every claim', '每条结论带来源、日期和置信度')],
         '$0', '', t('No card required', '无需绑卡'), t('Start free', '免费开始'), null, false) +
       plan(2, 'Pro', t('For founders and growth leads', '适合创始人和增长负责人'),
         [num(pro.credits_per_month) + ' ' + t('credits every month', '积分 / 月'), t('Web and MCP/API share one balance', '网页和 MCP/API 共用余额'), t('Unused credits roll over while subscribed', '订阅期间未用完自动结转'), t('Failed jobs refunded automatically', '任务失败自动退回')],
@@ -87,7 +87,7 @@
     var Y = '✓', N = '—';
     var rows = [
       [t('Credits', '积分'), free + ' ' + t('once', '（一次性）'), num(pro.credits_per_month) + t(' / month', ' / 月'), num(team.credits_per_month) + t(' / month', ' / 月')],
-      [t('30-second verdict card', '30 秒结论卡') + (credit('quick_scan') ? ' · ' + credit('quick_scan') : ''), Y, Y, Y],
+      [t('60-second verdict card', '60 秒结论卡') + (credit('quick_scan') ? ' · ' + credit('quick_scan') : ''), Y, Y, Y],
       [t('Product Growth Audit', '产品增长诊断') + (credit('run_growth_audit') ? ' · ' + credit('run_growth_audit') : ''),
         oneOff.audit_once ? t('$' + oneOff.audit_once.usd + ' on its own', '单买 $' + oneOff.audit_once.usd) : N, Y, Y],
       [t('Complete growth plan', '完整增长方案') + (credit('run_growth_plan') ? ' · ' + credit('run_growth_plan') : ''),

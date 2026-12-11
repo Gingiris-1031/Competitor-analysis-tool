@@ -1,3 +1,4 @@
+import re
 import unittest
 from pathlib import Path
 
@@ -11,7 +12,14 @@ class VisBrandLayerTest(unittest.TestCase):
             with self.subTest(page=str(page)):
                 self.assertIn("/css/analook-vis.css", text)
                 self.assertIn("Josefin+Slab", text)
-                self.assertIn("lxgw-wenkai-webfont", text)
+                zh = page.parts[1] == "zh" or 'lang="zh' in text[:300]
+                if zh:
+                    self.assertTrue("lxgw-wenkai-webfont" in text or '<style id="wenkai-faces">' in text)
+                if '<style id="wenkai-faces">' in text:
+                    for font in re.findall(r"/fonts/wenkai/([a-z0-9-]+\.woff2)", text):
+                        self.assertTrue((Path("static/fonts/wenkai") / font).exists(), font)
+                if "lxgw-wenkai-webfont" in text and not zh:
+                    self.assertIn('media="print"', text)
                 self.assertNotIn("Instrument Serif", text)
                 self.assertLess(text.index("/css/analook-vis.css"), text.index("</head>"))
 
