@@ -1,4 +1,4 @@
-/* Shared Analook header and footer (Gingiris VIS): written into pages by scripts/site_chrome.py */
+/* Shared AnyRival header and footer (Gingiris VIS): written into pages by scripts/site_chrome.py */
 .ac-header{background:#fff;padding:14px 24px 0;font-family:"Josefin Slab","LXGW WenKai","Kaiti SC","STKaiti",serif;position:relative;z-index:40}
 .ac-bar{max-width:1180px;margin:0 auto;border:1px solid #000;border-radius:999px;padding:8px 10px 8px 26px;display:flex;align-items:center;gap:18px;background:#fff}
 .ac-header a{color:#000;text-decoration:none}

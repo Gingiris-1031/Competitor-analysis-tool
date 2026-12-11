@@ -124,7 +124,7 @@ async def _homepage_summary(url: str) -> str:
     body = b""
     try:
         async with httpx.AsyncClient(timeout=8, follow_redirects=False,
-                                     headers={"User-Agent": "Mozilla/5.0 (compatible; AnalookBot/1.0)"}) as client:
+                                     headers={"User-Agent": "Mozilla/5.0 (compatible; AnyRivalBot/1.0)"}) as client:
             for _ in range(4):
                 u = httpx.URL(url)
                 if u.scheme not in ("http", "https") or not await _public_host(u.host):
@@ -623,7 +623,7 @@ async def _email_ready(job_id: str, job: dict) -> None:
     try:
         job["email_notified"] = await send_growth_audit_ready_email(
             to_email=job["user_email"], product_name=job["spec"]["brand"].get("name") or job["spec"]["brand"].get("url", ""),
-            job_id=job_id, lang=lang, report_url=f"https://www.analook.com{viewer}?job={job_id}")
+            job_id=job_id, lang=lang, report_url=f"https://www.anyrival.com{viewer}?job={job_id}")
     except Exception as exc:
         log.warning("report_v2 ready email failed for %s: %s", job_id, exc)
 

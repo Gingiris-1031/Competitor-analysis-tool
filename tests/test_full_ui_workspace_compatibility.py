@@ -19,7 +19,7 @@ class WorkspaceCompatibility(unittest.IsolatedAsyncioTestCase):
   r=await scope['shared_report_page']('zhjob',Request())
   self.assertEqual((r.status_code,r.headers['location']),(302,'/zh/report/zhjob'))
   class FromZh(Request):
-   query_params={'lang':'en'};headers={'referer':'https://www.analook.com/zh/report/zhjob'}
+   query_params={'lang':'en'};headers={'referer':'https://www.anyrival.com/zh/report/zhjob'}
   self.assertEqual(await scope['shared_report_page']('zhjob',FromZh()),('static/workspace.html','zhjob',False))
  def test_workspace_preserves_business_inputs(self):
   for p in ['static/workspace.html','static/zh/workspace.html']:
@@ -39,7 +39,7 @@ class WorkspaceCompatibility(unittest.IsolatedAsyncioTestCase):
    text=(ROOT/file).read_text();code=re.search(r"document.getElementById\('lang-switch-btn'\)\.addEventListener\('click', function\(e\)\{(.*?)\n                  \}\);",text,re.S).group(1)
    for job,expected in [(None,target),('abc',report+'abc')]:
     suffix='&lang=en' if job and report=='/report/' else ''
-    harness='const e={preventDefault(){}}; const location={origin:"https://www.analook.com",search:"?url=example.com&oss_repo=owner/repo&payment=success"};const window={currentJobId:'+json.dumps(job)+',location:{assign(v){console.log(v)}}};'+code
+    harness='const e={preventDefault(){}}; const location={origin:"https://www.anyrival.com",search:"?url=example.com&oss_repo=owner/repo&payment=success"};const window={currentJobId:'+json.dumps(job)+',location:{assign(v){console.log(v)}}};'+code
     value=subprocess.check_output(['node','-e',harness],text=True).strip()
     self.assertEqual(value,expected+'?url=example.com&oss_repo=owner%2Frepo'+suffix)
    self.assertIn('id="workspace-home"',text)

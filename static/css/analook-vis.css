@@ -1,4 +1,4 @@
-/* Analook × Gingiris VIS — shared visual layer loaded last on every page.
+/* AnyRival × Gingiris VIS — shared visual layer loaded last on every page.
    Visual only: DOM, IDs, routes and scripts stay untouched. */
 :root{
   --vis-ink:#000;--vis-paper:#f7f7f0;--vis-white:#fff;

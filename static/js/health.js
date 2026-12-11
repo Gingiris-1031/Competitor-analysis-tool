@@ -43,7 +43,7 @@
         .then(({ status, body }) => {
             if (status === 503 || body.status === 'degraded') {
                 showBanner(
-                    `⚠️ Analook backend degraded: ${body.warning || 'Supabase misconfigured; reports may not be saved'}`,
+                    `⚠️ AnyRival backend degraded: ${body.warning || 'Supabase misconfigured; reports may not be saved'}`,
                     'error'
                 );
             }
@@ -51,6 +51,6 @@
         .catch(() => {
             // /api/health unreachable → backend completely down. Show a
             // softer warning since the user can probably see other issues.
-            showBanner('⚠️ Cannot reach the Analook backend; some features may be unavailable', 'error');
+            showBanner('⚠️ Cannot reach the AnyRival backend; some features may be unavailable', 'error');
         });
 })();

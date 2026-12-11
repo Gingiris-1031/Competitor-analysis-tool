@@ -130,16 +130,16 @@ async def _render_scorecard_share(card_hash: str, zh: bool):
         domain = _scorecard_domain(row.get("domain") or "")
         e = _sc_html.escape
         if zh:
-            title = f"{domain} 增长健康分 {score}/100 | Analook 增长诊断"
+            title = f"{domain} 增长健康分 {score}/100 | AnyRival 增长诊断"
             desc = (f"{domain} 的增长诊断：注册→付费、UV→注册、获客成本、SEO 基建对着行业基准打分，"
                     f"综合增长健康分 {score}/100。免费看分数，付费看逐项修复方案。")
-            canonical = f"https://www.analook.com/zh/scorecard/{card_hash}"
+            canonical = f"https://www.anyrival.com/zh/scorecard/{card_hash}"
         else:
-            title = f"{domain} Growth Health Score {score}/100 | Analook"
+            title = f"{domain} Growth Health Score {score}/100 | AnyRival"
             desc = (f"{domain}'s growth diagnostic: signup→paid, visitor→signup, CAC and on-site SEO "
                     f"scored against industry benchmarks — overall {score}/100. Free score, paid fix plan.")
-            canonical = f"https://www.analook.com/scorecard/{card_hash}"
-        og_img = f"https://www.analook.com/api/og/scorecard/{card_hash}.png"
+            canonical = f"https://www.anyrival.com/scorecard/{card_hash}"
+        og_img = f"https://www.anyrival.com/api/og/scorecard/{card_hash}.png"
 
         doc = _sc_re.sub(r"<title>.*?</title>", f"<title>{e(title)}</title>", doc, count=1, flags=_sc_re.S)
         for attr, val in (
@@ -152,8 +152,8 @@ async def _render_scorecard_share(card_hash: str, zh: bool):
                              lambda m, v=val: m.group(1) + e(v) + m.group(2), doc, count=1)
         doc = _sc_re.sub(r'(<link\s+rel="canonical"\s+href=")[^"]*(")',
                          lambda m: m.group(1) + canonical + m.group(2), doc, count=1)
-        alt_en = f"https://www.analook.com/scorecard/{card_hash}"
-        alt_zh = f"https://www.analook.com/zh/scorecard/{card_hash}"
+        alt_en = f"https://www.anyrival.com/scorecard/{card_hash}"
+        alt_zh = f"https://www.anyrival.com/zh/scorecard/{card_hash}"
         doc = _sc_re.sub(r'(<link\s+rel="alternate"\s+hreflang="en"\s+href=")[^"]*(")',
                          lambda m: m.group(1) + alt_en + m.group(2), doc, count=1)
         doc = _sc_re.sub(r'(<link\s+rel="alternate"\s+hreflang="zh-CN"\s+href=")[^"]*(")',
@@ -172,7 +172,7 @@ def _scorecard_form(zh: bool):
             doc = doc.replace('<html lang="en">', '<html lang="zh-CN">', 1)
             doc = doc.replace('window.__LANG__ = "en";', 'window.__LANG__ = "zh";', 1)
             doc = zh_chrome(doc, "zh/scorecard")
-            zt = "增长诊断评分卡 | Analook"
+            zt = "增长诊断评分卡 | AnyRival"
             zd = ("输入自己的官网 + 竞品，对着行业基准线自动诊断增长健康分：UV→注册、注册→付费、"
                   "获客成本、SEO 基建。免费看分数和红黄绿灯，付费解锁逐项修复方案。")
             doc = _sc_re.sub(r"<title>.*?</title>", f"<title>{zt}</title>", doc, count=1, flags=_sc_re.S)
@@ -182,7 +182,7 @@ def _scorecard_form(zh: bool):
                 doc = _sc_re.sub(r'(<meta\s+' + attr + r'\s+content=")[^"]*(")',
                                  lambda m, v=val: m.group(1) + v + m.group(2), doc, count=1)
             doc = _sc_re.sub(r'(<link\s+rel="canonical"\s+href=")[^"]*(")',
-                             lambda m: m.group(1) + "https://www.analook.com/zh/scorecard" + m.group(2), doc, count=1)
+                             lambda m: m.group(1) + "https://www.anyrival.com/zh/scorecard" + m.group(2), doc, count=1)
         return HTMLResponse(content=doc)
     except Exception:
         return FileResponse("static/scorecard.html")
@@ -318,7 +318,7 @@ def register(app, require_credits, extract_user):
             log.warning("og_card_scorecard fetch failed hash=%s: %s", card_hash, e)
         try:
             from modules.og_card import render_scorecard_card
-            png = render_scorecard_card(domain, score, f"analook.com/scorecard/{card_hash}")
+            png = render_scorecard_card(domain, score, f"anyrival.com/scorecard/{card_hash}")
         except Exception as e:
             log.error("og_card_scorecard render failed hash=%s: %s", card_hash, e)
             return FileResponse("static/assets/og/growth-audit.png")

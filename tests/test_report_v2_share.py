@@ -42,7 +42,7 @@ def test_shared_link_is_public_read_only_and_can_be_turned_off(client):
     assert client.get("/api/v2/shared/gp-1").status_code == 404
     client.state["plan"] = "pro"
     r = client.post("/api/v2/report/gp-1/share", json={"enabled": True, "lang": "zh"}).json()
-    assert r["url"] == "https://www.analook.com/zh/growth-plan.html?job=gp-1&shared=1"
+    assert r["url"] == "https://www.anyrival.com/zh/growth-plan.html?job=gp-1&shared=1"
     client.state["user"] = None
     shared = client.get("/api/v2/shared/gp-1").json()
     assert shared["markdown"] == VIEW["markdown"] and "quality" not in shared and "user_id" not in shared

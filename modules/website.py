@@ -185,7 +185,7 @@ async def analyze_website(url: str) -> dict:
 
     # Detect domain ownership change — Wayback's first_seen can predate
     # the CURRENT product by many years if a previous owner used the
-    # domain. Iris 2026-06-18: analook.com reported first_seen=2007 but
+    # domain. Iris 2026-06-18: anyrival.com reported first_seen=2007 but
     # she bought the domain in 2026-04. Look for a >2-year gap in the
     # raw snapshot timeline; if found, the period AFTER the gap is the
     # current operation window. Report that as "current_owner_since".

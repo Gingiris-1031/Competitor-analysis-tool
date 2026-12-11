@@ -96,7 +96,7 @@ async def _analook_lifespan(app_):
 # EXPOSE_API_DOCS=1 to re-enable locally when you need the Swagger UI.
 _EXPOSE_API_DOCS = os.environ.get("EXPOSE_API_DOCS", "").lower() in ("1", "true", "yes")
 app = FastAPI(
-    title="Analook — 竞品情报分析",
+    title="AnyRival — 竞品情报分析",
     lifespan=_analook_lifespan,
     docs_url="/docs" if _EXPOSE_API_DOCS else None,
     redoc_url="/redoc" if _EXPOSE_API_DOCS else None,
@@ -278,25 +278,32 @@ async def ai_crawler_log(request: Request, call_next):
     return response
 
 
-# ── apex → www canonical redirect ────────────────────────────────────────
-# Single-hop 301 from analook.com → www.analook.com for SEO canonicalization.
-# Fly.io (and Railway before it) terminate TLS at the edge, so request.url
-# reports scheme="http" even when the client used HTTPS. We honor the
-# `X-Forwarded-Proto` header (set by the edge proxy) to rebuild the URL
-# with the correct scheme — otherwise Google sees a 2-hop redirect chain
-# (https://apex → http://www → https://www) which dilutes link equity.
+# ── canonical host redirect ─────────────────────────────────────────────
+# Single-hop 301 to https://www.anyrival.com for the apex and for the old analook.com hosts.
+# Fly.io terminates TLS at the edge, so request.url reports scheme="http"; always redirect to https.
+# On the old hosts only page loads move: APIs, MCP, webhooks, the auth return (?code=) and the sign-in handoff page keep working
+# there because existing clients and callbacks may not follow a 301.
+_CANONICAL_HOST = "www.anyrival.com"
+_OLD_HOSTS = {"analook.com", "www.analook.com"}
+_OLD_HOST_KEEP = ("/api/", "/mcp", "/internal/", "/.well-known/", "/auth-handoff.html")
+
+
 @app.middleware("http")
-async def apex_to_www_redirect(request: Request, call_next):
+async def canonical_host_redirect(request: Request, call_next):
     host = (request.headers.get("host") or "").lower().split(":")[0]
-    if host == "analook.com":
-        scheme = request.headers.get("x-forwarded-proto", "https").split(",")[0].strip() or "https"
-        path = request.url.path
+    path = request.url.path
+    move = host == "anyrival.com" or (
+        host in _OLD_HOSTS
+        and request.method in ("GET", "HEAD")
+        and not path.startswith(_OLD_HOST_KEEP)
+        and "code" not in request.query_params
+    )
+    if move:
         query = f"?{request.url.query}" if request.url.query else ""
-        url = f"{scheme}://www.analook.com{path}{query}"
         return JSONResponse(
             content=None,
             status_code=301,
-            headers={"Location": url, "Cache-Control": "public, max-age=86400"},
+            headers={"Location": f"https://{_CANONICAL_HOST}{path}{query}", "Cache-Control": "public, max-age=86400"},
         )
     return await call_next(request)
 
@@ -557,8 +564,8 @@ async def create_checkout_session(request: Request):
                                  "code": "PREVIEW_EXPIRED"}, status_code=409)
         metadata = {"preview_id": preview_id}
 
-    success_url = body.get("success_url", "https://www.analook.com/?payment=success")
-    cancel_url = body.get("cancel_url", "https://www.analook.com/pricing.html?payment=canceled")
+    success_url = body.get("success_url", "https://www.anyrival.com/?payment=success")
+    cancel_url = body.get("cancel_url", "https://www.anyrival.com/pricing.html?payment=canceled")
 
     if _PAYMENT_PROVIDER == "clink":
         result = await clink_create_checkout(
@@ -806,7 +813,7 @@ async def revoke_api_key(key_id: str, request: Request):
     sb.table("api_keys").update({"revoked_at": "now()"}).eq("id", key_id).eq("user_id", user["id"]).execute()
     return JSONResponse({"ok": True})
 # ---------------------------------------------------------------------------
-# MCP API key management — keys are issued by Analook and stored only as
+# MCP API key management — keys are issued by AnyRival and stored only as
 # SHA-256 hashes in InsForge. The raw value is returned once on creation.
 # ---------------------------------------------------------------------------
 class McpKeyCreateRequest(BaseModel):
@@ -1298,7 +1305,7 @@ async def _start_report_v2(request: Request, kind: str):
         return JSONResponse({
             "error": _msg(f"Not enough credits: {_REPORT_V2_LABELS_EN[kind]} needs {required} credits",
                           f"积分不足（{_REPORT_V2_LABELS[kind]}需要 {required} 积分）"), "code": "CREDITS_EXHAUSTED",
-            "required_credits": required, "upgrade_url": "https://www.analook.com/pricing.html",
+            "required_credits": required, "upgrade_url": "https://www.anyrival.com/pricing.html",
         }, status_code=402)
     if cached:
         job_id = report_v2.start_cached(user, spec, charged["charge"], cached, _persist_report_v2, surface="web")
@@ -1527,7 +1534,7 @@ async def share_report_v2(job_id: str, request: Request):
                             status_code=503)
     lang = (body or {}).get("lang") if (body or {}).get("lang") in ("en", "zh") else view.get("lang")
     prefix = "/zh" if lang == "zh" else ""
-    return {"shared": enabled, "url": f"https://www.analook.com{prefix}/growth-plan.html?job={job_id}&shared=1"}
+    return {"shared": enabled, "url": f"https://www.anyrival.com{prefix}/growth-plan.html?job={job_id}&shared=1"}
 
 
 @app.get("/api/v2/report/{job_id}/export")
@@ -1689,7 +1696,7 @@ async def share_audit_page(job_id: str):
     try:
         with open("static/share-audit.html", "r", encoding="utf-8") as f:
             html = f.read()
-        og_url = f"https://www.analook.com/api/og/audit/{job_id}.png"
+        og_url = f"https://www.anyrival.com/api/og/audit/{job_id}.png"
         # Swap both og:image and twitter:image content values
         html = _re_inj.sub(
             r'(<meta[^>]+(?:property="og:image"|name="twitter:image")[^>]+content=")[^"]*"',
@@ -1727,7 +1734,7 @@ async def og_card_audit(job_id: str):
 
     # Pull product name + URL from the same data sources /api/share/audit uses.
     product_name = "your product"
-    audit_url = "analook.com"
+    audit_url = "anyrival.com"
     score_band = None
     key_stats: list = []
     try:
@@ -2439,7 +2446,7 @@ async def partner_apply(request: Request):
 
 @app.post("/api/profile/referral")
 async def submit_referral_source(request: Request):
-    """Record where the user heard about Analook.
+    """Record where the user heard about AnyRival.
 
     Body: {"source": "twitter" | "linkedin" | "google_search" | "geo" |
                      "referral" | "other",
@@ -3011,8 +3018,8 @@ async def get_share_info(job_id: str):
     share_url = f"{base_url}?{utm}"
 
     _en = (lang or "").lower().startswith("en")
-    share_text = (f"🔍 {product_name} — Competitor Research Report · Powered by Analook"
-                  if _en else f"🔍 {product_name} 竞品调研报告 — Powered by Analook")
+    share_text = (f"🔍 {product_name} — Competitor Research Report · Powered by AnyRival"
+                  if _en else f"🔍 {product_name} 竞品调研报告 — Powered by AnyRival")
     return {
         "job_id": job_id,
         "product_name": product_name,
@@ -3142,14 +3149,14 @@ async def _lookup_report_meta(job_id: str):
 def _report_seo(product_name: str, domain: str, zh: bool):
     """Build (title, description) for a competitor-analysis report page."""
     if zh:
-        title = f"{product_name} 竞品分析报告 2026 — 流量 / SEO / 增长策略 | Analook"
+        title = f"{product_name} 竞品分析报告 2026 — 流量 / SEO / 增长策略 | AnyRival"
         desc = (f"{product_name}（{domain}）的完整竞品情报：自然流量估算、SEO 关键词布局、"
-                f"社媒声量、定价与增长策略。由 Analook 用 15 个数据源在 60 秒内生成。")
+                f"社媒声量、定价与增长策略。由 AnyRival 用 15 个数据源在 60 秒内生成。")
     else:
-        title = f"{product_name} Competitor Analysis 2026 — Traffic, SEO & Growth Strategy | Analook"
+        title = f"{product_name} Competitor Analysis 2026 — Traffic, SEO & Growth Strategy | AnyRival"
         desc = (f"Full competitive intelligence on {product_name} ({domain}): organic traffic "
                 f"estimates, SEO keyword footprint, social reach, pricing and growth strategy. "
-                f"Generated by Analook across 15 data sources in 60 seconds.")
+                f"Generated by AnyRival across 15 data sources in 60 seconds.")
     return title, desc
 
 
@@ -3164,7 +3171,7 @@ async def _serve_report_shell(shell_path: str, job_id: str, zh: bool):
         meta = await _lookup_report_meta(job_id)
         if not meta:
             lang = "zh-CN" if zh else "en"
-            title = "报告不存在 | Analook" if zh else "Report not found | Analook"
+            title = "报告不存在 | AnyRival" if zh else "Report not found | AnyRival"
             message = "该报告不存在或已被删除。" if zh else "This report does not exist or has been removed."
             home, reports = ("/zh/", "/zh/reports/") if zh else ("/", "/reports/")
             cta = "看样例报告 →" if zh else "Browse sample reports →"
@@ -3185,7 +3192,7 @@ async def _serve_report_shell(shell_path: str, job_id: str, zh: bool):
                     '.top a{color:#000}.brand{font-size:28px;text-decoration:none}h1{font-weight:400;font-size:34px;margin:28px 0 10px}'
                     'p{font-size:17px;line-height:1.6}.cta{display:inline-block;margin-top:12px;padding:12px 22px;background:#000;'
                     'color:#fff;border-radius:999px;text-decoration:none}</style></head>'
-                    f'<body><main><div class="s"></div><div class="b"><div class="top"><a class="brand" href="{home}">Analook</a>'
+                    f'<body><main><div class="s"></div><div class="b"><div class="top"><a class="brand" href="{home}">AnyRival</a>'
                     f'<a href="{other}" hreflang="{"en" if zh else "zh"}">{"EN" if zh else "中文"}</a></div>'
                     f'<h1>{title.split(" | ")[0]}</h1><p>{message}</p><a class="cta" href="{reports}">{cta}</a></div></main></body></html>'
                 ),
@@ -3200,7 +3207,7 @@ async def _serve_report_shell(shell_path: str, job_id: str, zh: bool):
             .netloc.lower().replace("www.", "") or name
         title, desc = _report_seo(name, domain, zh)
         path = f"/zh/report/{job_id}" if zh else f"/report/{job_id}"
-        canonical = f"https://www.analook.com{path}"
+        canonical = f"https://www.anyrival.com{path}"
         e = _html.escape
         # 1) title
         htmldoc = _seo_re.sub(r"<title>.*?</title>", f"<title>{e(title)}</title>", htmldoc, count=1, flags=_seo_re.S)
@@ -3228,22 +3235,22 @@ async def _serve_report_shell(shell_path: str, job_id: str, zh: bool):
             "about": {"@type": "Organization", "name": name,
                       "url": (raw_url if raw_url.startswith("http") else f"https://{domain}")},
             "isPartOf": {"@type": "CollectionPage", "name": "Competitor Intelligence Reports",
-                         "url": "https://www.analook.com/reports/"},
-            "publisher": {"@type": "Organization", "name": "Analook",
-                          "url": "https://www.analook.com",
+                         "url": "https://www.anyrival.com/reports/"},
+            "publisher": {"@type": "Organization", "name": "AnyRival", "alternateName": "Analook",
+                          "url": "https://www.anyrival.com",
                           "logo": {"@type": "ImageObject",
-                                   "url": "https://www.analook.com/assets/favicon-192x192.png"}},
+                                   "url": "https://www.anyrival.com/assets/favicon-192x192.png"}},
         }
         crumbs = {
             "@context": "https://schema.org", "@type": "BreadcrumbList",
             "itemListElement": [
                 {"@type": "ListItem", "position": 1, "name": "Reports",
-                 "item": "https://www.analook.com/reports/"},
+                 "item": "https://www.anyrival.com/reports/"},
                 {"@type": "ListItem", "position": 2, "name": f"{name} Analysis", "item": canonical},
             ],
         }
-        alt_en = f"https://www.analook.com/report/{job_id}"
-        alt_zh = f"https://www.analook.com/zh/report/{job_id}"
+        alt_en = f"https://www.anyrival.com/report/{job_id}"
+        alt_zh = f"https://www.anyrival.com/zh/report/{job_id}"
         inject = (
             f'<script type="application/ld+json">{_json.dumps(jsonld, ensure_ascii=False)}</script>\n'
             f'<script type="application/ld+json">{_json.dumps(crumbs, ensure_ascii=False)}</script>\n'
@@ -3294,7 +3301,7 @@ async def _serve_gallery(shell_path: str, zh: bool):
             lambda m: m.group(1) + "\n" + cards,
             htmldoc, count=1)
         # Comprehensive ItemList schema (the static one hardcoded only 3).
-        base = "https://www.analook.com"
+        base = "https://www.anyrival.com"
         items = []
         for i, r in enumerate(reports, 1):
             rid = r["id"]
@@ -3306,7 +3313,7 @@ async def _serve_gallery(shell_path: str, zh: bool):
                           "name": f'{r.get("product_name") or r.get("domain")} Analysis',
                           "url": u})
         itemlist = {"@context": "https://schema.org", "@type": "ItemList",
-                    "name": "Analook Competitor Intelligence Reports",
+                    "name": "AnyRival Competitor Intelligence Reports",
                     "numberOfItems": len(items), "itemListElement": items}
         htmldoc = htmldoc.replace(
             "</head>",
@@ -3354,11 +3361,11 @@ async def dynamic_sitemap():
                 continue  # noindex share pages
             lastmod = r.get("created_at") or today
             extra.append(
-                f"  <url><loc>https://www.analook.com/report/{rid}</loc>"
+                f"  <url><loc>https://www.anyrival.com/report/{rid}</loc>"
                 f"<lastmod>{lastmod}</lastmod><changefreq>monthly</changefreq>"
                 f"<priority>0.6</priority>"
-                f'<xhtml:link rel="alternate" hreflang="en" href="https://www.analook.com/report/{rid}"/>'
-                f'<xhtml:link rel="alternate" hreflang="zh" href="https://www.analook.com/zh/report/{rid}"/>'
+                f'<xhtml:link rel="alternate" hreflang="en" href="https://www.anyrival.com/report/{rid}"/>'
+                f'<xhtml:link rel="alternate" hreflang="zh" href="https://www.anyrival.com/zh/report/{rid}"/>'
                 "</url>")
         if extra and "</urlset>" in xml:
             # Ensure the xhtml namespace is present for hreflang alternates.

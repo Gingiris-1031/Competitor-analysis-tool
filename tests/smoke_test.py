@@ -1,9 +1,9 @@
 """
-Analook 冒烟测试 — 每次推代码前自动运行
+AnyRival 冒烟测试 — 每次推代码前自动运行
 用法:
   python tests/smoke_test.py                        # 默认测 localhost:8000
-  BASE_URL=https://analook.com python tests/smoke_test.py
-  python tests/smoke_test.py --url https://analook.com --domain affine.pro
+  BASE_URL=https://anyrival.com python tests/smoke_test.py
+  python tests/smoke_test.py --url https://anyrival.com --domain affine.pro
 """
 import argparse
 import json
@@ -188,7 +188,7 @@ def main():
     domain = args.domain
 
     print(f"\n{BOLD}{'='*60}{RESET}")
-    print(f"{BOLD}  Analook 冒烟测试{RESET}")
+    print(f"{BOLD}  AnyRival 冒烟测试{RESET}")
     print(f"  BASE_URL : {base}")
     print(f"  Domain   : {domain}")
     print(f"{BOLD}{'='*60}{RESET}")

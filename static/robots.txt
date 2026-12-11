@@ -1,4 +1,4 @@
-# Analook — Allow search engines and AI crawlers
+# AnyRival — Allow search engines and AI crawlers
 User-agent: *
 Allow: /
 Disallow: /api/
@@ -25,4 +25,4 @@ Allow: /
 User-agent: Bingbot
 Allow: /
 
-Sitemap: https://www.analook.com/sitemap.xml
+Sitemap: https://www.anyrival.com/sitemap.xml

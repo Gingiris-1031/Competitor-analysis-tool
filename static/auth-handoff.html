@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en"><meta charset="utf-8"/><meta name="robots" content="noindex, nofollow"/><meta name="referrer" content="no-referrer"/><title>AnyRival (formerly Analook)</title>
+<body><script>
+// Sign-in handoff, no analytics on this page. On www.analook.com it reads the saved session and sends it in the
+// URL fragment (never sent to a server) to this page on www.anyrival.com, which saves it and goes back to `next`.
+(function () {
+  var KEY = 'sb-miscpkgclgixmqjftscl-auth-token';
+  function safeNext(n) { return typeof n === 'string' && /^\/(?![\/\\])[^#]*$/.test(n) ? n : '/'; }
+  if (/(^|\.)analook\.com$/.test(location.hostname)) {
+    var next = '/', payload = 'none';
+    try { next = safeNext(new URLSearchParams(location.search).get('next')); } catch (e) {}
+    try {
+      var raw = localStorage.getItem(KEY), s = JSON.parse(raw || 'null');
+      if (s && s.access_token && s.refresh_token) payload = encodeURIComponent(btoa(unescape(encodeURIComponent(raw))));
+    } catch (e) {}
+    location.replace('https://www.anyrival.com/auth-handoff.html#analook_handoff=' + payload + '&next=' + encodeURIComponent(next));
+    return;
+  }
+  var h = new URLSearchParams(location.hash.slice(1)), dest = safeNext(h.get('next')), saved = false;
+  history.replaceState(null, '', location.pathname);
+  try { localStorage.setItem('analook_handoff_checked', '1'); } catch (e) {}
+  try {
+    var p = h.get('analook_handoff');
+    if (p && p !== 'none') {
+      var json = decodeURIComponent(escape(atob(p))), s2 = JSON.parse(json);
+      if (s2 && s2.access_token && s2.refresh_token && !localStorage.getItem(KEY)) { localStorage.setItem(KEY, json); saved = true; }
+    }
+  } catch (e) {}
+  if (!saved) { try { sessionStorage.setItem('analook_open_signin', '1'); } catch (e) {} }
+  location.replace(dest);
+})();
+</script></body></html>

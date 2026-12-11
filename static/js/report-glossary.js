@@ -1,4 +1,4 @@
-/* Analook report glossary.
+/* AnyRival report glossary.
  *
  * Keep metric definitions here rather than inside renderer templates. This is
  * the single reviewable knowledge source for field help in both EN and ZH.

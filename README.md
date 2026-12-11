@@ -1,29 +1,29 @@
 <div align="center">
 
-<img src="https://www.analook.com/assets/favicon-512x512.png" alt="Analook Logo" width="120" />
+<img src="https://www.anyrival.com/assets/favicon-512x512.png" alt="AnyRival Logo" width="120" />
 
-# Analook — 竞品情报分析工具
+# AnyRival — 竞品情报分析工具
 
 ### 30 秒看透任何竞品 · AI-powered competitor intelligence for indie hackers & growth teams
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
-[![Website](https://img.shields.io/badge/Live-analook.com-blue)](https://www.analook.com)
+[![Website](https://img.shields.io/badge/Live-anyrival.com-blue)](https://www.anyrival.com)
 [![Skills on ClawHub](https://img.shields.io/badge/Skills-clawhub.ai%2Fuser%2Fgingiris-purple)](https://clawhub.ai/gingiris-1031)
 [![Deployed on Railway](https://img.shields.io/badge/Deploy-Railway-blueviolet)](https://railway.app)
 
-**[English](#english) | [中文](#中文版)** · **[🤖 MCP Server](#-remote-mcp-server)** · **[📖 Docs](https://www.analook.com/docs/mcp.html)**
+**[English](#english) | [中文](#中文版)** · **[🤖 MCP Server](#-remote-mcp-server)** · **[📖 Docs](https://www.anyrival.com/docs/mcp.html)**
 
 </div>
 
 ## 🤖 Remote MCP Server
 
-Analook is available as a **Remote MCP server** — use it from Claude Desktop, Cursor, or any MCP-compatible client. No install, no local process.
+AnyRival is available as a **Remote MCP server** — use it from Claude Desktop, Cursor, or any MCP-compatible client. No install, no local process.
 
 ```json
 {
   "mcpServers": {
-    "analook": {
-      "url": "https://www.analook.com/mcp",
+    "anyrival": {
+      "url": "https://www.anyrival.com/mcp",
       "headers": { "Authorization": "Bearer <YOUR_ANALOOK_TOKEN>" }
     }
   }
@@ -32,7 +32,7 @@ Analook is available as a **Remote MCP server** — use it from Claude Desktop, 
 
 **5 tools**: `analyze_competitor`, `get_report_status`, `get_report`, `get_report_markdown`, `list_my_reports`.
 
-Full docs & token instructions → **[analook.com/docs/mcp](https://www.analook.com/docs/mcp.html)**
+Full docs & token instructions → **[anyrival.com/docs/mcp](https://www.anyrival.com/docs/mcp.html)**
 
 ---
 
@@ -42,7 +42,7 @@ Full docs & token instructions → **[analook.com/docs/mcp](https://www.analook.
 
 ## Table of Contents
 
-- [What is Analook](#what-is-analook)
+- [What is AnyRival](#what-is-analook)
 - [Live Demo](#-live-demo)
 - [Analysis Modules](#-analysis-modules)
 - [AI Insights Depth](#-ai-insights-depth)
@@ -88,11 +88,11 @@ Full docs & token instructions → **[analook.com/docs/mcp](https://www.analook.
 
 ---
 
-## What is Analook?
+## What is AnyRival?
 
-**Analook** is an open-source AI-powered competitor intelligence tool built by [Iris](https://gingiris.tools), former cofounder & COO of [AFFiNE](https://github.com/toeverything/AFFiNE) (60k+ stars).
+**AnyRival** is an open-source AI-powered competitor intelligence tool built by [Iris](https://gingiris.tools), former cofounder & COO of [AFFiNE](https://github.com/toeverything/AFFiNE) (60k+ stars).
 
-Enter any product URL. In ~30 seconds, Analook runs a **7-module parallel analysis pipeline** and returns a structured deep-dive report — growth strategy, traffic signals, social footprint, ProductHunt history, AI insights, and more.
+Enter any product URL. In ~30 seconds, AnyRival runs a **7-module parallel analysis pipeline** and returns a structured deep-dive report — growth strategy, traffic signals, social footprint, ProductHunt history, AI insights, and more.
 
 Built for:
 - **Indie hackers** validating a market before building
@@ -114,13 +114,13 @@ Built for:
 
 ### What's Inside
 
-This repo is the production backend powering **[analook.com](https://www.analook.com)**:
+This repo is the production backend powering **[anyrival.com](https://www.anyrival.com)**:
 
 - **`app.py`** — FastAPI orchestrator: parallel analysis pipeline, job state, streaming, credit gating
 - **`modules/`** — analysis engines (traffic, social, Product Hunt, growth analysis, AI summary) plus the Supabase client, payment integrations, and the MCP server (`mcp_app.py`)
 - **`migrations/`** — Supabase SQL migrations (auth/credits/promo codes/attribution)
 - **`scripts/`** — operational tooling: user metrics, attribution reports, EDM campaigns
-- **`static/`** — the web UI served at analook.com
+- **`static/`** — the web UI served at anyrival.com
 - **`tests/`** + `Dockerfile` — regression suite and container build
 
 Stack: **FastAPI + Supabase** (auth, credits, report storage), deployed via Docker.
@@ -129,7 +129,7 @@ Stack: **FastAPI + Supabase** (auth, credits, report storage), deployed via Dock
 
 ## 🔗 Live Demo
 
-**[analook.com](https://www.analook.com)** — Free to use. No login required.
+**[anyrival.com](https://www.anyrival.com)** — Free to use. No login required.
 
 Try with: `lovable.dev` · `linear.app` · `notion.so` · `cursor.com`
 
@@ -159,7 +159,7 @@ Try with: `lovable.dev` · `linear.app` · `notion.so` · `cursor.com`
 
 ## 🧠 AI Insights Depth
 
-Analook's AI module goes beyond surface-level summaries. Each report includes:
+AnyRival's AI module goes beyond surface-level summaries. Each report includes:
 
 1. **产品定位与 ICP** — Target user profiles, market positioning, who actually pays
 2. **商业模式拆解** — Pricing model, conversion hypothesis, revenue estimate range
@@ -252,7 +252,7 @@ The app is Dockerized and uses **Nixpacks** on Railway (Python 3.13).
 
 ## ⭐ Star This Repo
 
-If Analook saved you hours of manual research, a ⭐ helps others discover it!
+If AnyRival saved you hours of manual research, a ⭐ helps others discover it!
 
 ---
 
@@ -271,9 +271,9 @@ If Analook saved you hours of manual research, a ⭐ helps others discover it!
 
 ## 中文版
 
-### Analook 是什么？
+### AnyRival 是什么？
 
-**Analook** 是一个开源 AI 竞品情报工具，由 [AFFiNE](https://github.com/toeverything/AFFiNE)（60k+ stars）联创 & 前 COO Iris 构建。
+**AnyRival** 是一个开源 AI 竞品情报工具，由 [AFFiNE](https://github.com/toeverything/AFFiNE)（60k+ stars）联创 & 前 COO Iris 构建。
 
 输入任意产品网址，30 秒内生成一份结构化竞品深度报告——包含增长策略、流量信号、社交足迹、ProductHunt 历史、AI 洞察等全套数据。
 

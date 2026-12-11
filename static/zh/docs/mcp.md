@@ -1,18 +1,18 @@
-# Analook MCP 使用指南
+# AnyRival MCP 使用指南
 
-Analook 是 Gingiris 出品的竞品研究与增长诊断工具。接上 Analook MCP 后，Claude Code、Cursor、Codex、Claude Desktop、VS Code、Windsurf 等 MCP 客户端可以直接发起 Analook 调研、读取报告。报告里每个数字都带来源链接、日期和置信度，缺的数据会写明缺失。
+AnyRival 是 Gingiris 出品的竞品研究与增长诊断工具。接上 AnyRival MCP 后，Claude Code、Cursor、Codex、Claude Desktop、VS Code、Windsurf 等 MCP 客户端可以直接发起 AnyRival 调研、读取报告。报告里每个数字都带来源链接、日期和置信度，缺的数据会写明缺失。
 
-- 接入地址：`https://www.analook.com/mcp/`（Streamable HTTP）
-- 认证：`Authorization: Bearer anl_mcp_...`（在 https://www.analook.com/zh/docs/mcp.html#key 创建密钥）
+- 接入地址：`https://www.anyrival.com/mcp/`（Streamable HTTP）
+- 认证：`Authorization: Bearer anl_mcp_...`（在 https://www.anyrival.com/zh/docs/mcp.html#key 创建密钥）
 - 计费：网页、API 和同一账号下所有 MCP 密钥共用一个积分余额
-- 带一键安装按钮的接入页：https://www.analook.com/zh/docs/mcp.html
+- 带一键安装按钮的接入页：https://www.anyrival.com/zh/docs/mcp.html
 
 ## 给 AI 智能体的说明
 
-如果用户让你接入 Analook，按以下步骤做：
+如果用户让你接入 AnyRival，按以下步骤做：
 
-1. 请用户在 https://www.analook.com/zh/docs/mcp.html#key 创建 MCP 密钥，由用户自己填进 MCP 客户端配置或环境变量。密钥以 `anl_mcp_` 开头。不要让用户把密钥贴在对话里，也不要把密钥写进项目文件或提交到代码库。
-2. 按你所在的客户端，用下面「接入客户端」里的命令或配置添加服务器。地址要带结尾斜杠：`https://www.analook.com/mcp/`。
+1. 请用户在 https://www.anyrival.com/zh/docs/mcp.html#key 创建 MCP 密钥，由用户自己填进 MCP 客户端配置或环境变量。密钥以 `anl_mcp_` 开头。不要让用户把密钥贴在对话里，也不要把密钥写进项目文件或提交到代码库。
+2. 按你所在的客户端，用下面「接入客户端」里的命令或配置添加服务器。地址要带结尾斜杠：`https://www.anyrival.com/mcp/`。
 3. 工具在新会话开始时加载。请用户重启客户端或新开对话，再调用 `get_balance` 确认连上了。
 4. 调用付费工具前，先调 `estimate_cost`，告诉用户要花多少积分。
 5. 耗时长的任务会返回 `job_id`，每 30–60 秒用对应的读取工具查一次进度。读取免费。
@@ -20,10 +20,10 @@ Analook 是 Gingiris 出品的竞品研究与增长诊断工具。接上 Analook
 
 ## 5 分钟上手
 
-1. 登录 https://www.analook.com，在 https://www.analook.com/zh/docs/mcp.html#key 创建 MCP 密钥。完整密钥只显示一次。
+1. 登录 https://www.anyrival.com，在 https://www.anyrival.com/zh/docs/mcp.html#key 创建 MCP 密钥。完整密钥只显示一次。
 2. 按下面的方法接入客户端。
-3. 新开一个对话，输入：「用 Analook 查一下我的积分余额。」
-4. 再试：「用 Analook 快速扫描 linear.app，总结 3 条发现并附上来源。」这一步扣 15 积分，约 1 分钟。新账号注册送 30 积分。
+3. 新开一个对话，输入：「用 AnyRival 查一下我的积分余额。」
+4. 再试：「用 AnyRival 快速扫描 linear.app，总结 3 条发现并附上来源。」这一步扣 15 积分，约 1 分钟。新账号注册送 30 积分。
 
 ## 接入客户端
 
@@ -32,7 +32,7 @@ Analook 是 Gingiris 出品的竞品研究与增长诊断工具。接上 Analook
 ### Claude Code
 
 ```bash
-claude mcp add --transport http analook https://www.analook.com/mcp/ \
+claude mcp add --transport http anyrival https://www.anyrival.com/mcp/ \
   --header "Authorization: Bearer anl_mcp_YOUR_KEY"
 ```
 
@@ -45,27 +45,27 @@ claude mcp add --transport http analook https://www.analook.com/mcp/ \
 ```json
 {
   "mcpServers": {
-    "analook": {
-      "url": "https://www.analook.com/mcp/",
+    "anyrival": {
+      "url": "https://www.anyrival.com/mcp/",
       "headers": { "Authorization": "Bearer anl_mcp_YOUR_KEY" }
     }
   }
 }
 ```
 
-Cursor 设置 → MCP 里 analook 旁边亮绿点，说明工具已加载。
+Cursor 设置 → MCP 里 anyrival 旁边亮绿点，说明工具已加载。
 
 ### Codex
 
 加到 `~/.codex/config.toml`：
 
 ```toml
-[mcp_servers.analook]
-url = "https://www.analook.com/mcp/"
-bearer_token_env_var = "ANALOOK_MCP_KEY"
+[mcp_servers.anyrival]
+url = "https://www.anyrival.com/mcp/"
+bearer_token_env_var = "ANYRIVAL_MCP_KEY"
 ```
 
-再在终端里设置密钥，例如 `export ANALOOK_MCP_KEY=anl_mcp_YOUR_KEY`。这一行不要写进 `config.toml`。
+再在终端里设置密钥，例如 `export ANYRIVAL_MCP_KEY=anl_mcp_YOUR_KEY`。这一行不要写进 `config.toml`。
 
 ### Claude Desktop
 
@@ -74,10 +74,10 @@ Claude Desktop 的配置文件只能启动本地服务器，所以要通过 `mcp
 ```json
 {
   "mcpServers": {
-    "analook": {
+    "anyrival": {
       "command": "npx",
-      "args": ["-y", "mcp-remote", "https://www.analook.com/mcp/", "--header", "Authorization:${ANALOOK_AUTH}"],
-      "env": { "ANALOOK_AUTH": "Bearer anl_mcp_YOUR_KEY" }
+      "args": ["-y", "mcp-remote", "https://www.anyrival.com/mcp/", "--header", "Authorization:${ANYRIVAL_AUTH}"],
+      "env": { "ANYRIVAL_AUTH": "Bearer anl_mcp_YOUR_KEY" }
     }
   }
 }
@@ -92,13 +92,13 @@ Claude Desktop 的配置文件只能启动本地服务器，所以要通过 `mcp
 ```json
 {
   "inputs": [
-    { "type": "promptString", "id": "analook-key", "description": "Analook MCP key", "password": true }
+    { "type": "promptString", "id": "anyrival-key", "description": "AnyRival MCP key", "password": true }
   ],
   "servers": {
-    "analook": {
+    "anyrival": {
       "type": "http",
-      "url": "https://www.analook.com/mcp/",
-      "headers": { "Authorization": "Bearer ${input:analook-key}" }
+      "url": "https://www.anyrival.com/mcp/",
+      "headers": { "Authorization": "Bearer ${input:anyrival-key}" }
     }
   }
 }
@@ -111,8 +111,8 @@ Claude Desktop 的配置文件只能启动本地服务器，所以要通过 `mcp
 ```json
 {
   "mcpServers": {
-    "analook": {
-      "serverUrl": "https://www.analook.com/mcp/",
+    "anyrival": {
+      "serverUrl": "https://www.anyrival.com/mcp/",
       "headers": { "Authorization": "Bearer anl_mcp_YOUR_KEY" }
     }
   }
@@ -121,7 +121,7 @@ Claude Desktop 的配置文件只能启动本地服务器，所以要通过 `mcp
 
 ### 其他客户端
 
-支持远程 MCP（Streamable HTTP）的客户端都能用：地址填 `https://www.analook.com/mcp/`，请求头带 `Authorization: Bearer anl_mcp_YOUR_KEY`。
+支持远程 MCP（Streamable HTTP）的客户端都能用：地址填 `https://www.anyrival.com/mcp/`，请求头带 `Authorization: Bearer anl_mcp_YOUR_KEY`。
 
 ## 工具
 
@@ -160,19 +160,19 @@ Claude Desktop 的配置文件只能启动本地服务器，所以要通过 `mcp
 
 **1 分钟摸清一个竞品**
 
-> 用 Analook 快速扫描 notion.so，给我 3 条发现和来源，并标出哪些是低置信度。
+> 用 AnyRival 快速扫描 notion.so，给我 3 条发现和来源，并标出哪些是低置信度。
 
 智能体会调用 `analyze_competitor(url="notion.so", lang="zh")`，用 `get_report_status` 查进度，再读 `get_report_markdown`。
 
 **诊断自己的产品**
 
-> 用 Analook 给 myproduct.com 做增长诊断，对标 linear.app 和 height.app，先告诉我要多少积分。
+> 用 AnyRival 给 myproduct.com 做增长诊断，对标 linear.app 和 height.app，先告诉我要多少积分。
 
 智能体会先调 `estimate_cost(task="run_growth_audit")`，再调 `run_growth_audit(url="myproduct.com", benchmark_urls=["linear.app","height.app"], lang="zh")`，然后用 `get_growth_audit` 查到状态变成 `completed` 或 `below_bar`。
 
 **拿到能直接执行的增长方案**
 
-> 用 Analook 给 myproduct.com 做增长方案，竞品是 lovable.dev 和 bolt.new，结论卡出来就先给我看。
+> 用 AnyRival 给 myproduct.com 做增长方案，竞品是 lovable.dev 和 bolt.new，结论卡出来就先给我看。
 
 智能体会调用 `run_growth_plan(own_url="myproduct.com", competitor_urls=["lovable.dev","bolt.new"])`，再用 `get_growth_plan` 查进度。结论卡会先于完整报告出来。
 
@@ -182,7 +182,7 @@ Claude Desktop 的配置文件只能启动本地服务器，所以要通过 `mcp
 - 任务开始时预扣积分，失败自动全额退回。
 - 增长诊断和增长方案没达到质量线（70 分且没有硬红线）也全额退回，任务状态为 `below_bar`。
 - 读取报告、进度、余额、用量和价格都免费。
-- 新账号送 30 积分。Pro $29/月含 350 积分；Team $99/月含 1,000 积分；单次充值 $15 起（150 积分）。详见 https://www.analook.com/zh/pricing.html。
+- 新账号送 30 积分。Pro $29/月含 350 积分；Team $99/月含 1,000 积分；单次充值 $15 起（150 积分）。详见 https://www.anyrival.com/zh/pricing.html。
 - 每个 MCP 密钥可以设置每月积分上限，超出时返回 `KEY_BUDGET_EXCEEDED`。
 
 ## 错误码
@@ -201,15 +201,15 @@ Claude Desktop 的配置文件只能启动本地服务器，所以要通过 `mcp
 
 - 每个客户端或设备单独建一个密钥，用客户端名字命名。
 - 密钥只存哈希值，完整密钥只在创建时显示一次。
-- 密钥泄露或设备丢失时，到 https://www.analook.com/zh/docs/mcp.html#key 撤销。用这个密钥的客户端会立刻失效，网页登录不受影响。
+- 密钥泄露或设备丢失时，到 https://www.anyrival.com/zh/docs/mcp.html#key 撤销。用这个密钥的客户端会立刻失效，网页登录不受影响。
 - 密钥只能读取自己账号的报告。公开样例报告是唯一共享的内容。
 
 ## 常见问题
 
-**需要装什么吗？** 不需要在本地跑服务器，Analook 在线上运行；只有 Claude Desktop 需要 `mcp-remote` 这个小工具中转。
+**需要装什么吗？** 不需要在本地跑服务器，AnyRival 在线上运行；只有 Claude Desktop 需要 `mcp-remote` 这个小工具中转。
 
 **MCP 比网页贵吗？** 不贵，同一任务在各个入口扣的积分一样。
 
-**能在浏览器里看报告吗？** 能。通过 MCP 跑的报告也会出现在你 analook.com 账号里。
+**能在浏览器里看报告吗？** 能。通过 MCP 跑的报告也会出现在你 anyrival.com 账号里。
 
 **找谁帮忙？** 加微信 15290810236，或到 https://gingiris.com 联系我们，附上 `job_id` 和出错的调用。

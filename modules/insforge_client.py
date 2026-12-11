@@ -1,4 +1,4 @@
-"""Server-only InsForge REST client for Analook's staged migration.
+"""Server-only InsForge REST client for AnyRival's staged migration.
 
 When SUPABASE_DATA_URL and SUPABASE_DATA_SERVICE_KEY are configured, business
 REST/RPC requests use the new Supabase project; token verification continues
@@ -160,7 +160,7 @@ async def verify_user_token(token: str) -> Optional[dict]:
 
 
 async def link_insforge_identity(user: dict) -> Optional[dict]:
-    """Resolve a verified InsForge user to its legacy Analook account.
+    """Resolve a verified InsForge user to its legacy AnyRival account.
 
     Identity creation remains entirely in InsForge Auth. This function only
     links an already verified identity to a pre-existing account with the same

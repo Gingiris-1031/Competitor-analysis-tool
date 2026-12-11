@@ -2,24 +2,24 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <!-- Core pages -->
   <url>
-    <loc>https://www.analook.com/</loc>
+    <loc>https://www.anyrival.com/</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <lastmod>2026-05-31</lastmod>
   </url>
   <url>
-    <loc>https://www.analook.com/pricing.html</loc>
+    <loc>https://www.anyrival.com/pricing.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://www.analook.com/open-source-growth-attribution.html</loc>
+    <loc>https://www.anyrival.com/open-source-growth-attribution.html</loc>
     <lastmod>2026-08-20</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://www.analook.com/zh/open-source-growth-attribution.html</loc>
+    <loc>https://www.anyrival.com/zh/open-source-growth-attribution.html</loc>
     <lastmod>2026-08-20</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
@@ -27,61 +27,61 @@
 
   <!-- BOFU: Comparison pages (high conversion) -->
   <url>
-    <loc>https://www.analook.com/compare/similarweb.html</loc>
+    <loc>https://www.anyrival.com/compare/similarweb.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
     <lastmod>2026-05-31</lastmod>
   </url>
   <url>
-    <loc>https://www.analook.com/compare/semrush.html</loc>
+    <loc>https://www.anyrival.com/compare/semrush.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
     <lastmod>2026-05-31</lastmod>
   </url>
   <url>
-    <loc>https://www.analook.com/compare/ahrefs.html</loc>
+    <loc>https://www.anyrival.com/compare/ahrefs.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
     <lastmod>2026-05-31</lastmod>
   </url>
   <url>
-    <loc>https://www.analook.com/compare/crayon.html</loc>
+    <loc>https://www.anyrival.com/compare/crayon.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
     <lastmod>2026-05-31</lastmod>
   </url>
   <url>
-    <loc>https://www.analook.com/compare/klue.html</loc>
+    <loc>https://www.anyrival.com/compare/klue.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
     <lastmod>2026-05-31</lastmod>
   </url>
   <url>
-    <loc>https://www.analook.com/compare/visualping.html</loc>
+    <loc>https://www.anyrival.com/compare/visualping.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
     <lastmod>2026-06-01</lastmod>
   </url>
   <url>
-    <loc>https://www.analook.com/compare/owler.html</loc>
+    <loc>https://www.anyrival.com/compare/owler.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
     <lastmod>2026-06-04</lastmod>
   </url>
   <url>
-    <loc>https://www.analook.com/compare/google-trends.html</loc>
+    <loc>https://www.anyrival.com/compare/google-trends.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
     <lastmod>2026-06-04</lastmod>
   </url>
   <url>
-    <loc>https://www.analook.com/compare/brand24.html</loc>
+    <loc>https://www.anyrival.com/compare/brand24.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
     <lastmod>2026-06-04</lastmod>
   </url>
   <url>
-    <loc>https://www.analook.com/compare/kompyte.html</loc>
+    <loc>https://www.anyrival.com/compare/kompyte.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
     <lastmod>2026-06-04</lastmod>
@@ -89,55 +89,55 @@
 
   <!-- BOFU: Programmatic alternative pages -->
   <url>
-    <loc>https://www.analook.com/alternatives/</loc>
+    <loc>https://www.anyrival.com/alternatives/</loc>
     <lastmod>2026-07-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://www.analook.com/alternatives/similarweb.html</loc>
+    <loc>https://www.anyrival.com/alternatives/similarweb.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
     <lastmod>2026-12-02</lastmod>
   </url>
   <url>
-    <loc>https://www.analook.com/alternatives/ahrefs.html</loc>
+    <loc>https://www.anyrival.com/alternatives/ahrefs.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
     <lastmod>2026-07-22</lastmod>
   </url>
   <url>
-    <loc>https://www.analook.com/alternatives/semrush.html</loc>
+    <loc>https://www.anyrival.com/alternatives/semrush.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
     <lastmod>2026-12-02</lastmod>
   </url>
   <url>
-    <loc>https://www.analook.com/alternatives/crayon.html</loc>
+    <loc>https://www.anyrival.com/alternatives/crayon.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
     <lastmod>2026-06-04</lastmod>
   </url>
   <url>
-    <loc>https://www.analook.com/alternatives/klue.html</loc>
+    <loc>https://www.anyrival.com/alternatives/klue.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
     <lastmod>2026-06-04</lastmod>
   </url>
   <url>
-    <loc>https://www.analook.com/alternatives/visualping.html</loc>
+    <loc>https://www.anyrival.com/alternatives/visualping.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
     <lastmod>2026-06-11</lastmod>
   </url>
   <url>
-    <loc>https://www.analook.com/alternatives/moz.html</loc>
+    <loc>https://www.anyrival.com/alternatives/moz.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
     <lastmod>2026-06-17</lastmod>
   </url>
   <url>
-    <loc>https://www.analook.com/alternatives/spyfu.html</loc>
+    <loc>https://www.anyrival.com/alternatives/spyfu.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
     <lastmod>2026-06-17</lastmod>
@@ -145,7 +145,7 @@
 
   <!-- Blog index (NEW 2026-05-27) -->
   <url>
-    <loc>https://www.analook.com/blog/</loc>
+    <loc>https://www.anyrival.com/blog/</loc>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
     <lastmod>2026-05-27</lastmod>
@@ -153,31 +153,31 @@
 
   <!-- MOFU: Blog posts (education + traffic) -->
   <url>
-    <loc>https://www.analook.com/blog/competitive-analysis-guide-2026.html</loc>
+    <loc>https://www.anyrival.com/blog/competitive-analysis-guide-2026.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
     <lastmod>2026-05-27</lastmod>
   </url>
   <url>
-    <loc>https://www.analook.com/blog/best-competitive-intelligence-tools-2026.html</loc>
+    <loc>https://www.anyrival.com/blog/best-competitive-intelligence-tools-2026.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
     <lastmod>2026-05-27</lastmod>
   </url>
   <url>
-    <loc>https://www.analook.com/blog/best-competitor-analysis-tools-2026.html</loc>
+    <loc>https://www.anyrival.com/blog/best-competitor-analysis-tools-2026.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
     <lastmod>2026-12-06</lastmod>
   </url>
   <url>
-    <loc>https://www.analook.com/blog/competitor-seo-analysis-guide.html</loc>
+    <loc>https://www.anyrival.com/blog/competitor-seo-analysis-guide.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
     <lastmod>2026-05-27</lastmod>
   </url>
   <url>
-    <loc>https://www.analook.com/blog/product-hunt-launch-strategy.html</loc>
+    <loc>https://www.anyrival.com/blog/product-hunt-launch-strategy.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
     <lastmod>2026-05-27</lastmod>
@@ -185,253 +185,253 @@
 
   <!-- Legal -->
   <url>
-    <loc>https://www.analook.com/terms.html</loc>
+    <loc>https://www.anyrival.com/terms.html</loc>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://www.analook.com/privacy.html</loc>
+    <loc>https://www.anyrival.com/privacy.html</loc>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
 
   <!-- Product surfaces (added 2026-04-29) -->
   <url>
-    <loc>https://www.analook.com/comparison.html</loc>
+    <loc>https://www.anyrival.com/comparison.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
     <lastmod>2026-05-31</lastmod>
   </url>
   <url>
-    <loc>https://www.analook.com/docs/mcp.html</loc>
+    <loc>https://www.anyrival.com/docs/mcp.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
     <lastmod>2026-05-31</lastmod>
   </url>
   <url>
-    <loc>https://www.analook.com/docs/mcp-guide.html</loc>
+    <loc>https://www.anyrival.com/docs/mcp-guide.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
     <lastmod>2026-05-31</lastmod>
   </url>
   <!-- Research / Authority pages (high citation potential for AI engines) -->
   <url>
-    <loc>https://www.analook.com/research/</loc>
+    <loc>https://www.anyrival.com/research/</loc>
     <lastmod>2026-08-25</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.analook.com/research/competitive-intelligence-market-2026.html</loc>
+    <loc>https://www.anyrival.com/research/competitive-intelligence-market-2026.html</loc>
     <lastmod>2026-12-10</lastmod>
     <changefreq>monthly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://www.analook.com/research/traffic-estimate-accuracy-small-sites.html</loc>
+    <loc>https://www.anyrival.com/research/traffic-estimate-accuracy-small-sites.html</loc>
     <lastmod>2026-12-14</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <!-- Growth Audit (revenue tool — Service + WebApplication + FAQPage schema) -->
   <url>
-    <loc>https://www.analook.com/growth-audit.html</loc>
+    <loc>https://www.anyrival.com/growth-audit.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.95</priority>
     <lastmod>2026-06-10</lastmod>
   </url>
   <!-- Growth Autopilot (subscription tier — recurring audit + weekly diff digest) -->
   <url>
-    <loc>https://www.analook.com/autopilot.html</loc>
+    <loc>https://www.anyrival.com/autopilot.html</loc>
     <changefreq>weekly</changefreq>
     <priority>0.95</priority>
     <lastmod>2026-06-11</lastmod>
   </url>
 
   <url>
-    <loc>https://www.analook.com/blog/how-to-find-competitor-traffic-sources.html</loc>
+    <loc>https://www.anyrival.com/blog/how-to-find-competitor-traffic-sources.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
     <lastmod>2026-12-05</lastmod>
   </url>
 
   <url>
-    <loc>https://www.analook.com/blog/competitive-analysis-template-2026.html</loc>
+    <loc>https://www.anyrival.com/blog/competitive-analysis-template-2026.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
     <lastmod>2026-06-11</lastmod>
   </url>
 
   <url>
-    <loc>https://www.analook.com/blog/how-to-track-competitor-pricing-changes.html</loc>
+    <loc>https://www.anyrival.com/blog/how-to-track-competitor-pricing-changes.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
     <lastmod>2026-12-05</lastmod>
   </url>
   <url>
-    <loc>https://www.analook.com/blog/competitor-product-hunt-launches-tracking.html</loc>
+    <loc>https://www.anyrival.com/blog/competitor-product-hunt-launches-tracking.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
     <lastmod>2026-06-11</lastmod>
   </url>
   <url>
-    <loc>https://www.analook.com/blog/competitive-intelligence-open-source-ai-commercialization.html</loc>
+    <loc>https://www.anyrival.com/blog/competitive-intelligence-open-source-ai-commercialization.html</loc>
     <lastmod>2026-08-04</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://www.analook.com/blog/competitor-research-for-yc-founders.html</loc>
+    <loc>https://www.anyrival.com/blog/competitor-research-for-yc-founders.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
     <lastmod>2026-06-11</lastmod>
   </url>
 
   <url>
-    <loc>https://www.analook.com/zh/growth-audit.html</loc>
+    <loc>https://www.anyrival.com/zh/growth-audit.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
     <lastmod>2026-06-18</lastmod>
   </url>
 
   <url>
-    <loc>https://www.analook.com/zh/pricing.html</loc>
+    <loc>https://www.anyrival.com/zh/pricing.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
     <lastmod>2026-06-25</lastmod>
   </url>
 
-  <url><loc>https://www.analook.com/reports/index.html</loc><lastmod>2026-06-23</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://www.analook.com/reports/linear.html</loc><lastmod>2026-06-23</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.analook.com/reports/cursor.html</loc><lastmod>2026-06-23</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.analook.com/reports/vercel.html</loc><lastmod>2026-06-23</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.anyrival.com/reports/index.html</loc><lastmod>2026-06-23</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://www.anyrival.com/reports/linear.html</loc><lastmod>2026-06-23</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.anyrival.com/reports/cursor.html</loc><lastmod>2026-06-23</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.anyrival.com/reports/vercel.html</loc><lastmod>2026-06-23</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
 
 
   <url>
-    <loc>https://www.analook.com/alternatives/alexa.html</loc>
+    <loc>https://www.anyrival.com/alternatives/alexa.html</loc>
     <lastmod>2026-06-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://www.analook.com/alternatives/ubersuggest.html</loc>
+    <loc>https://www.anyrival.com/alternatives/ubersuggest.html</loc>
     <lastmod>2026-06-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://www.analook.com/alternatives/wappalyzer.html</loc>
+    <loc>https://www.anyrival.com/alternatives/wappalyzer.html</loc>
     <lastmod>2026-06-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://www.analook.com/alternatives/brand24.html</loc>
+    <loc>https://www.anyrival.com/alternatives/brand24.html</loc>
     <lastmod>2026-06-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://www.analook.com/alternatives/owler.html</loc>
+    <loc>https://www.anyrival.com/alternatives/owler.html</loc>
     <lastmod>2026-06-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://www.analook.com/alternatives/kompyte.html</loc>
+    <loc>https://www.anyrival.com/alternatives/kompyte.html</loc>
     <lastmod>2026-06-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://www.analook.com/zh/reports/index.html</loc>
+    <loc>https://www.anyrival.com/zh/reports/index.html</loc>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
     <lastmod>2026-07-07</lastmod>
   </url>
 
-  <url><loc>https://www.analook.com/blog/competitor-keyword-analysis-guide.html</loc><lastmod>2026-07-14</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://www.analook.com/blog/competitive-benchmarking-guide.html</loc><lastmod>2026-07-14</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.anyrival.com/blog/competitor-keyword-analysis-guide.html</loc><lastmod>2026-07-14</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://www.anyrival.com/blog/competitive-benchmarking-guide.html</loc><lastmod>2026-07-14</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url>
-    <loc>https://www.analook.com/zh/</loc>
+    <loc>https://www.anyrival.com/zh/</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.analook.com/contact.html</loc>
+    <loc>https://www.anyrival.com/contact.html</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.analook.com/partners.html</loc>
+    <loc>https://www.anyrival.com/partners.html</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.analook.com/zh/partners.html</loc>
+    <loc>https://www.anyrival.com/zh/partners.html</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.analook.com/zh/contact.html</loc>
+    <loc>https://www.anyrival.com/zh/contact.html</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.analook.com/zh/comparison.html</loc>
+    <loc>https://www.anyrival.com/zh/comparison.html</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.analook.com/zh/blog/</loc>
+    <loc>https://www.anyrival.com/zh/blog/</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.analook.com/zh/privacy.html</loc>
+    <loc>https://www.anyrival.com/zh/privacy.html</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://www.analook.com/zh/terms.html</loc>
+    <loc>https://www.anyrival.com/zh/terms.html</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://www.analook.com/zh/docs/mcp.html</loc>
+    <loc>https://www.anyrival.com/zh/docs/mcp.html</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.analook.com/zh/docs/mcp-guide.html</loc>
+    <loc>https://www.anyrival.com/zh/docs/mcp-guide.html</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.analook.com/zh/autopilot.html</loc>
+    <loc>https://www.anyrival.com/zh/autopilot.html</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.analook.com/timeline.html</loc>
+    <loc>https://www.anyrival.com/timeline.html</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.analook.com/scorecard.html</loc>
+    <loc>https://www.anyrival.com/scorecard.html</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>

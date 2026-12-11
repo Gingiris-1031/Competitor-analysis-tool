@@ -15,7 +15,7 @@ class SemrushAlternativePageTest(unittest.TestCase):
     def test_core_search_surface_stays_stable(self):
         html = _html()
         self.assertIn(
-            '<link rel="canonical" href="https://www.analook.com/alternatives/semrush.html">',
+            '<link rel="canonical" href="https://www.anyrival.com/alternatives/semrush.html">',
             html,
         )
         self.assertIn("7 Best SEMrush Alternatives in 2026 (Free + Paid)", html)

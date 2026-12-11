@@ -20,12 +20,12 @@ class ApiErrorLanguageTests(unittest.TestCase):
         self.assertEqual("Please sign in first", self._error())
 
     def test_chinese_pages_get_chinese(self):
-        self.assertEqual("请先登录", self._error(referer="https://www.analook.com/zh/growth-plan.html"))
+        self.assertEqual("请先登录", self._error(referer="https://www.anyrival.com/zh/growth-plan.html"))
         self.assertEqual("请先登录", self._error(**{"accept-language": "zh-CN,zh;q=0.9"}))
 
     def test_english_page_wins_over_chinese_browser(self):
         self.assertEqual("Please sign in first", self._error(
-            referer="https://www.analook.com/growth-plan.html", **{"accept-language": "zh-CN"}))
+            referer="https://www.anyrival.com/growth-plan.html", **{"accept-language": "zh-CN"}))
 
 
     def test_accept_language_weights(self):

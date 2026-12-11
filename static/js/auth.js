@@ -2,7 +2,7 @@
 var _LANG_ZH = (typeof window !== 'undefined') && (window._ANALOOK_LANG === 'zh' || location.pathname.startsWith('/zh'));
 var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
 /**
- * auth.js — Analook Supabase Auth 模块
+ * auth.js — AnyRival Supabase Auth 模块
  * 暴露 window._analookAuth 供 app.js 使用
  */
 
@@ -28,6 +28,16 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
   // Sessions were saved under the project-ref key before auth moved to auth.analook.com; keep that key.
   const sb = createClient(SUPABASE_URL, SUPABASE_ANON, { auth: { storageKey: 'sb-miscpkgclgixmqjftscl-auth-token' } });
 
+  // Sign-ins saved on www.analook.com stay in that origin's storage. The first time a signed-out visitor on
+  // anyrival.com opens sign-in, bounce once through /auth-handoff.html on both domains to carry the session over.
+  const _HANDOFF_KEY = 'analook_handoff_checked';
+  const _HANDOFF_UNTIL = Date.UTC(2027, 11, 12);
+  let _handoffNoSession = false;
+  try {
+    _handoffNoSession = sessionStorage.getItem('analook_open_signin') === '1';
+    sessionStorage.removeItem('analook_open_signin');
+  } catch (_) {}
+
   // ── 状态 ─────────────────────────────────────────────────────────────────
   let _session = null;
   const _AUTH_MIGRATION_NOTICE_VERSION = '2026-12-auth-cutover';
@@ -45,6 +55,10 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
   _syncPostHogIdentity(session?.user ?? null);
   if (session?.user) _sendFirstTouch();
   if (session?.user) _consumeAuthReturn();
+  if (_handoffNoSession && !session?.user) {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => _openModal());
+    else _openModal();
+  }
 
   // 监听 Auth 状态变化（登录 / 登出 / token 刷新）
   sb.auth.onAuthStateChange((_event, newSession) => {
@@ -300,7 +314,7 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
         <div class="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-md p-6 relative shadow-2xl">
           <button id="auth-close-btn" aria-label="${_t('Close', '关闭')}" class="absolute top-4 right-4 text-gray-500 hover:text-gray-300 text-xl leading-none">✕</button>
           <div class="text-center mb-6">
-            <span class="text-2xl font-bold text-white" style="font-family:'Josefin Slab','LXGW WenKai',serif">Analook</span>
+            <span class="text-2xl font-bold text-white" style="font-family:'Josefin Slab','LXGW WenKai',serif">AnyRival</span>
             <p class="text-xs text-gray-500 mt-1">${_t('Sign in or sign up with your email. New accounts get 30 free credits.', '用邮箱登录或注册，新账号送 30 积分')}</p>
           </div>
           <div id="auth-error" class="hidden mb-4 text-sm text-red-400 bg-red-900/20 border border-red-800/40 rounded-lg px-3 py-2"></div>
@@ -392,7 +406,18 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
     if (error) _setAuthError(_authErrorText(error));
   }
 
+  function _tryHandoff() {
+    if (_session || !/(^|\.)anyrival\.com$/.test(location.hostname) || Date.now() > _HANDOFF_UNTIL) return false;
+    try {
+      if (localStorage.getItem(_HANDOFF_KEY)) return false;
+      localStorage.setItem(_HANDOFF_KEY, '1');
+    } catch (_) { return false; }
+    location.assign('https://www.analook.com/auth-handoff.html?next=' + encodeURIComponent(location.pathname + location.search));
+    return true;
+  }
+
   function _openModal() {
+    if (_tryHandoff()) return;
     _ensureModal();
     const modal = document.getElementById('auth-modal');
     if (modal) {

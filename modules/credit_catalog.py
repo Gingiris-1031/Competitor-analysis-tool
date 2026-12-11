@@ -1,4 +1,4 @@
-"""Credit prices for every billable Analook task, shared by web, API and MCP.
+"""Credit prices for every billable AnyRival task, shared by web, API and MCP.
 
 One account balance pays for all surfaces. Prices are expressed in credits
 (list value CREDIT_USD each). ``ANALOOK_CREDIT_PRICING=v2`` switches charges

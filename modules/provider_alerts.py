@@ -111,11 +111,11 @@ async def _send_email(alerts: list[dict]) -> bool:
         for a in alerts
     )
     payload = {
-        "from": "Analook Ops <iris@mail.analook.com>",
+        "from": "AnyRival Ops <iris@mail.analook.com>",
         "to": [recipient],
-        "subject": f"[Analook] {len(alerts)} API provider alert(s)",
+        "subject": f"[AnyRival] {len(alerts)} API provider alert(s)",
         "html": (
-            "<p>Analook detected a provider credit or authentication issue. "
+            "<p>AnyRival detected a provider credit or authentication issue. "
             "Affected report sources may be skipped until it is resolved.</p>"
             f"<ul>{rows}</ul><p>Open the protected API-balance endpoint for details. "
             "No API keys are included in this email.</p>"

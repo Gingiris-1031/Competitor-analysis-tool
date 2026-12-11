@@ -163,7 +163,7 @@ async def _run_audit(sub: dict, lang: str, persist) -> dict:
 # ─── Email digest (cream-on-dark brand, matches EDM voice) ───────────────────
 
 
-_EMAIL_FROM = "Iris from Analook <iris@gingiris.com>"
+_EMAIL_FROM = "Iris from AnyRival <iris@gingiris.com>"
 
 
 _DIGEST_COPY = {
@@ -333,10 +333,10 @@ def _digest_html(
 
   <p style="font-size:12px;color:#6B6864;text-align:center;margin:28px 0 8px 0;line-height:1.7">
     {c["why"].format(product=product_name)}<br>
-    <a href="https://www.analook.com{'/zh' if lang == 'zh' else ''}/autopilot.html" style="color:#666666">{c["manage"]}</a> ·
-    <a href="https://www.analook.com{'/zh' if lang == 'zh' else ''}/autopilot.html?unsub={sub_id}" style="color:#666666">{c["unsub"]}</a>
+    <a href="https://www.anyrival.com{'/zh' if lang == 'zh' else ''}/autopilot.html" style="color:#666666">{c["manage"]}</a> ·
+    <a href="https://www.anyrival.com{'/zh' if lang == 'zh' else ''}/autopilot.html?unsub={sub_id}" style="color:#666666">{c["unsub"]}</a>
   </p>
-  <p style="font-size:11px;color:#6B6864;text-align:center;margin:0">— Iris @ Analook</p>
+  <p style="font-size:11px;color:#6B6864;text-align:center;margin:0">— Iris @ AnyRival</p>
 </div>
 </body></html>"""
 
@@ -381,7 +381,7 @@ def _nocredit_html(product_name: str, credits: int, balance, sub_id: str, lang: 
     import html as _html
     c = _copy(lang)
     body = _html.escape(c["nocredit_body"].format(credits=credits, balance=balance, product=product_name or ""))
-    base = "https://www.analook.com"
+    base = "https://www.anyrival.com"
     return (f'<!DOCTYPE html><html lang="{"zh-CN" if lang == "zh" else "en"}"><head><meta charset="UTF-8"></head>'
             f'<body style="margin:0;background:#ffffff;font-family:-apple-system,\'PingFang SC\',Arial,sans-serif;color:#000000">'
             f'<div style="max-width:560px;margin:0 auto;padding:32px 24px">'
@@ -490,7 +490,7 @@ async def run_one(sub: dict, persist=None) -> dict:
                 summary_md=summary_md,
                 diff=diff,
                 sub_id=sub_id,
-                audit_share_url=f"https://www.analook.com{viewer}?job={job_id}",
+                audit_share_url=f"https://www.anyrival.com{viewer}?job={job_id}",
                 lang=lang,
             )
             sent_id = await _send_digest_email(

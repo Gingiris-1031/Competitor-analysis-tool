@@ -113,7 +113,7 @@ def resend_send(email):
         headers={
             "Authorization": f"Bearer {RESEND_KEY}",
             "Content-Type": "application/json",
-            "User-Agent": "analook-edm/1.0 (+https://www.analook.com)",
+            "User-Agent": "analook-edm/1.0 (+https://www.anyrival.com)",
         })
     try:
         with urllib.request.urlopen(req, timeout=20) as r:
@@ -158,7 +158,7 @@ def first_name(email):
 
 # Single subject — no A/B variants. Keep this run clean for measurement.
 # Lowercase deliberately ("looks hand-typed, not marketing-y").
-SUBJECT = "quick question about your Analook audit"
+SUBJECT = "quick question about your AnyRival audit"
 
 
 def render_text(fn: str, used_audit: bool, last_url: str) -> str:
@@ -169,7 +169,7 @@ def render_text(fn: str, used_audit: bool, last_url: str) -> str:
     """
     if used_audit and last_url:
         opener = (
-            f"Hi {fn} — I'm Iris, the founder of Analook. You ran an audit on "
+            f"Hi {fn} — I'm Iris, the founder of AnyRival. You ran an audit on "
             f"{last_url} recently, and I'm trying to figure out one thing."
         )
         question = (
@@ -179,7 +179,7 @@ def render_text(fn: str, used_audit: bool, last_url: str) -> str:
         )
     else:
         opener = (
-            f"Hi {fn} — I'm Iris, the founder of Analook. You signed up but haven't "
+            f"Hi {fn} — I'm Iris, the founder of AnyRival. You signed up but haven't "
             "run an audit yet, and I'm trying to figure out one thing."
         )
         question = (
@@ -193,7 +193,7 @@ def render_text(fn: str, used_audit: bool, last_url: str) -> str:
         f"{question}\n\n"
         f"Thanks,\n"
         f"Iris\n"
-        f"(founder, Analook · ex-COO AFFiNE 60k stars)\n"
+        f"(founder, AnyRival · ex-COO AFFiNE 60k stars)\n"
     )
 
 
@@ -280,7 +280,7 @@ def main():
         uid = c["id"]
         fn = first_name(email)
         text = render_text(fn, c["used"], c["last_url"])
-        unsub = f"https://www.analook.com/unsubscribe.html?u={uid}&c={CAMPAIGN_ID}"
+        unsub = f"https://www.anyrival.com/unsubscribe.html?u={uid}&c={CAMPAIGN_ID}"
 
         payload = {
             "from": FROM_ADDR,

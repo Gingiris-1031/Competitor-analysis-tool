@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>Complete Growth Plan · Analook</title>
+<title>Complete Growth Plan · AnyRival</title>
 <meta name="robots" content="noindex"/>
 <link rel="icon" href="/assets/favicon-32x32.png?v=20261209"/>
 <script>(()=>{const q=new URLSearchParams(location.search);if(!q.get('job')){location.replace('/workspace.html'+(q.get('url')?'?url='+encodeURIComponent(q.get('url')):''));return}document.documentElement.classList.add('gp-has-job')})();</script>
@@ -111,7 +111,7 @@
 <link href="/css/tailwind.css?v=bb2e0916e9" rel="stylesheet"/>
 </head>
 <body class="vis-serif">
-<!-- ac:header --><header class="ac-header"><div class="ac-bar"><a class="ac-brand" href="/" aria-label="Analook Home">Analook</a><a class="ac-by" href="https://gingiris.com/" rel="noopener" target="_blank"><img alt="Gingiris" height="24" src="/assets/brand-vnext/gingiris-logo.svg" width="76"/></a><nav class="ac-nav" aria-label="Main"><details class="ac-menu"><summary>Products</summary><div class="ac-drop"><a href="/workspace.html"><b>Competitor report</b><small>Traffic, keywords, pricing and positioning</small></a><a href="/growth-audit.html"><b>Growth Audit</b><small>Your product against the market</small></a><a href="/open-source-growth-attribution.html"><b>Open-source diagnosis</b><small>Stars, community and launch plan</small></a><a href="/autopilot.html"><b>Growth Autopilot</b><small>Weekly competitor monitoring</small></a><a href="/docs/mcp.html"><b>MCP & API</b><small>Run Analook inside Claude or Cursor</small></a></div></details><a href="/reports/">Sample reports</a><a href="/comparison.html">Compare</a><a href="/docs/mcp.html">MCP & API</a><a href="/blog/">Blog</a><a href="/pricing.html">Pricing</a></nav><div class="ac-actions"><a class="ac-lang" href="/zh/growth-plan.html" hreflang="zh" onclick="location.href=this.pathname+location.search+location.hash;return false">中文</a><a class="ac-cta" href="/workspace.html">Open app ↗</a></div></div></header><!-- /ac:header -->
+<!-- ac:header --><header class="ac-header"><div class="ac-bar"><a class="ac-brand" href="/" aria-label="AnyRival Home">AnyRival</a><a class="ac-by" href="https://gingiris.com/" rel="noopener" target="_blank"><img alt="Gingiris" height="24" src="/assets/brand-vnext/gingiris-logo.svg" width="76"/></a><nav class="ac-nav" aria-label="Main"><details class="ac-menu"><summary>Products</summary><div class="ac-drop"><a href="/workspace.html"><b>Competitor report</b><small>Traffic, keywords, pricing and positioning</small></a><a href="/growth-audit.html"><b>Growth Audit</b><small>Your product against the market</small></a><a href="/open-source-growth-attribution.html"><b>Open-source diagnosis</b><small>Stars, community and launch plan</small></a><a href="/autopilot.html"><b>Growth Autopilot</b><small>Weekly competitor monitoring</small></a><a href="/docs/mcp.html"><b>MCP & API</b><small>Run AnyRival inside Claude or Cursor</small></a></div></details><a href="/reports/">Sample reports</a><a href="/comparison.html">Compare</a><a href="/docs/mcp.html">MCP & API</a><a href="/blog/">Blog</a><a href="/pricing.html">Pricing</a></nav><div class="ac-actions"><a class="ac-lang" href="/zh/growth-plan.html" hreflang="zh" onclick="location.href=this.pathname+location.search+location.hash;return false">中文</a><a class="ac-cta" href="/workspace.html">Open app ↗</a></div></div></header><!-- /ac:header -->
 <div class="gp-band"><div class="gp-wrap">
   <p class="gp-eyebrow">Growth plan · research + execution</p>
   <h1>Complete Growth Plan</h1>
@@ -136,7 +136,7 @@
   <div id="gp-card" class="gp-card gp-hidden"></div>
   <article id="gp-report" class="gp-report gp-hidden"></article>
 </div>
-<script src="/js/auth.js?v=20261211b"></script>
+<script src="/js/auth.js?v=20261212b"></script>
 <script>
 (function () {
   const $ = (id) => document.getElementById(id);
@@ -151,7 +151,7 @@
   };
   function kindOf(d) { return KIND[d.kind] || KIND.plan; }
   function setKind(d) {
-    const k = kindOf(d); document.querySelector('h1').textContent = k.title; document.title = k.title + ' · Analook';
+    const k = kindOf(d); document.querySelector('h1').textContent = k.title; document.title = k.title + ' · AnyRival';
   }
 
   fetch('/api/credits/catalog').then(r => r.json()).then(c => {

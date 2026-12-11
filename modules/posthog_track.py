@@ -1,4 +1,4 @@
-"""PostHog tracking for Analook — single shared client + helpers.
+"""PostHog tracking for AnyRival — single shared client + helpers.
 
 One module-level PostHog client is shared by:
   - modules/mcp_app.py (MCP tool-call instrumentation via posthog.mcp)

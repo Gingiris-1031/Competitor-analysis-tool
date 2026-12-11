@@ -5,7 +5,7 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
  * referral-modal.js — first-time-authenticated referral source survey
  *
  * Fires once per user. Polls /api/me; if the user is authenticated and
- * `referral_source` is null, asks how they found Analook. It must never
+ * `referral_source` is null, asks how they found AnyRival. It must never
  * block the first report or trap a user in a modal: users may defer it and
  * return later.
  *
@@ -130,7 +130,7 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
         overlay.innerHTML = `
           <div class="ana-ref-card" role="dialog" aria-modal="true" aria-labelledby="ana-ref-title">
             <div class="ana-ref-stripe"></div>
-            <h2 id="ana-ref-title">${_t('How did you <em>find</em> Analook?', '你是从哪里<em>发现</em> Analook 的？')}</h2>
+            <h2 id="ana-ref-title">${_t('How did you <em>find</em> AnyRival?', '你是从哪里<em>发现</em> AnyRival 的？')}</h2>
             <p class="sub">${_t("One question that helps us attribute growth — so we know which channel to invest in next.", "一个问题，帮我们做归因 — 这样下次知道在哪个渠道再投资。")}</p>
 
             <div class="ana-ref-opts" role="radiogroup" aria-label="Referral source">

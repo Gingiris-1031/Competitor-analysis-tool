@@ -60,17 +60,17 @@ async def _render_timeline_share(domain: str, zh: bool):
         e = _tl_html.escape
         span_txt = f" {span}" if span else ""
         if zh:
-            title = f"{dom} 官网演进时间轴{span_txt} | Analook 竞品考古"
+            title = f"{dom} 官网演进时间轴{span_txt} | AnyRival 竞品考古"
             desc = (f"{dom} 官网从 Wayback 存档逐版本还原：slogan、定价、首屏、页面结构怎么演进。"
                     f"看它什么时候上定价页、怎么改定位——竞品增长路径的化石。")
-            canonical = f"https://www.analook.com/zh/timeline/{dom}"
+            canonical = f"https://www.anyrival.com/zh/timeline/{dom}"
         else:
-            title = f"{dom} Website Evolution Timeline{span_txt} | Analook"
+            title = f"{dom} Website Evolution Timeline{span_txt} | AnyRival"
             desc = (f"How {dom}'s website evolved version by version from the Wayback archive — "
                     f"slogan, pricing, hero and page structure. See when they shipped a pricing "
                     f"page and how they repositioned.")
-            canonical = f"https://www.analook.com/timeline/{dom}"
-        og_img = f"https://www.analook.com/api/og/timeline/{dom}.png"
+            canonical = f"https://www.anyrival.com/timeline/{dom}"
+        og_img = f"https://www.anyrival.com/api/og/timeline/{dom}.png"
         if zh:
             doc = doc.replace('<html lang="en">', '<html lang="zh-CN">', 1)
             doc = doc.replace('window.__LANG__ = "en";', 'window.__LANG__ = "zh";', 1)
@@ -93,8 +93,8 @@ async def _render_timeline_share(domain: str, zh: bool):
                              lambda m, v=val: m.group(1) + e(v) + m.group(2), doc, count=1)
         doc = _tl_re.sub(r'(<link\s+rel="canonical"\s+href=")[^"]*(")',
                          lambda m: m.group(1) + canonical + m.group(2), doc, count=1)
-        alt_en = f"https://www.analook.com/timeline/{dom}"
-        alt_zh = f"https://www.analook.com/zh/timeline/{dom}"
+        alt_en = f"https://www.anyrival.com/timeline/{dom}"
+        alt_zh = f"https://www.anyrival.com/zh/timeline/{dom}"
         doc = _tl_re.sub(r'(<link\s+rel="alternate"\s+hreflang="en"\s+href=")[^"]*(")',
                          lambda m: m.group(1) + alt_en + m.group(2), doc, count=1)
         doc = _tl_re.sub(r'(<link\s+rel="alternate"\s+hreflang="zh-CN"\s+href=")[^"]*(")',
@@ -113,7 +113,7 @@ def _timeline_form(zh: bool):
             doc = doc.replace('<html lang="en">', '<html lang="zh-CN">', 1)
             doc = doc.replace('window.__LANG__ = "en";', 'window.__LANG__ = "zh";', 1)
             doc = zh_chrome(doc, "zh/timeline")
-            zt = "竞品官网考古时间轴 | Analook"
+            zt = "竞品官网考古时间轴 | AnyRival"
             zd = ("把竞品官网从 Wayback 存档逐版本挖出来，做成可视化时间轴：slogan、定价、首屏、"
                   "页面结构怎么演进。看它什么时候上定价页、怎么改定位。竞品增长路径的化石。")
             doc = _tl_re.sub(r"<title>.*?</title>", f"<title>{zt}</title>", doc, count=1, flags=_tl_re.S)
@@ -123,7 +123,7 @@ def _timeline_form(zh: bool):
                 doc = _tl_re.sub(r'(<meta\s+' + attr + r'\s+content=")[^"]*(")',
                                  lambda m, v=val: m.group(1) + v + m.group(2), doc, count=1)
             doc = _tl_re.sub(r'(<link\s+rel="canonical"\s+href=")[^"]*(")',
-                             lambda m: m.group(1) + "https://www.analook.com/zh/timeline" + m.group(2), doc, count=1)
+                             lambda m: m.group(1) + "https://www.anyrival.com/zh/timeline" + m.group(2), doc, count=1)
         return HTMLResponse(content=doc)
     except Exception:
         return FileResponse("static/timeline.html")
@@ -195,7 +195,7 @@ def register(app):
             log.warning("og_card_timeline fetch failed domain=%s: %s", dom, e)
         try:
             from modules.og_card import render_timeline_card
-            png = render_timeline_card(dom, span, node_count, f"analook.com/timeline/{dom}")
+            png = render_timeline_card(dom, span, node_count, f"anyrival.com/timeline/{dom}")
         except Exception as e:
             log.error("og_card_timeline render failed domain=%s: %s", dom, e)
             return FileResponse("static/assets/og/growth-audit.png")

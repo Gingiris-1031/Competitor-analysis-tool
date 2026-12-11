@@ -1,7 +1,7 @@
 /**
  * Multi-competitor comparison page.
  *
- * Accepts 2–4 URLs or Analook report IDs and stacks them side by side.
+ * Accepts 2–4 URLs or AnyRival report IDs and stacks them side by side.
  *
  * Raw URLs start a v2 quick scan each (POST /api/v2/quick-scan, quick_scan
  * credits, auth required) and poll /api/v2/report/{job_id}: every column shows

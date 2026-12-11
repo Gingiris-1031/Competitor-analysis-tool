@@ -40,8 +40,8 @@ class OssAttributionLandingTests(unittest.TestCase):
 
     def test_sitemap_and_social_card_include_landing_page(self):
         sitemap = (ROOT / "static/sitemap.xml").read_text(encoding="utf-8")
-        self.assertIn("https://www.analook.com/open-source-growth-attribution.html", sitemap)
-        self.assertIn("https://www.analook.com/zh/open-source-growth-attribution.html", sitemap)
+        self.assertIn("https://www.anyrival.com/open-source-growth-attribution.html", sitemap)
+        self.assertIn("https://www.anyrival.com/zh/open-source-growth-attribution.html", sitemap)
         self.assertGreater((ROOT / "static/assets/og/oss-attribution.png").stat().st_size, 10_000)
 
     def test_conversion_events_and_source_handoff_are_present(self):

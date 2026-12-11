@@ -139,9 +139,9 @@ def _wrap_text(text: str, font: ImageFont.FreeTypeFont, max_w: int) -> list:
 
 
 def _draw_brand_header(draw: ImageDraw.ImageDraw, chip_text: str = "Competitor intelligence") -> None:
-    """Top row: 'Analook' brand mark + small uppercase chip on right."""
+    """Top row: 'AnyRival' brand mark + small uppercase chip on right."""
     brand_font = _font_ital(38)
-    draw.text((80, 56), "Analook", font=brand_font, fill=INK)
+    draw.text((80, 56), "AnyRival", font=brand_font, fill=INK)
 
     chip_font = _font_sans(15, bold=True)
     chip = chip_text.upper()
@@ -161,7 +161,7 @@ def render_audit_share_card(
 
     Layout:
         [TOP STRIPE]
-        Analook  ·  GROWTH AUDIT
+        AnyRival  ·  GROWTH AUDIT
         ─────
                               <accent script>
         Growth audit for
@@ -169,12 +169,12 @@ def render_audit_share_card(
                               </accent script>
         <key_stats line>   <score_band chip>
         ─────
-        gingiris.tools · 2026-06    analook.com/share/audit/...
+        gingiris.tools · 2026-06    anyrival.com/share/audit/...
     """
     img = _make_backdrop()
     _draw_top_stripe(img)
     draw = ImageDraw.Draw(img)
-    _draw_brand_header(draw, chip_text="Growth audit · Analook")
+    _draw_brand_header(draw, chip_text="Growth audit · AnyRival")
 
     # Top eyebrow
     eyebrow_font = _font_sans(16, bold=True)
@@ -225,7 +225,7 @@ def render_audit_share_card(
     draw.text((80, H - 80), "60-second teardown across SEO, traffic, social, PH, GitHub, pricing.",
               font=tag_font, fill=INK_MUTED)
     url_font = _font_sans(14, bold=True)
-    url_display = (audit_url or "analook.com")
+    url_display = (audit_url or "anyrival.com")
     if url_display.startswith("https://"):
         url_display = url_display[8:]
     if url_display.startswith("http://"):
@@ -247,18 +247,18 @@ def render_scorecard_card(
 
     Layout:
         [TOP STRIPE]
-        Analook  ·  GROWTH SCORE
+        AnyRival  ·  GROWTH SCORE
         ─────
         GROWTH HEALTH SCORE FOR
         <domain>                     ← Instrument Serif italic
         <big score> / 100            ← giant, accent
         ─────
-        Diagnose your funnel vs benchmarks.   analook.com/scorecard/...
+        Diagnose your funnel vs benchmarks.   anyrival.com/scorecard/...
     """
     img = _make_backdrop()
     _draw_top_stripe(img)
     draw = ImageDraw.Draw(img)
-    _draw_brand_header(draw, chip_text="Growth score · Analook")
+    _draw_brand_header(draw, chip_text="Growth score · AnyRival")
 
     # Eyebrow
     eyebrow_font = _font_sans(16, bold=True)
@@ -295,7 +295,7 @@ def render_scorecard_card(
     draw.text((80, H - 80), "Signup rate, paid conversion, CAC and SEO, scored against industry benchmarks.",
               font=tag_font, fill=INK_MUTED)
     url_font = _font_sans(14, bold=True)
-    url_display = (url or "analook.com")
+    url_display = (url or "anyrival.com")
     for pfx in ("https://", "http://"):
         if url_display.startswith(pfx):
             url_display = url_display[len(pfx):]
@@ -314,7 +314,7 @@ def render_timeline_card(
 ) -> bytes:
     """Dynamic share card for /timeline/{domain} — website evolution.
 
-        Analook  ·  WEBSITE EVOLUTION
+        AnyRival  ·  WEBSITE EVOLUTION
         WEBSITE EVOLUTION TIMELINE
         <domain>                     ← Instrument Serif italic
         <span>  ·  <n> versions tracked
@@ -323,7 +323,7 @@ def render_timeline_card(
     img = _make_backdrop()
     _draw_top_stripe(img)
     draw = ImageDraw.Draw(img)
-    _draw_brand_header(draw, chip_text="Website evolution · Analook")
+    _draw_brand_header(draw, chip_text="Website evolution · AnyRival")
 
     eyebrow_font = _font_sans(16, bold=True)
     draw.text((80, 196), "WEBSITE EVOLUTION TIMELINE", font=eyebrow_font, fill=INK_FAINT)
@@ -354,7 +354,7 @@ def render_timeline_card(
     draw.text((80, H - 80), "Slogan, pricing and page structure, version by version, from the Wayback archive.",
               font=tag_font, fill=INK_MUTED)
     url_font = _font_sans(14, bold=True)
-    url_display = (url or "analook.com")
+    url_display = (url or "anyrival.com")
     for pfx in ("https://", "http://"):
         if url_display.startswith(pfx):
             url_display = url_display[len(pfx):]

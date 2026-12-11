@@ -5,15 +5,15 @@
 
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Analook MCP Guide: Setup, Tools, Credits and Errors</title>
-<meta name="description" content="Complete Analook MCP documentation: connect Claude Code, Cursor, Codex, Claude Desktop, VS Code or Windsurf, every tool with parameters and credit prices, workflows, billing, error codes and key security." />
-<link rel="canonical" href="https://www.analook.com/docs/mcp-guide.html" />
-<meta property="og:title" content="Analook MCP Guide: Setup, Tools, Credits and Errors" />
-<meta property="og:description" content="Complete Analook MCP documentation: connect Claude Code, Cursor, Codex, Claude Desktop, VS Code or Windsurf, every tool with parameters and credit prices, workflows, billing, error codes and key security." />
-<meta property="og:url" content="https://www.analook.com/docs/mcp-guide.html" />
-<meta property="og:image" content="https://www.analook.com/assets/og/docs-mcp.png" />
+<title>AnyRival MCP Guide: Setup, Tools, Credits and Errors</title>
+<meta name="description" content="Complete AnyRival MCP documentation: connect Claude Code, Cursor, Codex, Claude Desktop, VS Code or Windsurf, every tool with parameters and credit prices, workflows, billing, error codes and key security." />
+<link rel="canonical" href="https://www.anyrival.com/docs/mcp-guide.html" />
+<meta property="og:title" content="AnyRival MCP Guide: Setup, Tools, Credits and Errors" />
+<meta property="og:description" content="Complete AnyRival MCP documentation: connect Claude Code, Cursor, Codex, Claude Desktop, VS Code or Windsurf, every tool with parameters and credit prices, workflows, billing, error codes and key security." />
+<meta property="og:url" content="https://www.anyrival.com/docs/mcp-guide.html" />
+<meta property="og:image" content="https://www.anyrival.com/assets/og/docs-mcp.png" />
 <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:image" content="https://www.analook.com/assets/og/docs-mcp.png">
+    <meta name="twitter:image" content="https://www.anyrival.com/assets/og/docs-mcp.png">
 <link rel="icon" href="/favicon.ico?v=20261209" />
 <meta name="supabase-url"  content="https://auth.analook.com">
 <meta name="supabase-anon" content="sb_publishable_D-M4Is8fplaanxd32aV8mA_9isDaWNB">
@@ -28,9 +28,9 @@ code.inline{padding:1px 6px;border-radius:6px;font-size:.9em}
 </style>
     <script src="/js/posthog.js?v=20261210"></script>
 <link href="/css/analook-vis.css?v=20261207b" rel="stylesheet"/><link href="/css/site-chrome.css?v=20261212" rel="stylesheet"/>
-<link rel="alternate" hreflang="en" href="https://www.analook.com/docs/mcp-guide.html"/>
-<link rel="alternate" hreflang="zh" href="https://www.analook.com/zh/docs/mcp-guide.html"/>
-<link rel="alternate" hreflang="x-default" href="https://www.analook.com/docs/mcp-guide.html"/>
+<link rel="alternate" hreflang="en" href="https://www.anyrival.com/docs/mcp-guide.html"/>
+<link rel="alternate" hreflang="zh" href="https://www.anyrival.com/zh/docs/mcp-guide.html"/>
+<link rel="alternate" hreflang="x-default" href="https://www.anyrival.com/docs/mcp-guide.html"/>
 <link href="/css/vis-content.css?v=20261209" rel="stylesheet"/>
 <style>
 .mcp-doc h2{font-family:"Josefin Slab",Georgia,serif;font-size:1.6rem;margin:2.4rem 0 .8rem;scroll-margin-top:90px}
@@ -64,31 +64,31 @@ code.inline{padding:1px 6px;border-radius:6px;font-size:.9em}
 .mcp-tabs{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}.mcp-tabs::-webkit-scrollbar{display:none}
 .mcp-tabs button{white-space:nowrap;flex-shrink:0}
 </style>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Analook MCP Guide: Setup, Tools, Credits and Errors", "description": "Complete Analook MCP documentation: connect Claude Code, Cursor, Codex, Claude Desktop, VS Code or Windsurf, every tool with parameters and credit prices, workflows, billing, error codes and key security.", "url": "https://www.analook.com/docs/mcp-guide.html", "inLanguage": "en", "dateModified": "2026-12-11", "author": {"@type": "Organization", "name": "Analook", "url": "https://www.analook.com/", "logo": "https://www.analook.com/assets/og/homepage.png"}, "publisher": {"@type": "Organization", "name": "Analook", "url": "https://www.analook.com/", "logo": "https://www.analook.com/assets/og/homepage.png"}, "about": {"@type": "SoftwareApplication", "name": "Analook MCP Server", "applicationCategory": "DeveloperApplication", "operatingSystem": "Any"}}</script><link href="/css/tailwind.css?v=bb2e0916e9" rel="stylesheet"/>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "AnyRival MCP Guide: Setup, Tools, Credits and Errors", "description": "Complete AnyRival MCP documentation: connect Claude Code, Cursor, Codex, Claude Desktop, VS Code or Windsurf, every tool with parameters and credit prices, workflows, billing, error codes and key security.", "url": "https://www.anyrival.com/docs/mcp-guide.html", "inLanguage": "en", "dateModified": "2026-12-11", "author": {"@type": "Organization", "name": "AnyRival", "alternateName": "Analook", "url": "https://www.anyrival.com/", "logo": "https://www.anyrival.com/assets/og/homepage.png"}, "publisher": {"@type": "Organization", "name": "AnyRival", "alternateName": "Analook", "url": "https://www.anyrival.com/", "logo": "https://www.anyrival.com/assets/og/homepage.png"}, "about": {"@type": "SoftwareApplication", "name": "AnyRival MCP Server", "applicationCategory": "DeveloperApplication", "operatingSystem": "Any"}}</script><link href="/css/tailwind.css?v=bb2e0916e9" rel="stylesheet"/>
 </head>
 <body class="vis-page min-h-screen">
 <div class="top-accent"></div>
-<!-- ac:header --><header class="ac-header"><div class="ac-bar"><a class="ac-brand" href="/" aria-label="Analook Home">Analook</a><a class="ac-by" href="https://gingiris.com/" rel="noopener" target="_blank"><img alt="Gingiris" height="24" src="/assets/brand-vnext/gingiris-logo.svg" width="76"/></a><nav class="ac-nav" aria-label="Main"><details class="ac-menu"><summary>Products</summary><div class="ac-drop"><a href="/workspace.html"><b>Competitor report</b><small>Traffic, keywords, pricing and positioning</small></a><a href="/growth-audit.html"><b>Growth Audit</b><small>Your product against the market</small></a><a href="/open-source-growth-attribution.html"><b>Open-source diagnosis</b><small>Stars, community and launch plan</small></a><a href="/autopilot.html"><b>Growth Autopilot</b><small>Weekly competitor monitoring</small></a><a href="/docs/mcp.html"><b>MCP & API</b><small>Run Analook inside Claude or Cursor</small></a></div></details><a href="/reports/">Sample reports</a><a href="/comparison.html">Compare</a><a href="/docs/mcp.html">MCP & API</a><a href="/blog/">Blog</a><a href="/pricing.html">Pricing</a></nav><div class="ac-actions"><a class="ac-lang" href="/zh/docs/mcp-guide.html" hreflang="zh" onclick="location.href=this.pathname+location.search+location.hash;return false">中文</a><a class="ac-cta" href="/workspace.html">Open app ↗</a></div></div></header><!-- /ac:header -->
+<!-- ac:header --><header class="ac-header"><div class="ac-bar"><a class="ac-brand" href="/" aria-label="AnyRival Home">AnyRival</a><a class="ac-by" href="https://gingiris.com/" rel="noopener" target="_blank"><img alt="Gingiris" height="24" src="/assets/brand-vnext/gingiris-logo.svg" width="76"/></a><nav class="ac-nav" aria-label="Main"><details class="ac-menu"><summary>Products</summary><div class="ac-drop"><a href="/workspace.html"><b>Competitor report</b><small>Traffic, keywords, pricing and positioning</small></a><a href="/growth-audit.html"><b>Growth Audit</b><small>Your product against the market</small></a><a href="/open-source-growth-attribution.html"><b>Open-source diagnosis</b><small>Stars, community and launch plan</small></a><a href="/autopilot.html"><b>Growth Autopilot</b><small>Weekly competitor monitoring</small></a><a href="/docs/mcp.html"><b>MCP & API</b><small>Run AnyRival inside Claude or Cursor</small></a></div></details><a href="/reports/">Sample reports</a><a href="/comparison.html">Compare</a><a href="/docs/mcp.html">MCP & API</a><a href="/blog/">Blog</a><a href="/pricing.html">Pricing</a></nav><div class="ac-actions"><a class="ac-lang" href="/zh/docs/mcp-guide.html" hreflang="zh" onclick="location.href=this.pathname+location.search+location.hash;return false">中文</a><a class="ac-cta" href="/workspace.html">Open app ↗</a></div></div></header><!-- /ac:header -->
 <main class="max-w-6xl mx-auto px-6 py-10">
   <div class="vis-hero mb-8">
     <p class="text-xs uppercase tracking-widest text-[color:var(--ink-faint)] mb-2">MCP · Docs</p>
-    <h1 class="font-serif text-4xl md:text-5xl leading-tight tracking-tight mb-3">Analook MCP guide</h1>
+    <h1 class="font-serif text-4xl md:text-5xl leading-tight tracking-tight mb-3">AnyRival MCP guide</h1>
     <p class="text-[color:var(--ink-muted)]">Setup, tools, credits and errors on one page. For the fastest setup, go to the <a class="underline text-[color:var(--ink)]" href="/docs/mcp.html">setup page</a>. <a class="underline text-[color:var(--ink-faint)] text-sm ml-2" href="/docs/mcp.md">Plain-text version for agents ↗</a></p>
   </div>
   <div class="lg:grid lg:grid-cols-[200px_1fr] gap-10">
     <nav class="mcp-toc hidden lg:block sticky top-24 self-start"><p class="text-xs uppercase tracking-widest text-[color:var(--ink-faint)] mb-2">On this page</p><a href="#notes-for-ai-agents">Notes for AI agents</a><a href="#quickstart-5-minutes">Quickstart (5 minutes)</a><a href="#connect-your-client">Connect your client</a><a href="#tools">Tools</a><a href="#example-workflows">Example workflows</a><a href="#credits-and-billing">Credits and billing</a><a href="#errors">Errors</a><a href="#keys-and-security">Keys and security</a><a href="#faq">FAQ</a></nav>
-    <article class="mcp-doc min-w-0"><p>Analook is a competitor research and growth diagnosis tool made by Gingiris. The Analook MCP server lets Claude Code, Cursor, Codex, Claude Desktop, VS Code, Windsurf or any MCP client run Analook research and read the reports. Every figure in a report carries a source link, a date and a confidence level, and missing data is marked as missing.</p>
+    <article class="mcp-doc min-w-0"><p>AnyRival is a competitor research and growth diagnosis tool made by Gingiris. The AnyRival MCP server lets Claude Code, Cursor, Codex, Claude Desktop, VS Code, Windsurf or any MCP client run AnyRival research and read the reports. Every figure in a report carries a source link, a date and a confidence level, and missing data is marked as missing.</p>
 <ul>
-<li>Endpoint: <code>https://www.analook.com/mcp/</code> (Streamable HTTP)</li>
-<li>Auth: <code>Authorization: Bearer anl_mcp_...</code> (create a key at <a href="https://www.analook.com/docs/mcp.html#key">https://www.analook.com/docs/mcp.html#key</a>)</li>
+<li>Endpoint: <code>https://www.anyrival.com/mcp/</code> (Streamable HTTP)</li>
+<li>Auth: <code>Authorization: Bearer anl_mcp_...</code> (create a key at <a href="https://www.anyrival.com/docs/mcp.html#key">https://www.anyrival.com/docs/mcp.html#key</a>)</li>
 <li>Billing: one credit balance shared by the web app, the API and every MCP key of the account</li>
-<li>Setup page with one-click buttons: <a href="https://www.analook.com/docs/mcp.html">https://www.analook.com/docs/mcp.html</a></li>
+<li>Setup page with one-click buttons: <a href="https://www.anyrival.com/docs/mcp.html">https://www.anyrival.com/docs/mcp.html</a></li>
 </ul>
 <h2 id="notes-for-ai-agents">Notes for AI agents</h2>
-<p>If a user asked you to connect Analook, follow these steps:</p>
+<p>If a user asked you to connect AnyRival, follow these steps:</p>
 <ol>
-<li>Ask the user to create an MCP key at <a href="https://www.analook.com/docs/mcp.html#key">https://www.analook.com/docs/mcp.html#key</a> and put it into their MCP client config or an environment variable themselves. The key starts with <code>anl_mcp_</code>. Never ask the user to paste the key into the chat, and do not store it in project files or commit it.</li>
-<li>Add the server with the command or config for the client you run in (see "Connect your client"). Use the URL with the trailing slash: <code>https://www.analook.com/mcp/</code>.</li>
+<li>Ask the user to create an MCP key at <a href="https://www.anyrival.com/docs/mcp.html#key">https://www.anyrival.com/docs/mcp.html#key</a> and put it into their MCP client config or an environment variable themselves. The key starts with <code>anl_mcp_</code>. Never ask the user to paste the key into the chat, and do not store it in project files or commit it.</li>
+<li>Add the server with the command or config for the client you run in (see "Connect your client"). Use the URL with the trailing slash: <code>https://www.anyrival.com/mcp/</code>.</li>
 <li>Tools load when a new session starts. Tell the user to restart the client or open a new chat, then call <code>get_balance</code> to confirm the connection.</li>
 <li>Before running a paid tool, call <code>estimate_cost</code> and tell the user how many credits it will use.</li>
 <li>Long jobs return a <code>job_id</code>. Poll the matching read tool every 30–60 seconds. Reading is free.</li>
@@ -96,45 +96,45 @@ code.inline{padding:1px 6px;border-radius:6px;font-size:.9em}
 </ol>
 <h2 id="quickstart-5-minutes">Quickstart (5 minutes)</h2>
 <ol>
-<li>Sign in at <a href="https://www.analook.com">https://www.analook.com</a> and create an MCP key at <a href="https://www.analook.com/docs/mcp.html#key">https://www.analook.com/docs/mcp.html#key</a>. The full key is shown once.</li>
+<li>Sign in at <a href="https://www.anyrival.com">https://www.anyrival.com</a> and create an MCP key at <a href="https://www.anyrival.com/docs/mcp.html#key">https://www.anyrival.com/docs/mcp.html#key</a>. The full key is shown once.</li>
 <li>Connect your client (below).</li>
-<li>Start a new chat and ask: "Use Analook to check my credit balance."</li>
-<li>Then try: "Use Analook to quick-scan linear.app and summarize the 3 findings with their sources." This costs 15 credits and takes about a minute. New accounts start with 30 free credits.</li>
+<li>Start a new chat and ask: "Use AnyRival to check my credit balance."</li>
+<li>Then try: "Use AnyRival to quick-scan linear.app and summarize the 3 findings with their sources." This costs 15 credits and takes about a minute. New accounts start with 30 free credits.</li>
 </ol>
 <h2 id="connect-your-client">Connect your client</h2>
 <p>Replace <code>anl_mcp_YOUR_KEY</code> with your key.</p>
 <h3 id="claude-code">Claude Code</h3>
-<pre><code class="language-bash">claude mcp add --transport http analook https://www.analook.com/mcp/ \
+<pre><code class="language-bash">claude mcp add --transport http anyrival https://www.anyrival.com/mcp/ \
   --header &quot;Authorization: Bearer anl_mcp_YOUR_KEY&quot;
 </code></pre>
 <p>Check it with <code>claude mcp list</code>, then start a new session.</p>
 <h3 id="cursor">Cursor</h3>
-<p>Use the "Add to Cursor" button on <a href="https://www.analook.com/docs/mcp.html">https://www.analook.com/docs/mcp.html</a> after creating a key, or add this to <code>~/.cursor/mcp.json</code>:</p>
+<p>Use the "Add to Cursor" button on <a href="https://www.anyrival.com/docs/mcp.html">https://www.anyrival.com/docs/mcp.html</a> after creating a key, or add this to <code>~/.cursor/mcp.json</code>:</p>
 <pre><code class="language-json">{
   &quot;mcpServers&quot;: {
-    &quot;analook&quot;: {
-      &quot;url&quot;: &quot;https://www.analook.com/mcp/&quot;,
+    &quot;anyrival&quot;: {
+      &quot;url&quot;: &quot;https://www.anyrival.com/mcp/&quot;,
       &quot;headers&quot;: { &quot;Authorization&quot;: &quot;Bearer anl_mcp_YOUR_KEY&quot; }
     }
   }
 }
 </code></pre>
-<p>A green dot next to "analook" in Cursor Settings → MCP means the tools loaded.</p>
+<p>A green dot next to "anyrival" in Cursor Settings → MCP means the tools loaded.</p>
 <h3 id="codex">Codex</h3>
 <p>Add to <code>~/.codex/config.toml</code>:</p>
-<pre><code class="language-toml">[mcp_servers.analook]
-url = &quot;https://www.analook.com/mcp/&quot;
-bearer_token_env_var = &quot;ANALOOK_MCP_KEY&quot;
+<pre><code class="language-toml">[mcp_servers.anyrival]
+url = &quot;https://www.anyrival.com/mcp/&quot;
+bearer_token_env_var = &quot;ANYRIVAL_MCP_KEY&quot;
 </code></pre>
-<p>Then set the key in your shell, for example <code>export ANALOOK_MCP_KEY=anl_mcp_YOUR_KEY</code>. Keep the export line out of <code>config.toml</code>.</p>
+<p>Then set the key in your shell, for example <code>export ANYRIVAL_MCP_KEY=anl_mcp_YOUR_KEY</code>. Keep the export line out of <code>config.toml</code>.</p>
 <h3 id="claude-desktop">Claude Desktop</h3>
 <p>Claude Desktop's config file starts local servers, so connect through <code>mcp-remote</code> (needs Node.js 18+). Edit <code>~/Library/Application Support/Claude/claude_desktop_config.json</code> (macOS) or <code>%APPDATA%\Claude\claude_desktop_config.json</code> (Windows):</p>
 <pre><code class="language-json">{
   &quot;mcpServers&quot;: {
-    &quot;analook&quot;: {
+    &quot;anyrival&quot;: {
       &quot;command&quot;: &quot;npx&quot;,
-      &quot;args&quot;: [&quot;-y&quot;, &quot;mcp-remote&quot;, &quot;https://www.analook.com/mcp/&quot;, &quot;--header&quot;, &quot;Authorization:${ANALOOK_AUTH}&quot;],
-      &quot;env&quot;: { &quot;ANALOOK_AUTH&quot;: &quot;Bearer anl_mcp_YOUR_KEY&quot; }
+      &quot;args&quot;: [&quot;-y&quot;, &quot;mcp-remote&quot;, &quot;https://www.anyrival.com/mcp/&quot;, &quot;--header&quot;, &quot;Authorization:${ANYRIVAL_AUTH}&quot;],
+      &quot;env&quot;: { &quot;ANYRIVAL_AUTH&quot;: &quot;Bearer anl_mcp_YOUR_KEY&quot; }
     }
   }
 }
@@ -144,13 +144,13 @@ bearer_token_env_var = &quot;ANALOOK_MCP_KEY&quot;
 <p>Use the "Add to VS Code" button on the setup page, or add to <code>.vscode/mcp.json</code>. VS Code asks for the key on first start and stores it outside the file, so the file is safe to commit:</p>
 <pre><code class="language-json">{
   &quot;inputs&quot;: [
-    { &quot;type&quot;: &quot;promptString&quot;, &quot;id&quot;: &quot;analook-key&quot;, &quot;description&quot;: &quot;Analook MCP key&quot;, &quot;password&quot;: true }
+    { &quot;type&quot;: &quot;promptString&quot;, &quot;id&quot;: &quot;anyrival-key&quot;, &quot;description&quot;: &quot;AnyRival MCP key&quot;, &quot;password&quot;: true }
   ],
   &quot;servers&quot;: {
-    &quot;analook&quot;: {
+    &quot;anyrival&quot;: {
       &quot;type&quot;: &quot;http&quot;,
-      &quot;url&quot;: &quot;https://www.analook.com/mcp/&quot;,
-      &quot;headers&quot;: { &quot;Authorization&quot;: &quot;Bearer ${input:analook-key}&quot; }
+      &quot;url&quot;: &quot;https://www.anyrival.com/mcp/&quot;,
+      &quot;headers&quot;: { &quot;Authorization&quot;: &quot;Bearer ${input:anyrival-key}&quot; }
     }
   }
 }
@@ -159,15 +159,15 @@ bearer_token_env_var = &quot;ANALOOK_MCP_KEY&quot;
 <p>Add to <code>~/.codeium/windsurf/mcp_config.json</code>:</p>
 <pre><code class="language-json">{
   &quot;mcpServers&quot;: {
-    &quot;analook&quot;: {
-      &quot;serverUrl&quot;: &quot;https://www.analook.com/mcp/&quot;,
+    &quot;anyrival&quot;: {
+      &quot;serverUrl&quot;: &quot;https://www.anyrival.com/mcp/&quot;,
       &quot;headers&quot;: { &quot;Authorization&quot;: &quot;Bearer anl_mcp_YOUR_KEY&quot; }
     }
   }
 }
 </code></pre>
 <h3 id="other-clients">Other clients</h3>
-<p>Any client that supports remote MCP servers over Streamable HTTP works. Use the URL <code>https://www.analook.com/mcp/</code> and send the header <code>Authorization: Bearer anl_mcp_YOUR_KEY</code>.</p>
+<p>Any client that supports remote MCP servers over Streamable HTTP works. Use the URL <code>https://www.anyrival.com/mcp/</code> and send the header <code>Authorization: Bearer anl_mcp_YOUR_KEY</code>.</p>
 <h2 id="tools">Tools</h2>
 <h3 id="run-research-uses-credits">Run research (uses credits)</h3>
 <table>
@@ -272,17 +272,17 @@ bearer_token_env_var = &quot;ANALOOK_MCP_KEY&quot;
 <h2 id="example-workflows">Example workflows</h2>
 <p><strong>Size up one competitor in a minute</strong></p>
 <blockquote>
-<p>Use Analook to quick-scan notion.so. Give me the 3 findings with their sources and tell me which ones are low confidence.</p>
+<p>Use AnyRival to quick-scan notion.so. Give me the 3 findings with their sources and tell me which ones are low confidence.</p>
 </blockquote>
 <p>The agent calls <code>analyze_competitor(url="notion.so")</code>, polls <code>get_report_status</code>, then reads <code>get_report_markdown</code>.</p>
 <p><strong>Audit your own product</strong></p>
 <blockquote>
-<p>Run an Analook Growth Audit on myproduct.com against linear.app and height.app, in English. Tell me the cost first.</p>
+<p>Run an AnyRival Growth Audit on myproduct.com against linear.app and height.app, in English. Tell me the cost first.</p>
 </blockquote>
 <p>The agent calls <code>estimate_cost(task="run_growth_audit")</code>, then <code>run_growth_audit(url="myproduct.com", benchmark_urls=["linear.app","height.app"], lang="en")</code>, and polls <code>get_growth_audit</code> until the status is <code>completed</code> or <code>below_bar</code>.</p>
 <p><strong>Get a growth plan you can execute</strong></p>
 <blockquote>
-<p>Use Analook to build a growth plan for myproduct.com against lovable.dev and bolt.new, in English. Show me the conclusion card as soon as it is ready.</p>
+<p>Use AnyRival to build a growth plan for myproduct.com against lovable.dev and bolt.new, in English. Show me the conclusion card as soon as it is ready.</p>
 </blockquote>
 <p>The agent calls <code>run_growth_plan(own_url="myproduct.com", competitor_urls=["lovable.dev","bolt.new"], lang="en")</code> and polls <code>get_growth_plan</code>. The conclusion card appears before the full report.</p>
 <h2 id="credits-and-billing">Credits and billing</h2>
@@ -291,7 +291,7 @@ bearer_token_env_var = &quot;ANALOOK_MCP_KEY&quot;
 <li>Credits are reserved when a job starts. A failed job is refunded in full automatically.</li>
 <li>Growth Audits and growth plans are also refunded in full when the report misses the quality bar (70/100 with no hard red lines). Those jobs end with status <code>below_bar</code>.</li>
 <li>Reading reports, status, balance, usage and prices is free.</li>
-<li>New accounts get 30 free credits. Pro is $29/month for 350 credits; Team is $99/month for 1,000 credits. One-time top-ups start at $15 for 150 credits. See <a href="https://www.analook.com/pricing.html">https://www.analook.com/pricing.html</a>.</li>
+<li>New accounts get 30 free credits. Pro is $29/month for 350 credits; Team is $99/month for 1,000 credits. One-time top-ups start at $15 for 150 credits. See <a href="https://www.anyrival.com/pricing.html">https://www.anyrival.com/pricing.html</a>.</li>
 <li>An MCP key can carry a monthly credit cap. A call over the cap returns <code>KEY_BUDGET_EXCEEDED</code>.</li>
 </ul>
 <h2 id="errors">Errors</h2>
@@ -345,16 +345,16 @@ bearer_token_env_var = &quot;ANALOOK_MCP_KEY&quot;
 <ul>
 <li>Create a separate key for each client or device, and name it after the client.</li>
 <li>Keys are stored hashed. The full key is shown once, when you create it.</li>
-<li>Revoke a key at <a href="https://www.analook.com/docs/mcp.html#key">https://www.analook.com/docs/mcp.html#key</a> if it leaks or a device is lost. Clients using it stop working immediately; your web session is not affected.</li>
+<li>Revoke a key at <a href="https://www.anyrival.com/docs/mcp.html#key">https://www.anyrival.com/docs/mcp.html#key</a> if it leaks or a device is lost. Clients using it stop working immediately; your web session is not affected.</li>
 <li>A key can only read reports of its own account. Published sample reports are the only shared content.</li>
 </ul>
 <h2 id="faq">FAQ</h2>
-<p><strong>Do I need to install anything?</strong> No local server. Analook runs at the hosted endpoint; only Claude Desktop needs the small <code>mcp-remote</code> bridge.</p>
+<p><strong>Do I need to install anything?</strong> No local server. AnyRival runs at the hosted endpoint; only Claude Desktop needs the small <code>mcp-remote</code> bridge.</p>
 <p><strong>Does MCP cost more than the web app?</strong> No. Each task costs the same credits on every surface.</p>
-<p><strong>Can I open the report in the browser?</strong> Yes. Reports you run through MCP also appear under your account at <a href="https://www.analook.com">https://www.analook.com</a>.</p>
+<p><strong>Can I open the report in the browser?</strong> Yes. Reports you run through MCP also appear under your account at <a href="https://www.anyrival.com">https://www.anyrival.com</a>.</p>
 <p><strong>Where do I get help?</strong> Add WeChat 15290810236 or contact us at <a href="https://gingiris.com">https://gingiris.com</a> with your <code>job_id</code> and the failing call.</p></article>
   </div>
 </main>
-<!-- ac:footer --><footer class="ac-footer"><div class="ac-wrap"><div class="ac-about"><a class="ac-brand" href="/">Analook</a><p>Analook is an evidence-led competitor research and growth diagnosis tool by Gingiris, the growth team behind 30+ Product Hunt #1 launches. Every finding links to a public source and states its gaps instead of guessing.</p><a class="ac-gingiris" href="https://gingiris.com/" rel="noopener" target="_blank">A Gingiris product ↗</a></div><div class="ac-cols"><div><h2>Product</h2><ul><li><a href="/workspace.html">Competitor report</a></li><li><a href="/growth-audit.html">Growth Audit</a></li><li><a href="/open-source-growth-attribution.html">Open-source diagnosis</a></li><li><a href="/autopilot.html">Growth Autopilot</a></li><li><a href="/timeline.html">Website timeline</a></li><li><a href="/scorecard.html">Growth scorecard</a></li><li><a href="/docs/mcp.html">MCP & API</a></li><li><a href="/pricing.html">Pricing</a></li></ul></div><div><h2>Reports & research</h2><ul><li><a href="/reports/">All sample reports</a></li><li><a href="/reports/cursor.html">Cursor teardown</a></li><li><a href="/reports/linear.html">Linear teardown</a></li><li><a href="/reports/vercel.html">Vercel teardown</a></li><li><a href="/research/">Research</a></li><li><a href="/research/competitive-intelligence-market-2026.html">CI market map 2026</a></li></ul></div><div><h2>Compare</h2><ul><li><a href="/compare/similarweb.html">Analook vs SimilarWeb</a></li><li><a href="/compare/semrush.html">Analook vs Semrush</a></li><li><a href="/compare/ahrefs.html">Analook vs Ahrefs</a></li><li><a href="/compare/crayon.html">Analook vs Crayon</a></li><li><a href="/compare/klue.html">Analook vs Klue</a></li><li><a href="/compare/visualping.html">Analook vs Visualping</a></li><li><a href="/compare/owler.html">Analook vs Owler</a></li><li><a href="/comparison.html">All comparisons</a></li></ul></div><div><h2>Alternatives</h2><ul><li><a href="/alternatives/similarweb.html">SimilarWeb alternatives</a></li><li><a href="/alternatives/semrush.html">Semrush alternatives</a></li><li><a href="/alternatives/ahrefs.html">Ahrefs alternatives</a></li><li><a href="/alternatives/klue.html">Klue alternatives</a></li><li><a href="/alternatives/crayon.html">Crayon alternatives</a></li><li><a href="/alternatives/moz.html">Moz alternatives</a></li><li><a href="/alternatives/spyfu.html">SpyFu alternatives</a></li><li><a href="/alternatives/">All alternatives</a></li></ul></div><div><h2>Resources</h2><ul><li><a href="/blog/">Blog</a></li><li><a href="/blog/competitive-analysis-guide-2026.html">Competitive analysis guide</a></li><li><a href="/blog/competitive-analysis-template-2026.html">Competitive analysis template</a></li><li><a href="/blog/how-to-find-competitor-traffic-sources.html">Find competitor traffic sources</a></li><li><a href="/blog/product-hunt-launch-strategy.html">Product Hunt launch strategy</a></li><li><a href="https://gingiris.tools/" rel="noopener" target="_blank">Gingiris growth playbooks</a></li><li><a href="/llms.txt">llms.txt</a></li></ul></div><div><h2>Company</h2><ul><li><a href="https://gingiris.com/" rel="noopener" target="_blank">Gingiris</a></li><li><a href="/contact.html">Contact</a></li><li><a href="/partners.html">Partners</a></li><li><a href="/terms.html">Terms</a></li><li><a href="/privacy.html">Privacy</a></li></ul></div></div><div class="ac-legal"><span>© 2026 Gingiris. All rights reserved.</span><span>analook.com</span></div></div></footer><!-- /ac:footer -->
+<!-- ac:footer --><footer class="ac-footer"><div class="ac-wrap"><div class="ac-about"><a class="ac-brand" href="/">AnyRival</a><p>AnyRival (formerly Analook) is an evidence-led competitor research and growth diagnosis tool by Gingiris, the growth team behind 30+ Product Hunt #1 launches. Every finding links to a public source and states its gaps instead of guessing.</p><a class="ac-gingiris" href="https://gingiris.com/" rel="noopener" target="_blank">A Gingiris product ↗</a></div><div class="ac-cols"><div><h2>Product</h2><ul><li><a href="/workspace.html">Competitor report</a></li><li><a href="/growth-audit.html">Growth Audit</a></li><li><a href="/open-source-growth-attribution.html">Open-source diagnosis</a></li><li><a href="/autopilot.html">Growth Autopilot</a></li><li><a href="/timeline.html">Website timeline</a></li><li><a href="/scorecard.html">Growth scorecard</a></li><li><a href="/docs/mcp.html">MCP & API</a></li><li><a href="/pricing.html">Pricing</a></li></ul></div><div><h2>Reports & research</h2><ul><li><a href="/reports/">All sample reports</a></li><li><a href="/reports/cursor.html">Cursor teardown</a></li><li><a href="/reports/linear.html">Linear teardown</a></li><li><a href="/reports/vercel.html">Vercel teardown</a></li><li><a href="/research/">Research</a></li><li><a href="/research/competitive-intelligence-market-2026.html">CI market map 2026</a></li></ul></div><div><h2>Compare</h2><ul><li><a href="/compare/similarweb.html">AnyRival vs SimilarWeb</a></li><li><a href="/compare/semrush.html">AnyRival vs Semrush</a></li><li><a href="/compare/ahrefs.html">AnyRival vs Ahrefs</a></li><li><a href="/compare/crayon.html">AnyRival vs Crayon</a></li><li><a href="/compare/klue.html">AnyRival vs Klue</a></li><li><a href="/compare/visualping.html">AnyRival vs Visualping</a></li><li><a href="/compare/owler.html">AnyRival vs Owler</a></li><li><a href="/comparison.html">All comparisons</a></li></ul></div><div><h2>Alternatives</h2><ul><li><a href="/alternatives/similarweb.html">SimilarWeb alternatives</a></li><li><a href="/alternatives/semrush.html">Semrush alternatives</a></li><li><a href="/alternatives/ahrefs.html">Ahrefs alternatives</a></li><li><a href="/alternatives/klue.html">Klue alternatives</a></li><li><a href="/alternatives/crayon.html">Crayon alternatives</a></li><li><a href="/alternatives/moz.html">Moz alternatives</a></li><li><a href="/alternatives/spyfu.html">SpyFu alternatives</a></li><li><a href="/alternatives/">All alternatives</a></li></ul></div><div><h2>Resources</h2><ul><li><a href="/blog/">Blog</a></li><li><a href="/blog/competitive-analysis-guide-2026.html">Competitive analysis guide</a></li><li><a href="/blog/competitive-analysis-template-2026.html">Competitive analysis template</a></li><li><a href="/blog/how-to-find-competitor-traffic-sources.html">Find competitor traffic sources</a></li><li><a href="/blog/product-hunt-launch-strategy.html">Product Hunt launch strategy</a></li><li><a href="https://gingiris.tools/" rel="noopener" target="_blank">Gingiris growth playbooks</a></li><li><a href="/llms.txt">llms.txt</a></li></ul></div><div><h2>Company</h2><ul><li><a href="https://gingiris.com/" rel="noopener" target="_blank">Gingiris</a></li><li><a href="/contact.html">Contact</a></li><li><a href="/partners.html">Partners</a></li><li><a href="/terms.html">Terms</a></li><li><a href="/privacy.html">Privacy</a></li></ul></div></div><div class="ac-legal"><span>© 2026 Gingiris. All rights reserved.</span><span>anyrival.com</span></div></div></footer><!-- /ac:footer -->
 </body>
 </html>

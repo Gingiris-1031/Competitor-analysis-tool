@@ -13,6 +13,16 @@ change, and what happened afterwards. Fill in "After" when the result is in.
 
 ---
 
+## D12 · 2026-12-12 · Rename Analook to AnyRival (www.anyrival.com)
+
+- **Decision (Iris):** "确定改名", then "改名叫 AnyRival了".
+- **Data:** In English the old name reads as "anal + look" or "pro-ana". Branded Google clicks since April: 172, of which 167 came from brand searches, so little search equity is at risk. USPTO search for ANYRIVAL / ANY RIVAL: 0 results; Google "anyrival": 0 results; GitHub, npm and PyPI names free (checked 2026-12-12). anyrival.com is registered in the Vercel team gingiris-projects with auto-renewal, expiring 2027-12-11.
+- **Change:** Visible name, canonical, hreflang, sitemap, og:url and JSON-LD URLs move to AnyRival and https://www.anyrival.com. Title: "AnyRival — Similarweb Alternative for Competitor Research"; the one-liner is unchanged. For 12 months the footer, contact page and llms.txt say "AnyRival (formerly Analook)" / "AnyRival（原 Analook）", and Organization and SoftwareApplication JSON-LD carry `"alternateName": "Analook"`. Page GET/HEAD requests on analook.com and www.analook.com (and the anyrival.com apex) get one 301 to the same path and query on www.anyrival.com; `/api/*` (including the Polar and Clink webhooks), `/mcp`, and the auth return (`?code=`) are not redirected. Kept for now: `auth.analook.com` (one Supabase custom domain per project), `mail.analook.com` until Resend verifies mail.anyrival.com, browser storage keys, internal identifiers, the PostHog `site` property, and the MCP registry ID `io.github.Gingiris-1031/analook`.
+- **Sign-in handoff:** browser storage is per domain, so a session saved on www.analook.com is not visible on www.anyrival.com. Iris chose "要，做一个登录交接，放进 #73": until 2027-12-12, the first time a signed-out visitor on anyrival.com opens sign-in, the browser goes once through `www.analook.com/auth-handoff.html`, which sends the saved session in the URL fragment to `www.anyrival.com/auth-handoff.html`; that page loads no analytics, saves the session, drops the fragment and returns to the original page. With no saved session the sign-in box opens as usual.
+- **After:** (GSC change of address, indexed URLs on the new domain and branded clicks four weeks after the switch)
+
+---
+
 ## D11 · 2026-12-12 · Homepage: "The Similarweb alternative that tells you what to do next"
 
 - **Decision (Iris):** "执行文档见这个 一句话介绍也在里面；其他页面优化按照你之前的设计来", then "没啥问题了 推吧". On the launch video: "视频建议放，但不要直接挂在首页当自动播放的大视频。"
