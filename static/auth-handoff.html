@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en"><meta charset="utf-8"/><meta name="robots" content="noindex, nofollow"/><meta name="referrer" content="no-referrer"/><title>AnyRival (formerly Analook)</title>
+<body><script>
+// Runs on www.analook.com: hands the saved sign-in to www.anyrival.com once, in the URL fragment (never sent to a server).
+(function () {
+  var next = '/';
+  try {
+    var n = new URLSearchParams(location.search).get('next') || '/';
+    if (/^\/(?![\/\\])[^#]*$/.test(n)) next = n;
+  } catch (e) {}
+  var payload = 'none';
+  try {
+    var s = JSON.parse(localStorage.getItem('sb-miscpkgclgixmqjftscl-auth-token') || 'null');
+    if (s && s.access_token && s.refresh_token) payload = encodeURIComponent(btoa(JSON.stringify({ a: s.access_token, r: s.refresh_token })));
+  } catch (e) {}
+  location.replace('https://www.anyrival.com' + next + '#analook_handoff=' + payload);
+})();
+</script></body></html>

@@ -281,11 +281,11 @@ async def ai_crawler_log(request: Request, call_next):
 # ── canonical host redirect ─────────────────────────────────────────────
 # Single-hop 301 to https://www.anyrival.com for the apex and for the old analook.com hosts.
 # Fly.io terminates TLS at the edge, so request.url reports scheme="http"; always redirect to https.
-# On the old hosts only page loads move: APIs, MCP, webhooks and the auth return (?code=) keep working
+# On the old hosts only page loads move: APIs, MCP, webhooks, the auth return (?code=) and the sign-in handoff page keep working
 # there because existing clients and callbacks may not follow a 301.
 _CANONICAL_HOST = "www.anyrival.com"
 _OLD_HOSTS = {"analook.com", "www.analook.com"}
-_OLD_HOST_KEEP = ("/api/", "/mcp", "/internal/", "/.well-known/")
+_OLD_HOST_KEEP = ("/api/", "/mcp", "/internal/", "/.well-known/", "/auth-handoff.html")
 
 
 @app.middleware("http")

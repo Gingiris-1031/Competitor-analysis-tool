@@ -28,6 +28,25 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
   // Sessions were saved under the project-ref key before auth moved to auth.analook.com; keep that key.
   const sb = createClient(SUPABASE_URL, SUPABASE_ANON, { auth: { storageKey: 'sb-miscpkgclgixmqjftscl-auth-token' } });
 
+  // Sign-ins saved on www.analook.com stay in that origin's storage. The first time a signed-out visitor on
+  // anyrival.com opens sign-in, bounce once through /auth-handoff.html on the old domain to carry the session over.
+  const _HANDOFF_KEY = 'analook_handoff_checked';
+  const _HANDOFF_UNTIL = Date.UTC(2027, 11, 12);
+  let _handoffNoSession = false;
+  const _handoff = /(?:^#|&)analook_handoff=([^&]*)/.exec(location.hash);
+  if (_handoff) {
+    try { localStorage.setItem(_HANDOFF_KEY, '1'); } catch (_) {}
+    history.replaceState(null, '', location.pathname + location.search);
+    _handoffNoSession = true;
+    if (_handoff[1] !== 'none') {
+      try {
+        const t = JSON.parse(atob(decodeURIComponent(_handoff[1])));
+        const { error } = await sb.auth.setSession({ access_token: t.a, refresh_token: t.r });
+        _handoffNoSession = !!error;
+      } catch (_) {}
+    }
+  }
+
   // ── 状态 ─────────────────────────────────────────────────────────────────
   let _session = null;
   const _AUTH_MIGRATION_NOTICE_VERSION = '2026-12-auth-cutover';
@@ -45,6 +64,10 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
   _syncPostHogIdentity(session?.user ?? null);
   if (session?.user) _sendFirstTouch();
   if (session?.user) _consumeAuthReturn();
+  if (_handoffNoSession && !session?.user) {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => _openModal());
+    else _openModal();
+  }
 
   // 监听 Auth 状态变化（登录 / 登出 / token 刷新）
   sb.auth.onAuthStateChange((_event, newSession) => {
@@ -392,7 +415,18 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
     if (error) _setAuthError(_authErrorText(error));
   }
 
+  function _tryHandoff() {
+    if (_session || !/(^|\.)anyrival\.com$/.test(location.hostname) || Date.now() > _HANDOFF_UNTIL) return false;
+    try {
+      if (localStorage.getItem(_HANDOFF_KEY)) return false;
+      localStorage.setItem(_HANDOFF_KEY, '1');
+    } catch (_) { return false; }
+    location.assign('https://www.analook.com/auth-handoff.html?next=' + encodeURIComponent(location.pathname + location.search));
+    return true;
+  }
+
   function _openModal() {
+    if (_tryHandoff()) return;
     _ensureModal();
     const modal = document.getElementById('auth-modal');
     if (modal) {
