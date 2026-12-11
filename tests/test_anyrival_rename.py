@@ -110,39 +110,55 @@ class VisibleBrand(unittest.TestCase):
 
 
 class SignInHandoff(unittest.TestCase):
-    def run_handoff(self, search, stored):
+    KEY = "sb-miscpkgclgixmqjftscl-auth-token"
+
+    def run_handoff(self, hostname, search="", hash_="", store=None):
         page = (ROOT / "static/auth-handoff.html").read_text(encoding="utf-8")
         script = re.search(r"<script>(.*?)</script>", page, re.S).group(1)
         harness = (
-            "const store=" + json.dumps(stored) + ";"
-            "const localStorage={getItem:k=>store[k]??null};"
-            "const btoa=s=>Buffer.from(s,'binary').toString('base64');"
-            "const location={search:" + json.dumps(search) + ",replace(v){console.log(v)}};" + script
+            "const store=" + json.dumps(store or {}) + ",sess={};"
+            "const localStorage={getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=v}};"
+            "const sessionStorage={setItem:(k,v)=>{sess[k]=v}};"
+            "const history={replaceState(){}};"
+            "const location={hostname:" + json.dumps(hostname) + ",pathname:'/auth-handoff.html',search:" + json.dumps(search)
+            + ",hash:" + json.dumps(hash_) + ",replace(v){this.to=v}};" + script
+            + ";console.log(JSON.stringify({to:location.to,store,sess}))"
         )
-        return subprocess.check_output(["node", "-e", harness], text=True).strip()
+        return json.loads(subprocess.check_output(["node", "-e", harness], text=True))
 
-    def test_old_domain_serves_handoff_page(self):
+    def test_old_domain_serves_handoff_page_without_analytics(self):
         import app
         r = TestClient(app.app).get("/auth-handoff.html", headers={"host": "www.analook.com"}, follow_redirects=False)
         self.assertEqual(r.status_code, 200)
         self.assertIn("noindex", r.text)
+        for tracker in ("gtag", "googletagmanager", "posthog", "analytics.js"):
+            self.assertNotIn(tracker, r.text)
 
-    def test_handoff_carries_session_to_new_domain_only(self):
-        key = "sb-miscpkgclgixmqjftscl-auth-token"
-        out = self.run_handoff("?next=%2Fworkspace.html%3Fx%3D1", {key: json.dumps({"access_token": "A", "refresh_token": "R"})})
-        prefix = "https://www.anyrival.com/workspace.html?x=1#analook_handoff="
-        self.assertTrue(out.startswith(prefix), out)
-        import base64, urllib.parse
-        self.assertEqual(json.loads(base64.b64decode(urllib.parse.unquote(out[len(prefix):]))), {"a": "A", "r": "R"})
-        self.assertEqual(self.run_handoff("?next=%2F%2Fevil.example", {}), "https://www.anyrival.com/#analook_handoff=none")
-        self.assertEqual(self.run_handoff("?next=https%3A%2F%2Fevil.example", {}), "https://www.anyrival.com/#analook_handoff=none")
+    def test_session_round_trip_lands_on_next_without_fragment(self):
+        saved = json.dumps({"access_token": "A", "refresh_token": "R", "user": {"email": "é@x.com"}})
+        out = self.run_handoff("www.analook.com", "?next=%2Fworkspace.html%3Fx%3D1", store={self.KEY: saved})
+        self.assertTrue(out["to"].startswith("https://www.anyrival.com/auth-handoff.html#analook_handoff="), out["to"])
+        back = self.run_handoff("www.anyrival.com", hash_="#" + out["to"].split("#", 1)[1])
+        self.assertEqual(back["to"], "/workspace.html?x=1")
+        self.assertEqual(back["store"][self.KEY], saved)
+        self.assertEqual(back["store"]["analook_handoff_checked"], "1")
+        self.assertEqual(back["sess"], {})
+
+    def test_no_session_opens_sign_in_and_rejects_external_next(self):
+        for nxt in ("%2F%2Fevil.example", "https%3A%2F%2Fevil.example"):
+            out = self.run_handoff("analook.com", "?next=" + nxt)
+            self.assertEqual(out["to"], "https://www.anyrival.com/auth-handoff.html#analook_handoff=none&next=%2F")
+        back = self.run_handoff("www.anyrival.com", hash_="#analook_handoff=none&next=%2F%2Fevil.example")
+        self.assertEqual(back["to"], "/")
+        self.assertNotIn(self.KEY, back["store"])
+        self.assertEqual(back["sess"], {"analook_open_signin": "1"})
 
     def test_auth_bounces_once_before_sign_in(self):
         auth = (ROOT / "static/js/auth.js").read_text(encoding="utf-8")
         self.assertIn("https://www.analook.com/auth-handoff.html?next=", auth)
         self.assertIn("if (_tryHandoff()) return;", auth)
         self.assertIn("localStorage.setItem(_HANDOFF_KEY, '1');", auth)
-
+        self.assertNotIn("analook_handoff=", auth)
 
 if __name__ == "__main__":
     unittest.main()

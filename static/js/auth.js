@@ -29,23 +29,14 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
   const sb = createClient(SUPABASE_URL, SUPABASE_ANON, { auth: { storageKey: 'sb-miscpkgclgixmqjftscl-auth-token' } });
 
   // Sign-ins saved on www.analook.com stay in that origin's storage. The first time a signed-out visitor on
-  // anyrival.com opens sign-in, bounce once through /auth-handoff.html on the old domain to carry the session over.
+  // anyrival.com opens sign-in, bounce once through /auth-handoff.html on both domains to carry the session over.
   const _HANDOFF_KEY = 'analook_handoff_checked';
   const _HANDOFF_UNTIL = Date.UTC(2027, 11, 12);
   let _handoffNoSession = false;
-  const _handoff = /(?:^#|&)analook_handoff=([^&]*)/.exec(location.hash);
-  if (_handoff) {
-    try { localStorage.setItem(_HANDOFF_KEY, '1'); } catch (_) {}
-    history.replaceState(null, '', location.pathname + location.search);
-    _handoffNoSession = true;
-    if (_handoff[1] !== 'none') {
-      try {
-        const t = JSON.parse(atob(decodeURIComponent(_handoff[1])));
-        const { error } = await sb.auth.setSession({ access_token: t.a, refresh_token: t.r });
-        _handoffNoSession = !!error;
-      } catch (_) {}
-    }
-  }
+  try {
+    _handoffNoSession = sessionStorage.getItem('analook_open_signin') === '1';
+    sessionStorage.removeItem('analook_open_signin');
+  } catch (_) {}
 
   // ── 状态 ─────────────────────────────────────────────────────────────────
   let _session = null;
