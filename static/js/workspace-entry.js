@@ -57,9 +57,10 @@
         '先用 ' + scan + ' 积分看结论卡和 A0 决策摘要，觉得有用再 $' + unlock + ' 解锁完整方案。'),
     },
   };
-  let FREE_CREDITS = 30, SCAN = 15, PLAN = 250, UNLOCK = 15;
+  let V2 = false, FREE_CREDITS = 30, SCAN = 15, PLAN = 250, UNLOCK = 15;
   const catalog = fetch('/api/credits/catalog').then((r) => (r.ok ? r.json() : null)).then((c) => {
     if (!c || c.pricing_version !== 'v2' || !c.tasks) return;
+    V2 = true;
     FREE_CREDITS = c.free_credits || FREE_CREDITS;
     SCAN = (c.tasks.quick_scan || {}).credits || SCAN;
     PLAN = (c.tasks.run_growth_plan || {}).credits || PLAN;
@@ -67,7 +68,7 @@
   }).catch(() => {});
   function cta(mode) {
     if (OSS || !btn || btn.disabled) return;
-    const v = COPY[mode];
+    const v = V2 && COPY[mode];
     btn.textContent = v ? v.btn : DEFAULT.btn;
     if (note) note.textContent = v ? v.note(SCAN, UNLOCK) : DEFAULT.note;
     btn.dataset.cta = mode;
