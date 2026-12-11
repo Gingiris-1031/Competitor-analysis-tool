@@ -216,6 +216,24 @@ async def security_headers(request: Request, call_next):
     return response
 
 
+# ── AI crawler log ────────────────────────────────────────────────────────
+# Counts known AI/search crawler requests per bot and path for the GEO
+# dashboard. A crawler fetch is not evidence of an AI citation.
+@app.middleware("http")
+async def ai_crawler_log(request: Request, call_next):
+    response = await call_next(request)
+    try:
+        from modules.ai_crawlers import classify
+        hit = classify(request.headers.get("user-agent"))
+        if hit and request.method in ("GET", "HEAD"):
+            from modules.posthog_track import track_crawler_hit
+            track_crawler_hit(hit["bot"], hit["operator"], hit["purpose"],
+                              request.url.path[:300], response.status_code)
+    except Exception:
+        pass
+    return response
+
+
 # ── apex → www canonical redirect ────────────────────────────────────────
 # Single-hop 301 from analook.com → www.analook.com for SEO canonicalization.
 # Fly.io (and Railway before it) terminate TLS at the edge, so request.url
