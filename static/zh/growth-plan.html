@@ -242,7 +242,7 @@
     const draw = () => { const el_ = base + Math.floor((Date.now() - at) / 1000); time_.textContent = el_ < (d.expected_s || 900) - 30 ? '已用 ' + fmt(el_) + ' · 预计还需约 ' + Math.max(1, Math.round((d.expected_s - el_) / 60)) + ' 分钟' : '已用 ' + fmt(el_) + ' · 比平时久一些，正在多跑几轮质检'; };
     clearInterval(tick); draw(); tick = setInterval(draw, 1000);
   }
-  const T = {"outline": [["结论卡", ["3 个下一步动作怎么做：预算、负责人、指标和停止条件"]], ["A 部分 · 竞品研究", ["A1 产品与商业模式", "A2 对标地图", "A3 官网演进与关键转折", "A4 流量与获客渠道", "A5 SEO 与 GEO", "A6 社媒拆解", "A7 增长飞轮与合作", "A8 用户抱怨、冲突与证据审计"]], ["B 部分 · 执行方案", ["B1 官网改动清单", "B2 一句话定位", "B3 冷启动方案（$1,000）", "B4 规模化方案（$10,000/月）", "B5 关键词与页面归属", "B6 可直接发布的博客和社媒帖", "B7 品牌语气指南", "B8 30 天排期与复盘"]]], "lock_h": "完整增长方案只差一步", "lock_p": "上面的初步判断来自刚采集的数据。完整方案会把它变成可信的研究和能直接执行的计划：", "price": "再付 {u} 积分即可解锁。这次预览的 {s} 积分会抵扣 {p} 积分的完整方案。约 10–15 分钟，生成失败或未达质检线（70 分、零红线）全额退款。", "unlock": "解锁完整方案", "pro": "开通 Pro · $29/月，350 积分", "buy": "单独解锁这份报告 · $15", "plans": "充值积分 — $30 起", "short": "解锁需要 {u} 积分。可以花 $15 单独解锁这份报告，或开通 Pro（每月 350 积分）。", "expired": "这份预览已失效，请回到工作台重新开始。", "converted": "已解锁，完整方案在你的报告列表里。", "waiting": "付款成功了吗？正在等积分到账…", "wait_h": "正在写的内容", "sample": "每个判断都标注来源、日期和置信度。", "failed": "暂时无法解锁（{c}），请重试。", "ws": "/zh/workspace.html", "gp": "/zh/growth-plan.html", "pricing": "/zh/pricing.html", "step": "写结论卡和决策摘要", "locked": "解锁后可见", "lock_h2": "剩下 16 章已锁定", "lock_p2": "你已经看到结论和决策摘要。解锁完整方案，拿到全部研究和能直接执行的计划："};
+  const T = {"outline": [["结论卡", ["3 个下一步动作怎么做：预算、负责人、指标和停止条件"]], ["A 部分 · 竞品研究", ["A1 产品与商业模式", "A2 对标地图", "A3 官网演进与关键转折", "A4 流量与获客渠道", "A5 SEO 与 GEO", "A6 社媒拆解", "A7 增长飞轮与合作", "A8 用户抱怨、冲突与证据审计"]], ["B 部分 · 执行方案", ["B1 官网改动清单", "B2 一句话定位", "B3 冷启动方案（$1,000）", "B4 规模化方案（$10,000/月）", "B5 关键词与页面归属", "B6 可直接发布的博客和社媒帖", "B7 品牌语气指南", "B8 30 天排期与复盘"]]], "lock_h": "完整增长方案只差一步", "lock_p": "上面的初步判断来自刚采集的数据。完整方案会把它变成可信的研究和能直接执行的计划：", "price": "再付 {u} 积分即可解锁。这次预览的 {s} 积分会抵扣 {p} 积分的完整方案。约 10–15 分钟，生成失败或未达质检线（70 分、零红线）全额退款。", "unlock": "解锁完整方案", "pro": "开通 Pro · $29/月，350 积分", "buy": "单独解锁这份报告 · $15", "plans": "充值积分 — $15 起", "sample_link": "先看一份完整解锁的示例方案（Lovable 对标 Bolt）→", "sample_url": "/zh/growth-plan.html?job=gp-a349d6d2a7&shared=1", "short": "解锁需要 {u} 积分。可以花 $15 单独解锁这份报告，或开通 Pro（每月 350 积分）。", "expired": "这份预览已失效，请回到工作台重新开始。", "converted": "已解锁，完整方案在你的报告列表里。", "waiting": "付款成功了吗？正在等积分到账…", "wait_h": "正在写的内容", "sample": "每个判断都标注来源、日期和置信度。", "failed": "暂时无法解锁（{c}），请重试。", "ws": "/zh/workspace.html", "gp": "/zh/growth-plan.html", "pricing": "/zh/pricing.html", "step": "写结论卡和决策摘要", "locked": "解锁后可见", "lock_h2": "剩下 16 章已锁定", "lock_p2": "你已经看到结论和决策摘要。解锁完整方案，拿到全部研究和能直接执行的计划："};
   const autoUnlock = new URLSearchParams(location.search).get('unlock') === '1';
   function fill(s, d) { return s.replace('{u}', d.unlock_credits).replace('{s}', d.preview_credits).replace('{p}', d.plan_credits); }
   function outline(blur) {
@@ -302,7 +302,15 @@
     const u = el('button', T.unlock, 'gp-btn gp-alt'); u.type = 'button'; u.onclick = () => unlock(d, msg, 0);
     const p = el('button', T.pro, 'gp-btn gp-alt'); p.type = 'button'; p.onclick = () => buyPro(d, msg);
     const a = el('a', T.plans); a.href = T.pricing + '#topup';
-    cta.append(b, u, p, a); box.append(cta, msg);
+    const sample = el('a', T.sample_link); sample.href = T.sample_url; sample.target = '_blank'; sample.rel = 'noopener';
+    sample.onclick = () => window.analookTrack?.('sample_plan_clicked', { surface: 'growth_plan_preview' });
+    cta.append(b, u, p, a, sample); box.append(cta, msg);
+    fetch('/api/credits/balance', { headers: { Authorization: 'Bearer ' + token() } })
+      .then(r => r.ok ? r.json() : null)
+      .then(balance => {
+        if (Number.isFinite(balance?.credits_balance) && balance.credits_balance < d.unlock_credits) u.remove();
+      })
+      .catch(() => {});
     if (autoUnlock && !box.dataset.tried) { box.dataset.tried = '1'; unlock(d, msg, 12); }
   }
   function hideProgress() { clearInterval(tick); $('gp-progress').classList.add('gp-hidden'); }

@@ -13,6 +13,15 @@ change, and what happened afterwards. Fill in "After" when the result is in.
 
 ---
 
+## D22 · 2026-12-12 · Paywall: $15 top-up text, hide unaffordable credit unlock, link a full sample plan
+
+- **Decision (Iris):** 「1/3/4/5你直接推进」 (1 = conversion funnel diagnosis).
+- **Data:** PostHog since 2026-12-10 (after D3 preview): 8 external people saw the paywall (US 3, JP 2, SG 2, TW 1), 1 `checkout_started` (`plan_unlock`), 0 purchases; 4 `preview_reminder_sent`, 0 email link clicks; 5 of the 8 stayed 2–17 minutes on the page after the paywall.
+- **Change:** The EN and ZH locked growth-plan preview say top-ups start at $15, hide the credit-unlock button only when a balance check succeeds and is below the unlock cost, and link to the full shared Lovable vs Bolt plan with `sample_plan_clicked` tracking.
+- **After:** (paywall → checkout and `sample_plan_clicked` two weeks after release)
+
+---
+
 ## D20 · 2026-12-12 · MCP quick scans can be shared
 
 - **Decision (Iris):** "quick scan能不能也做成可分享的啊"

@@ -16,6 +16,8 @@ All events live in PostHog; the browser identifies signed-in users as
 | 7 | Spent credits on a job | `credits_charged` (`amount`, `reason`, `surface`) | server |
 | 8 | Shared or downloaded | `report_shared`, `report_downloaded` | browser |
 
+Other browser events: `sample_plan_clicked` (`surface=growth_plan_preview`).
+
 Other server events: `credits_refunded` (failed job returned credits),
 `subscription_canceled`.
 
