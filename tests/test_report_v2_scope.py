@@ -131,8 +131,9 @@ def test_report_uses_brand_database_for_every_entity(monkeypatch):
         use_similarweb=False,
     ))
 
-    rival_calls = [call for call in client.overview_calls if call[0] == "rival.in"]
-    assert rival_calls == [("rival.in", "us")]
+    rival_calls = [call for call in client.overview_calls
+                   if call[0] in {"rival.in", "www.rival.in"}]
+    assert rival_calls == [("rival.in", "us"), ("www.rival.in", "us")]
     assert client.overview_calls.count(("brand.com", "us")) == 1
     seo_items = [item for item in result["registry"].items
                  if item["kind"] in {"seo", "keywords", "seo_competitors"}]
@@ -167,7 +168,8 @@ def test_competitor_empty_in_report_database_has_explicit_gap(monkeypatch):
         "Semrush US 库没有收录 rival.in 的自然搜索词；为了和Brand可比，没有换用其他国家库"
     )
     assert gap["impact"] == "该竞品的 SEO 只能用官网和网页搜索推断，不能写成「没有搜索数据」或「0 流量」"
-    assert [call for call in client.overview_calls if call[0] == "rival.in"] == [("rival.in", "us")]
+    assert [call for call in client.overview_calls if call[0] in {"rival.in", "www.rival.in"}] == [
+        ("rival.in", "us"), ("www.rival.in", "us")]
 
 
 def test_brand_without_url_uses_market_database_or_us(monkeypatch):
@@ -182,7 +184,53 @@ def test_brand_without_url_uses_market_database_or_us(monkeypatch):
             use_similarweb=False,
         ))
 
-        assert client.overview_calls == [("rival.com", expected_db)]
+        assert client.overview_calls == [("rival.com", expected_db), ("www.rival.com", expected_db)]
+
+
+def test_semrush_host_probe_prefers_www_when_its_exact_host_has_more_data():
+    from modules.report_v2.collect import _seo, best_semrush_db
+
+    apex = {**_overview(20, 91), "Domain": "wix.com"}
+    www = {**_overview(250434, 1755845), "Domain": "www.wix.com"}
+    client = FakeAisaClient({
+        ("wix.com", "us"): (apex, None),
+        ("www.wix.com", "us"): (www, None),
+    })
+
+    db, overview, answered = asyncio.run(best_semrush_db(client, "wix.com", "us"))
+
+    assert db == "us"
+    assert overview["Domain"] == "www.wix.com"
+    assert {call for call in client.overview_calls if call[1] == "us"} == {
+        ("wix.com", "us"), ("www.wix.com", "us")}
+    assert answered.count("us") == 1
+
+    client.overview_calls.clear()
+    reg = Registry("2026-12-12")
+    asyncio.run(_seo(reg, {"name": "Wix", "url": "https://www.wix.com", "role": "competitor"},
+                     client, "us", brand_name="Framer"))
+
+    assert client.overview_calls == [("wix.com", "us"), ("www.wix.com", "us")]
+    assert client.keyword_calls == [("www.wix.com", "us")]
+    assert client.competitor_calls == [("www.wix.com", "us")]
+    assert all(item["url"] == "https://www.semrush.com/analytics/overview/?q=www.wix.com&db=us"
+               for item in reg.items)
+
+
+def test_semrush_host_probe_keeps_apex_when_www_is_empty():
+    from modules.report_v2.collect import best_semrush_db
+
+    apex = {**_overview(35644, 160541), "Domain": "framer.com"}
+    client = FakeAisaClient({
+        ("framer.com", "us"): (apex, None),
+        ("www.framer.com", "us"): (None, "empty"),
+    })
+
+    db, overview, answered = asyncio.run(best_semrush_db(client, "framer.com", "us"))
+
+    assert db == "us"
+    assert overview["Domain"] == "framer.com"
+    assert answered.count("us") == 1
 
 
 def test_english_claim_labels_translate_report_scope_and_database_text():

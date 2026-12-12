@@ -187,7 +187,7 @@ class PriceCardTests(unittest.TestCase):
                 self.overview_calls.append((dom, db))
                 data = {"in": {"Organic Keywords": "22", "Organic Traffic": "24"},
                         "us": {"Organic Keywords": "1", "Organic Traffic": "0"}}
-                return data.get(db), (None if db in data else "empty")
+                return ({**data[db], "Domain": dom}, None) if db in data else (None, "empty")
             async def organic_keywords(self, dom, db):
                 self.calls.append(db)
                 return [{"Keyword": "boxes", "Position": "3"}], None
@@ -204,7 +204,7 @@ class PriceCardTests(unittest.TestCase):
         asyncio.run(_seo(reg, {"name": "AP", "url": "https://www.shop.in", "role": "competitor"},
                          Client(), "us", brand_name="Brand"))
         self.assertEqual(Client.calls, ["us"])
-        self.assertEqual(Client.overview_calls, [("shop.in", "us")])
+        self.assertEqual(Client.overview_calls, [("shop.in", "us"), ("www.shop.in", "us")])
         self.assertTrue(all("US 库" in i["source"] for i in reg.items))
         self.assertIn("与Brand使用同一个 US 库，数字可直接对比", reg.items[0]["claim"])
         self.assertFalse(reg.gaps)
@@ -259,6 +259,45 @@ class PriceCardTests(unittest.TestCase):
         from modules.pricing import _regex_extract_tiers
         tiers = _regex_extract_tiers("Basic\n$9.99/month\nPro\nBilled $299.88 Annually\nBusiness\n$49.99/month")
         self.assertEqual([(t["name"], t["price_monthly"]) for t in tiers], [("Basic", 9.99), ("Business", 49.99)])
+
+    def test_sane_tiers_filter_implausible_free_enterprise_and_duplicate_prices(self):
+        from modules.pricing import _sane_tiers
+
+        framer = [
+            {"name": "Free", "price_monthly": 0},
+            {"name": "Basic", "price_monthly": 10},
+            {"name": "Pro", "price_monthly": 30},
+            {"name": "Enterprise", "price_monthly": 20},
+            {"name": "Free", "price_monthly": 20},
+        ]
+        wix = [
+            {"name": "Scale your business", "price_monthly": 159},
+            {"name": "Business", "price_monthly": 39},
+            {"name": "Free domain for 1 year", "price_monthly": 29},
+            {"name": "Basic", "price_monthly": 17},
+            {"name": "Business Elite", "price_monthly": 159},
+        ]
+        variants = [{"name": "Pro", "price_monthly": 10}, {"name": "Pro", "price_monthly": 20}]
+
+        self.assertEqual([(t["name"], t["price_monthly"]) for t in _sane_tiers(framer)],
+                         [("Free", 0), ("Basic", 10), ("Pro", 30)])
+        self.assertEqual([(t["name"], t["price_monthly"]) for t in _sane_tiers(wix)],
+                         [("Business", 39), ("Basic", 17), ("Business Elite", 159)])
+        self.assertEqual(_sane_tiers(variants), variants)
+
+    def test_extract_pricing_marks_empty_sane_card_and_regex_results_not_found(self):
+        from bs4 import BeautifulSoup
+        from modules import pricing
+
+        invalid = [{"name": "Free domain for 1 year", "price_monthly": 29}]
+        soup = BeautifulSoup("<p>Pricing plans</p>", "html.parser")
+        for cards, regex_tiers in ((invalid, []), ([], invalid)):
+            with self.subTest(cards=bool(cards)), \
+                 mock.patch.object(pricing, "_find_price_cards", return_value=cards), \
+                 mock.patch.object(pricing, "_regex_extract_tiers", return_value=regex_tiers):
+                result = pricing._extract_pricing(soup, "Pricing plans", "https://x.test/pricing", "X")
+            self.assertFalse(result["found"])
+            self.assertEqual(result["tiers"], [])
 
 
 class CurrentSiteFetchTests(unittest.TestCase):

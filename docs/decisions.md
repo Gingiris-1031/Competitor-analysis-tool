@@ -13,6 +13,15 @@ change, and what happened afterwards. Fill in "After" when the result is in.
 
 ---
 
+## D21 · 2026-12-12 · Framer vs Wix Semrush host and pricing sanity
+
+- **Decision (Iris):** "没事 再给你5美金 再跑一遍吧 引擎是不是还是要修一下"
+- **Data:** AIsa's Semrush US overview measures exact hosts: `wix.com` has 20 keywords / 91 traffic, `www.wix.com` has 250,434 / 1,755,845, and `framer.com` has 35,644 / 160,541. Pricing extraction read Framer's Free $20 and Enterprise $20 below Pro $30, and Wix's Free-domain $29 plus a verbose duplicate at Business Elite's $159.
+- **Change:** Probe apex and `www` for each Semrush database and use the best exact-host result throughout SEO evidence. Remove positive-price Free labels, downward Enterprise/Custom tiers, and verbose duplicate-price tiers.
+- **After:** (Framer vs Wix rerun result)
+
+---
+
 ## D20 · 2026-12-12 · MCP quick scans can be shared
 
 - **Decision (Iris):** "quick scan能不能也做成可分享的啊"

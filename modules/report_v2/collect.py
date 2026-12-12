@@ -193,7 +193,7 @@ async def _traffic(reg: Registry, ent: dict, client: aisa.AisaClient):
         f"https://www.similarweb.com/website/{dom}/#traffic-sources", date=month, source=src, confidence="medium")
 
 
-# Country databases probed for every domain (the overview costs $0.001 each); the one with the most data wins.
+# Country databases are probed against apex and www hosts; the most populated overview wins.
 SEMRUSH_DBS = ("us", "uk", "ca", "au", "in", "de", "fr", "es", "it", "nl", "br", "mx", "jp", "kr", "sg", "id", "my",
                "ph", "th", "vn", "ae", "sa", "tr", "ru", "pl")
 # ccTLDs sold as generic domains say nothing about the market.
@@ -213,14 +213,20 @@ def semrush_dbs(dom: str, market_db: str | None = None) -> list[str]:
     return list(dict.fromkeys(d for d in (market_db, home, *SEMRUSH_DBS) if d))
 
 
+def _semrush_hosts(dom: str) -> list[str]:
+    return [dom] if dom.lower().startswith("www.") else [dom, f"www.{dom}"]
+
+
 async def best_semrush_db(client: aisa.AisaClient, dom: str, market_db: str | None = None):
     """(database, overview, databases that answered); database is "" when none has organic keywords.
     Lookups that failed (budget, HTTP, transport) are left out of the answered list."""
     dbs = semrush_dbs(dom, market_db)
-    found = await asyncio.gather(*[client.seo_overview(dom, db) for db in dbs])
-    answered = [db for db, (ov, err) in zip(dbs, found) if ov or err in (None, "empty")]
+    probes = [(host, db) for db in dbs for host in _semrush_hosts(dom)]
+    found = await asyncio.gather(*[client.seo_overview(host, db) for host, db in probes])
+    answered = list(dict.fromkeys(db for (_, db), (ov, err) in zip(probes, found) if ov or err in (None, "empty")))
     ranked = [(_num(ov.get("Organic Traffic")), _num(ov.get("Organic Keywords")), -k, db, ov)
-              for k, (db, (ov, _)) in enumerate(zip(dbs, found)) if ov and _num(ov.get("Organic Keywords")) > 0]
+              for k, ((_, db), (ov, _)) in enumerate(zip(probes, found))
+              if ov and _num(ov.get("Organic Keywords")) > 0]
     if not ranked:
         return "", None, answered
     *_, db, ov = max(ranked)
@@ -243,7 +249,16 @@ async def _seo(reg: Registry, ent: dict, client: aisa.AisaClient, report_db: str
             return
     else:
         db = report_db
-        ov, err = await client.seo_overview(dom, db)
+        hosts = _semrush_hosts(dom)
+        found = await asyncio.gather(*(client.seo_overview(host, db) for host in hosts))
+        ranked = [(_num(ov.get("Organic Traffic")), _num(ov.get("Organic Keywords")), -k, ov)
+                  for k, (ov, _) in enumerate(found) if ov]
+        if ranked:
+            *_, ov = max(ranked)
+            err = None
+        else:
+            ov = None
+            err = next((err for _, err in found if err and err != "empty"), "empty")
         if err and err != "empty":
             reg.gap(ent["name"], "seo", "Semrush 查询没有完成，不知道这个域名有没有被收录",
                     "SEO 现状只能用官网和网页搜索推断，不能写成「没有搜索数据」或「0 流量」")
@@ -259,8 +274,9 @@ async def _seo(reg: Registry, ent: dict, client: aisa.AisaClient, report_db: str
             return
         dbs = []
 
+    host = (ov or {}).get("Domain") or dom
     src = f"Semrush（经 AIsa，{db.upper()} 库，第三方估算）"
-    link = f"https://www.semrush.com/analytics/overview/?q={dom}&db={db}"
+    link = f"https://www.semrush.com/analytics/overview/?q={host}&db={db}"
     if ent.get("role") == "brand":
         comparison = (f"按 {len(dbs)} 个国家库比较，这个域名在 {db.upper()} 库数据最多；"
                       f"本报告所有竞品都用 {db.upper()} 库对比")
@@ -270,7 +286,7 @@ async def _seo(reg: Registry, ent: dict, client: aisa.AisaClient, report_db: str
     reg.add(ent["name"], "seo", prefix + f"自然关键词 {ov.get('Organic Keywords')} 个；自然流量估算 {ov.get('Organic Traffic')}/月；"
             f"流量价值 ${ov.get('Organic Cost')}；付费关键词 {ov.get('Adwords Keywords')} 个；Semrush 排名 {ov.get('Rank')}；"
             + comparison, link, source=src, confidence="medium")
-    (kw, _), (comp, _) = await asyncio.gather(client.organic_keywords(dom, db), client.organic_competitors(dom, db))
+    (kw, _), (comp, _) = await asyncio.gather(client.organic_keywords(host, db), client.organic_competitors(host, db))
     if kw:
         reg.add(ent["name"], "keywords", prefix + "排名关键词（词｜排名｜月搜索量｜CPC｜落地页）：" + "；".join(
             f"{k.get('Keyword')}｜{k.get('Position')}｜{k.get('Search Volume')}｜${k.get('CPC')}｜{k.get('Url')}" for k in kw),
