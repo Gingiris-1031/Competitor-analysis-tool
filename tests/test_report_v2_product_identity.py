@@ -74,3 +74,25 @@ def test_page_less_legacy_views_match_page_less_specs():
     assert service.same_report(view, spec)
     view.update(status="locked", preview=True, sellable=False)
     assert service.unlockable(view, spec)
+
+
+def test_target_ignores_utm_only_query_params():
+    tracked = service._entity("https://x.com/pricing?utm_source=a")
+    bare = service._entity("https://x.com/pricing")
+
+    assert tracked["page"] == bare["page"] == "https://x.com/pricing"
+    assert service._target(tracked) == service._target(bare)
+
+
+def test_entity_drops_known_tracking_params_but_keeps_other_params():
+    entity = service._entity(
+        "https://x.com/pricing?UTM_source=a&ref=home&gclid=click&fbclid=social&product=jira"
+    )
+
+    assert entity["page"] == "https://x.com/pricing?product=jira"
+
+
+def test_entity_keeps_nontracking_query_params():
+    entity = service._entity("https://x.com/pricing?product=jira")
+
+    assert entity["page"] == "https://x.com/pricing?product=jira"

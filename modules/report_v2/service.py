@@ -10,7 +10,7 @@ import os
 import re
 import time
 import uuid
-from urllib.parse import urlparse
+from urllib.parse import unquote_plus, urlparse
 
 from traceroot import observe, update_current_trace
 
@@ -90,7 +90,14 @@ def _entity(url: str, name: str | None = None) -> dict | None:
     ent = {"name": (name or "").strip() or host.split(".")[0].capitalize(), "url": url}
     path = parsed.path.rstrip("/")
     if path:
-        ent["page"] = url + path + (f"?{parsed.query}" if parsed.query else "")
+        query = []
+        for parameter in parsed.query.split("&"):
+            if not parameter:
+                continue
+            key = unquote_plus(parameter.partition("=")[0]).lower()
+            if not key.startswith("utm_") and key not in {"ref", "gclid", "fbclid"}:
+                query.append(parameter)
+        ent["page"] = url + path + (f"?{'&'.join(query)}" if query else "")
     return ent
 
 
