@@ -17,7 +17,7 @@ def domain_of(url: str) -> str:
 def _scope_prefix(ent: dict) -> str:
     if not ent.get("page"):
         return ""
-    return f"【{domain_of(ent['url'])} 整站数据：包含该域名下所有产品，不是{ent['name']}单个产品的数据】 "
+    return f"【{domain_of(ent['url'])} 整站数据：包含该域名下所有产品，不只是 {ent['page']} 这个产品页】 "
 
 
 def _handle(value) -> str:
@@ -45,11 +45,12 @@ async def _site(reg: Registry, ent: dict):
     page = ent.get("page")
     scoped = bool(page)
     dom = domain_of(url)
+    prefix = _scope_prefix(ent)
     if scoped:
-        reg.gap(name, "scope", f"{name} 的官网是 {page}，流量、关键词、SEO 数据只能按 {dom} 整站取得",
-                f"正文写这些数据时必须写成「{dom} 整站」，不能写成{name}的优势或规模")
-        reg.gap(name, "site_history", f"{name} 是 {dom} 下的一个产品页，域名历史存档属于 {dom} 整站，不作为{name}的历史",
-                f"A3 版本对比只能用当前页面；不能把 {dom} 早年的转型或打法写成{name}的")
+        reg.gap(name, "scope", f"{page} 是 {dom} 下的产品页，流量、关键词、SEO 数据只能按 {dom} 整站取得",
+                f"正文必须写成「{dom} 整站」，不能写成 {page} 这个产品本身的流量、关键词或优势")
+        reg.gap(name, "site_history", f"{page} 是 {dom} 下的一个产品页，域名历史存档属于 {dom} 整站，不是这个产品页的历史",
+                f"A3 版本对比只能用当前产品页；不能把 {dom} 早年的转型或打法写成 {page} 的")
     fetch_url = page or url
     data, err = await _timed(analyze_website(fetch_url), 70)
     if err or not isinstance(data, dict):
@@ -71,7 +72,7 @@ async def _site(reg: Registry, ent: dict):
     social = cur.get("social_links") or {}
     if social:
         links = {p: (v.get("url") if isinstance(v, dict) else v) for p, v in social.items()}
-        reg.add(name, "social_links", "官网挂出的官方账号：" + "；".join(f"{p}: {u}" for p, u in links.items()),
+        reg.add(name, "social_links", prefix + "官网挂出的官方账号：" + "；".join(f"{p}: {u}" for p, u in links.items()),
                 fetch_url, source="官网页脚/导航链接")
     if scoped:
         return {"social": social}
@@ -96,22 +97,18 @@ async def _site(reg: Registry, ent: dict):
         text = " ".join(str(snap.get(field) or "") for field in ("title", "slogan", "meta_description")).lower()
         if any(token in text for token in tokens):
             matching.append(snap)
-    if matching:
-        earliest_match = min(date_key(snap.get("date")) for snap in matching)
-        kept = [
-            snap for snap in owner_filtered
-            if date_key(snap.get("date")) >= earliest_match
-            and not blocked_reason(snap.get("title"), snap.get("slogan"), snap.get("meta_description"))
-        ]
-        dropped = sum(
-            1 for snap in snapshots
-            if not date_key(snap.get("date"))
-            or (owner_key and date_key(snap.get("date")) < owner_key)
-            or date_key(snap.get("date")) < earliest_match
-        )
-    else:
-        kept = []
-        dropped = len(snapshots)
+    earliest_match = min((date_key(snap.get("date")) for snap in matching), default=None)
+    kept = [
+        snap for snap in owner_filtered
+        if (earliest_match is None or date_key(snap.get("date")) >= earliest_match)
+        and not blocked_reason(snap.get("title"), snap.get("slogan"), snap.get("meta_description"))
+    ]
+    dropped = sum(
+        1 for snap in snapshots
+        if not date_key(snap.get("date"))
+        or (owner_key and date_key(snap.get("date")) < owner_key)
+        or (earliest_match and date_key(snap.get("date")) < earliest_match)
+    )
     if dropped:
         reg.gap(name, "site_history", f"{dropped} 份更早的 {dom} 存档内容与{name}无关（可能属于域名前任所有者），已排除",
                 f"不能把这些年份写成{name}的历史")
@@ -264,12 +261,13 @@ async def _social(reg: Registry, ent: dict, client: aisa.AisaClient, site: dict)
     if not handle:
         reg.gap(ent["name"], "social_x", "官网没有挂 X 账号链接，本次未搜索非官方账号", "A6 的 X 分析缺失")
         return
+    prefix = _scope_prefix(ent)
     prof, err = await client.x_profile(handle)
     if err or not prof:
         reg.gap(ent["name"], "social_x", f"X @{handle} 资料获取失败（{err}）", "A6 粉丝与互动缺失")
         return
     url = f"https://x.com/{handle}"
-    reg.add(ent["name"], "social_x", f"X @{handle}：粉丝 {prof.get('followers')}，关注 {prof.get('following')}，"
+    reg.add(ent["name"], "social_x", prefix + f"X @{handle}：粉丝 {prof.get('followers')}，关注 {prof.get('following')}，"
             f"累计发帖 {prof.get('statusesCount')}，注册于 {prof.get('createdAt')}，简介：{prof.get('description')}",
             url, source="X 资料（经 AIsa）")
     posts, err = await client.x_recent(handle)
@@ -280,11 +278,11 @@ async def _social(reg: Registry, ent: dict, client: aisa.AisaClient, site: dict)
     eng = [((p.get("likes") or 0) + (p.get("replies") or 0) + (p.get("reposts") or 0)) for p in posts]
     dates = [p["date"] for p in posts if p.get("date")]
     rate = (sum(eng) / len(eng) / followers) if followers else None
-    reg.add(ent["name"], "posts", f"最近 {len(posts)} 条帖子（{dates[-1] if dates else '?'} 至 {dates[0] if dates else '?'}）："
+    reg.add(ent["name"], "posts", prefix + f"最近 {len(posts)} 条帖子（{dates[-1] if dates else '?'} 至 {dates[0] if dates else '?'}）："
             f"平均互动（赞+评+转）{sum(eng) / len(eng):.1f}" + (f"，平均互动率 {rate:.2%}" if rate is not None else ""),
             url, source="X 帖子（经 AIsa）", confidence="medium")
     for p in sorted(posts, key=lambda p: -((p.get("likes") or 0) + (p.get("reposts") or 0)))[:3]:
-        reg.add(ent["name"], "posts", f"高互动帖（{p.get('date')}）：赞 {p.get('likes')}、转 {p.get('reposts')}、评 {p.get('replies')}、"
+        reg.add(ent["name"], "posts", prefix + f"高互动帖（{p.get('date')}）：赞 {p.get('likes')}、转 {p.get('reposts')}、评 {p.get('replies')}、"
                 f"浏览 {p.get('views')}｜{p.get('text')}", p.get("url") or url, date=str(p.get("date") or "")[:16],
                 source="X 帖子（经 AIsa）")
 
