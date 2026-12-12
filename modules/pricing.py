@@ -499,7 +499,10 @@ def _regex_extract_tiers(plain: str) -> list:
 
     def is_plan(line: str) -> bool:
         line_lower = line.lower().strip()
-        if line_lower.startswith("free ") and not _FREE_PLAN_NAME_RE.fullmatch(line_lower):
+        if line_lower.startswith("free ") and not re.match(
+            r"free\s+(?:plan|tier|forever|edition|version|account|starter)\b",
+            line_lower,
+        ):
             return False
         return bool(line_lower) and len(line_lower) <= 80 and any(
             kw == line_lower or line_lower.startswith(kw) for kw in plan_keywords)

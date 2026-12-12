@@ -77,6 +77,18 @@ class WixPricingExtractionTests(unittest.TestCase):
         tiers = _regex_extract_tiers("Free domain for 1 year\n$0/month\nFree\n$0/month\nBasic\n$17/month")
         self.assertEqual([(tier["name"], tier["price_monthly"]) for tier in tiers], [("Free", 0.0), ("Basic", 17.0)])
 
+    def test_single_line_free_plan_row_is_kept_but_free_domain_is_not(self):
+        tiers = _regex_extract_tiers("Free plan $0/month\nPro $20/month")
+        self.assertEqual(
+            [(tier["name"], tier["price_monthly"]) for tier in tiers],
+            [("Free plan $0/month", 0.0), ("Pro $20/month", 20.0)],
+        )
+        self.assertEqual(_regex_extract_tiers("Free domain for 1 year $29"), [])
+
+    def test_single_line_free_plan_forever_row_is_kept(self):
+        tiers = _regex_extract_tiers("Free plan (forever) $0/month")
+        self.assertEqual([(tier["name"], tier["price_monthly"]) for tier in tiers], [("Free plan (forever) $0/month", 0.0)])
+
     def test_free_edition_is_kept_by_text_fallback(self):
         html = "<main><p>Free Edition</p><p>$0/month</p><p>Pro</p><p>$20/month</p></main>"
         soup = BeautifulSoup(html, "html.parser")
