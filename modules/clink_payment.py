@@ -389,7 +389,7 @@ async def _handle_order_event(order: dict, etype: str = "") -> dict:
         key = _grant_key(order, product_key)
         sub_id = ""
         if product_key in SUBSCRIPTION_PLANS:
-            sub_id = order.get("subscriptionId") or await _subscription_id_for_invoice(order.get("invoiceId") or "")
+            sub_id = await _subscription_id_for_invoice(order.get("invoiceId") or "")
         if await _grant_credits(user_id, product_key, source_event_id=key, subscription_id=sub_id):
             _track_purchase(user_id, customer_email, product_key, key)
     return {"action": "order_succeeded", "plan": product_key, "email": customer_email}

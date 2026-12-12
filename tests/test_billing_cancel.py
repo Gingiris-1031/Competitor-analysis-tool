@@ -49,7 +49,7 @@ class CancelSubscription(unittest.TestCase):
         with patch("modules.insforge_client.list_account_credit_events", AsyncMock(return_value=[])):
             r = self.client.post("/api/billing/cancel", json={})
         self.assertEqual(404, r.status_code)
-        self.assertIn("wei@gingiris.com", r.json()["error"])
+        self.assertIn("iris.wei@gingiris.com", r.json()["error"])
 
     def test_clink_failure_is_reported_not_swallowed(self):
         events = [{"metadata": {"subscription_id": "sub_9"}}]

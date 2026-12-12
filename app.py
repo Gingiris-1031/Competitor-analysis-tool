@@ -2436,11 +2436,11 @@ async def billing_cancel(request: Request):
     from modules.clink_payment import cancel_subscription, latest_subscription_id
     sid = await latest_subscription_id(user["id"])
     if not sid:
-        return JSONResponse({"error": "No subscription on file. Email wei@gingiris.com and we will cancel it the same day.",
+        return JSONResponse({"error": "No subscription on file. Email iris.wei@gingiris.com and we will cancel it the same day.",
                              "code": "NO_SUBSCRIPTION"}, status_code=404)
     sub = await cancel_subscription(sid, str((body or {}).get("reason") or "other_reasons"))
     if sub.get("error"):
-        return JSONResponse({"error": "Cancellation failed. Email wei@gingiris.com and we will cancel it the same day.",
+        return JSONResponse({"error": "Cancellation failed. Email iris.wei@gingiris.com and we will cancel it the same day.",
                              "code": "CANCEL_FAILED"}, status_code=502)
     from modules.posthog_track import track_server_event
     track_server_event(user["id"], "subscription_cancel_requested", {"provider": "clink", "at_period_end": True})

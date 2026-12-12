@@ -173,7 +173,12 @@
 
   function showSubscription(sub) {
     var renew = $('acct-renew'), cancel = $('acct-cancel');
-    if (!sub || !sub.current_period_end) { renew.hidden = true; cancel.hidden = !sub; return; }
+    if (!sub) {
+      renew.textContent = t('To cancel your subscription, email iris.wei@gingiris.com and we will cancel it the same day.',
+        '要取消订阅，请发邮件到 iris.wei@gingiris.com，我们当天处理。');
+      renew.hidden = false; cancel.hidden = true; return;
+    }
+    if (!sub.current_period_end) { renew.hidden = true; cancel.hidden = false; return; }
     var end = day(sub.current_period_end);
     renew.textContent = sub.cancel_at_period_end
       ? t('Cancelled. Your plan stays active until ' + end + ' and will not renew. Credits you already have stay in your balance.',
@@ -184,7 +189,7 @@
   }
 
   async function loadSubscription(token) {
-    try { showSubscription((await get('/api/billing/subscription', token)).subscription); } catch (e) { /* keep the plan card as is */ }
+    try { showSubscription((await get('/api/billing/subscription', token)).subscription); } catch (e) { showSubscription(null); }
   }
 
   async function cancelSubscription() {
@@ -201,7 +206,7 @@
       showSubscription(j.subscription);
       window.analookTrack && window.analookTrack('subscription_cancel_clicked', { result: 'ok' });
     } catch (e) {
-      alert(t('Cancellation did not go through. Email wei@gingiris.com and we will cancel it the same day.', '取消没有成功。请发邮件到 wei@gingiris.com，我们当天处理。'));
+      alert(t('Cancellation did not go through. Email iris.wei@gingiris.com and we will cancel it the same day.', '取消没有成功。请发邮件到 iris.wei@gingiris.com，我们当天处理。'));
     } finally { btn.disabled = false; }
   }
 
