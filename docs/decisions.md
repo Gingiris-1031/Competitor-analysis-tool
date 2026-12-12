@@ -24,7 +24,7 @@ change, and what happened afterwards. Fill in "After" when the result is in.
 - **Decision (Iris):** asked "https://www.anyrival.com/reports/ 这里的报告都是用新引擎跑的么"; on the plan to drop old reports from the list, mark them as old, and rerun Cursor/Linear/Vercel with the new engine after a cost check, "可以的".
 - **Data:** all 60 gallery rows were old-engine reports (2026-10-31 to 2026-12-07) with no evidence IDs and no red-line check; v2 reports are saved `is_public=False`, so none could appear. A v2 full plan costs about $3.3 (data $1.3, model $2.0).
 - **Change:** the gallery, its SSR cards, ItemList schema and `/api/public-reports` read `modules/featured_reports.py`, a hand-picked list of shared v2 reports (Lovable vs Bolt for now). Old `/report/{id}` pages stay online and in the sitemap, with a notice that an earlier engine made them and a link to a current plan.
-- **After:** reruns passed on 2026-12-12: Cursor vs GitHub Copilot 79 (gp-95b9b64888), Linear vs Jira 78 (gp-69554446ff), Vercel vs Netlify 76 (gp-f157a45e37), all zero redlines; /reports/cursor, linear and vercel.html now render these.
+- **After:** reruns passed on 2026-12-12: Linear vs Atlassian (incl. Jira) 78 (gp-c9215d1b9c) and Vercel vs Netlify 76 (gp-c087d1ce47), both zero redlines; Cursor failed twice, so no new Cursor page was published.
 
 ## D14 · 2026-12-12 · Preview reminder email and one AnyRival email look
 

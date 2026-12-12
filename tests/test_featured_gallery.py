@@ -6,7 +6,7 @@ import app as app_module
 from modules import featured_reports
 
 
-EXPECTED_REPORT_IDS = ["gp-a349d6d2a7", "gp-95b9b64888", "gp-69554446ff", "gp-f157a45e37"]
+EXPECTED_REPORT_IDS = ["gp-a349d6d2a7", "gp-c9215d1b9c", "gp-c087d1ce47"]
 
 
 def test_gallery_api_lists_only_current_engine_reports():
@@ -17,6 +17,10 @@ def test_gallery_api_lists_only_current_engine_reports():
     assert [r["id"] for r in zh] == EXPECTED_REPORT_IDS
     assert en[0]["href"] == "/growth-plan.html?job=gp-a349d6d2a7&shared=1"
     assert zh[0]["href"].startswith("/zh/growth-plan.html?job=gp-a349d6d2a7&shared=1")
+    assert en[1]["title"] == "Linear vs Atlassian (incl. Jira)"
+    assert en[1]["href"] == "/growth-plan.html?job=gp-c9215d1b9c&shared=1"
+    assert en[2]["title"] == "Vercel vs Netlify"
+    assert en[2]["href"] == "/growth-plan.html?job=gp-c087d1ce47&shared=1"
 
 
 def test_gallery_page_does_not_render_legacy_rows():
@@ -27,7 +31,7 @@ def test_gallery_page_does_not_render_legacy_rows():
             assert "legacy123" not in html
             assert html.count('class="report-card-ssr"') == len(EXPECTED_REPORT_IDS)
             assert all(f"job={report_id}&shared=1" in html for report_id in EXPECTED_REPORT_IDS)
-            assert '"numberOfItems": 4' in html
+            assert f'"numberOfItems": {len(EXPECTED_REPORT_IDS)}' in html
 
 
 def test_legacy_report_page_shows_old_engine_notice():
