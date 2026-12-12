@@ -40,6 +40,7 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
 
   // ── 状态 ─────────────────────────────────────────────────────────────────
   let _session = null;
+  let _codeEmail = '';
   const _AUTH_MIGRATION_NOTICE_VERSION = '2026-12-auth-cutover';
   const _AUTH_RETURN_KEY = 'analook_auth_return';
 
@@ -55,10 +56,6 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
   _syncPostHogIdentity(session?.user ?? null);
   if (session?.user) _sendFirstTouch();
   if (session?.user) _consumeAuthReturn();
-  if (_handoffNoSession && !session?.user) {
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => _openModal());
-    else _openModal();
-  }
 
   // 监听 Auth 状态变化（登录 / 登出 / token 刷新）
   sb.auth.onAuthStateChange((_event, newSession) => {
@@ -352,8 +349,6 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
     on('auth-google-btn', 'click', _signInWithGoogle);
   }
 
-  let _codeEmail = '';
-
   function _showStep(step) {
     document.getElementById('auth-step-email')?.classList.toggle('hidden', step !== 'email');
     document.getElementById('auth-step-code')?.classList.toggle('hidden', step !== 'code');
@@ -489,6 +484,11 @@ var _t = _t || function (en, zh) { return _LANG_ZH ? zh : en; };
     document.addEventListener('DOMContentLoaded', _bindEvents);
   } else {
     _bindEvents();
+  }
+
+  if (_handoffNoSession && !session?.user) {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => _openModal());
+    else _openModal();
   }
 
   if (new URLSearchParams(window.location.search).get('login') === '1' && !_session?.user) {
