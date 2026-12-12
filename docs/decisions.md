@@ -18,7 +18,7 @@ change, and what happened afterwards. Fill in "After" when the result is in.
 - **Decision (Iris):** "没事 再给你5美金 再跑一遍吧 引擎是不是还是要修一下"
 - **Data:** AIsa's Semrush US overview measures exact hosts: `wix.com` has 20 keywords / 91 traffic, `www.wix.com` has 250,434 / 1,755,845, and `framer.com` has 35,644 / 160,541. Pricing extraction read Framer's Free $20 and Enterprise $20 below Pro $30, and Wix's Free-domain $29 plus a verbose duplicate at Business Elite's $159.
 - **Change:** Probe apex and `www` for each Semrush database and use the best exact-host result throughout SEO evidence. Remove positive-price Free labels, downward Enterprise/Custom tiers, and verbose duplicate-price tiers.
-- **After:** Framer vs Wix rerun scored 83, sellable, 0 redlines, $3.28; Wix measured on www.wix.com (250,434 keywords / 1,755,845 traffic), Framer tiers Free $0 / Basic $10 / Pro $30. Manual check found "Wix has no free plan" written from a pricing page that just didn't list it, so pricing evidence now says "not listed on pricing page" instead of "no". Decision (Iris): "加免费版规则，再补跑一次（可能要再加约 $2）"
+- **After:** Framer vs Wix rerun scored 83, sellable, 0 redlines, $3.28; Wix measured on www.wix.com (250,434 keywords / 1,755,845 traffic), Framer tiers Free $0 / Basic $10 / Pro $30. Manual check found "Wix has no free plan" written from a pricing page that just didn't list it, so pricing evidence now says "free plan unlisted / trial not detected" instead of "no". Decision (Iris): "加免费版规则，再补跑一次（可能要再加约 $2）"
 
 ---
 
