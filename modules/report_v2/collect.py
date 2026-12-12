@@ -89,18 +89,29 @@ async def _site(reg: Registry, ent: dict):
         if date_key(snap.get("date"))
         and (not owner_key or date_key(snap.get("date")) >= owner_key)
     ]
+
+    def empty_snapshot(snap):
+        if "section_count" not in snap:
+            return False
+        section_count = snap["section_count"]
+        structure = snap.get("structure_summary") or []
+        return (section_count in (None, 0, "0")
+                and not str(snap.get("meta_description") or "").strip()
+                and not any(str(part or "").strip() for part in structure))
+
+    content_snapshots = [snap for snap in owner_filtered if not empty_snapshot(snap)]
     tokens = {
         token for text in (name, dom.split(".", 1)[0])
         for token in re.findall(r"[a-z0-9]+", text.lower()) if len(token) >= 3
     }
     matching = []
-    for snap in owner_filtered:
+    for snap in content_snapshots:
         text = " ".join(str(snap.get(field) or "") for field in ("title", "slogan", "meta_description")).lower()
         if any(token in text for token in tokens):
             matching.append(snap)
     earliest_match = min((date_key(snap.get("date")) for snap in matching), default=None)
     kept = [
-        snap for snap in owner_filtered
+        snap for snap in content_snapshots
         if (earliest_match is None or date_key(snap.get("date")) >= earliest_match)
         and not blocked_reason(snap.get("title"), snap.get("slogan"), snap.get("meta_description"))
     ]
@@ -109,10 +120,12 @@ async def _site(reg: Registry, ent: dict):
         if not date_key(snap.get("date"))
         or (owner_key and date_key(snap.get("date")) < owner_key)
         or (earliest_match and date_key(snap.get("date")) < earliest_match)
+        or empty_snapshot(snap)
     )
     if dropped:
-        reg.gap(name, "site_history", f"{dropped} 份更早的 {dom} 存档内容与{name}无关（可能属于域名前任所有者），已排除",
-                f"不能把这些年份写成{name}的历史")
+        reg.gap(name, "site_history",
+                f"{dropped} 份 {dom} Wayback 存档未通过日期、所有权、名称或页面内容筛选，已排除",
+                f"不能把已排除的存档写成{name}的历史")
     for snap in kept:
         reg.add(name, "site_history",
                 f"{snap.get('date')} 存档：标题：{snap.get('title')}｜首屏主张：{snap.get('slogan')}｜"

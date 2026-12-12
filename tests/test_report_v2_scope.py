@@ -374,9 +374,9 @@ def test_archive_filter_drops_pre_product_snapshots_and_uses_kept_first_seen(mon
     assert "2023-01-01" in timeline[0]["claim"]
     assert "2023-01-01" in first_seen["claim"]
     assert first_seen["url"] == "https://web.archive.org/web/*/cursor.com"
-    gap = next(gap for gap in reg.gaps if gap["kind"] == "site_history" and "份更早" in gap["reason"])
-    assert gap["reason"] == "2 份更早的 cursor.com 存档内容与Cursor无关（可能属于域名前任所有者），已排除"
-    assert gap["impact"] == "不能把这些年份写成Cursor的历史"
+    gap = next(gap for gap in reg.gaps if gap["kind"] == "site_history" and "Wayback 存档" in gap["reason"])
+    assert gap["reason"] == "2 份 cursor.com Wayback 存档未通过日期、所有权、名称或页面内容筛选，已排除"
+    assert gap["impact"] == "不能把已排除的存档写成Cursor的历史"
 
 
 def test_current_owner_cutoff_excludes_older_matching_snapshots(monkeypatch):
@@ -393,8 +393,8 @@ def test_current_owner_cutoff_excludes_older_matching_snapshots(monkeypatch):
     first_seen = next(item for item in reg.items if "Wayback 最早有效存档" in item["claim"])
     assert len(timeline) == 1 and "2023-01-01" in timeline[0]["claim"]
     assert "2023-01-01" in first_seen["claim"]
-    gap = next(gap for gap in reg.gaps if gap["kind"] == "site_history" and "份更早" in gap["reason"])
-    assert gap["reason"].startswith("2 份更早的 cursor.com 存档内容")
+    gap = next(gap for gap in reg.gaps if gap["kind"] == "site_history" and "Wayback 存档" in gap["reason"])
+    assert gap["reason"].startswith("2 份 cursor.com Wayback 存档")
 
 
 def test_archive_filter_keeps_owner_snapshots_when_tokens_are_empty(monkeypatch):
@@ -423,4 +423,44 @@ def test_archive_filter_keeps_snapshots_without_a_product_name_match(monkeypatch
     assert len(timeline) == 2
     assert "1996-01-01" in timeline[0]["claim"]
     assert "2023-01-01" in timeline[1]["claim"]
-    assert not any(gap["kind"] == "site_history" and "份更早" in gap["reason"] for gap in reg.gaps)
+    assert not any(gap["kind"] == "site_history" and "Wayback 存档" in gap["reason"] for gap in reg.gaps)
+
+
+def test_archive_filter_excludes_empty_name_matching_placeholder(monkeypatch):
+    reg = _site_timeline(monkeypatch, [
+        {
+            "date": "2002-01-01",
+            "title": "Vercel",
+            "section_count": 0,
+            "meta_description": "",
+            "structure_summary": [],
+        },
+        {
+            "date": "2020-01-01",
+            "title": "Vercel deployment platform",
+            "section_count": 4,
+            "meta_description": "Deploy and scale websites",
+            "structure_summary": ["hero", "features"],
+        },
+    ], name="Vercel", url="https://vercel.com")
+
+    timeline = [item for item in reg.items if item["kind"] == "site_history"
+                and "存档：" in item["claim"] and "Wayback 最早有效存档" not in item["claim"]]
+    first_seen = next(item for item in reg.items if "Wayback 最早有效存档" in item["claim"])
+    dropped = next(gap for gap in reg.gaps if "Wayback 存档" in gap["reason"])
+
+    assert len(timeline) == 1
+    assert "2020-01-01" in timeline[0]["claim"]
+    assert "2020-01-01" in first_seen["claim"]
+    assert dropped["reason"].startswith("1 份 vercel.com Wayback 存档")
+
+
+def test_all_empty_archive_timeline_reports_no_usable_history(monkeypatch):
+    reg = _site_timeline(monkeypatch, [
+        {"date": "2002-01-01", "title": "Vercel", "section_count": 0, "structure_summary": []},
+        {"date": "2005-01-01", "title": "Vercel", "section_count": None, "structure_summary": []},
+    ], name="Vercel", url="https://vercel.com")
+
+    assert not any(item["kind"] == "site_history" and "存档：" in item["claim"] for item in reg.items)
+    assert any(gap["kind"] == "site_history" and "没有可用的历史存档" in gap["reason"]
+               for gap in reg.gaps)
