@@ -19,6 +19,9 @@ class SeoCtaTest(unittest.TestCase):
                 self.assertLess(hero, main.index("<h2"))
                 for placement in ("hero", "inline", "end"):
                     self.assertIn(f'data-placement="{placement}"', main)
+                # Only the added mid-page CTA counts as inline; links already in the copy are "body".
+                for tag in re.findall(r'<a\b[^>]*data-placement="inline"[^>]*>', main):
+                    self.assertIn('data-variant="v1"', tag)
                 self.assertNotRegex(html, r'href="/[^"]*utm_')
                 self.assertNotIn("Try AnyRival free — no signup required", html)
                 self.assertNotIn('href="/" class', main)
