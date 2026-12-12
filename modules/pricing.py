@@ -394,7 +394,7 @@ def _find_price_cards(soup: BeautifulSoup) -> list:
         # Walk up to find a "card" container (up to 5 levels)
         card = parent
         for _ in range(5):
-            if card.parent and card.parent.name in ("div", "section", "article", "li"):
+            if card.parent and card.parent.name in ("div", "section", "article", "li", "p"):
                 card = card.parent
                 card_text = card.get_text(separator=" ", strip=True)
                 # Card should have a plan name-ish heading
