@@ -163,7 +163,9 @@ async def _run_audit(sub: dict, lang: str, persist) -> dict:
 # ─── Email digest (cream-on-dark brand, matches EDM voice) ───────────────────
 
 
-_EMAIL_FROM = "Iris from AnyRival <iris@gingiris.com>"
+from . import email_brand as _eb
+
+_EMAIL_FROM = _eb.FROM
 
 
 _DIGEST_COPY = {
@@ -273,72 +275,37 @@ def _digest_html(
             f'font-weight:600;font-size:14px;margin-top:12px">{c["view"]}</a>'
         )
 
-    return f"""<!DOCTYPE html>
-<html lang="{'zh-CN' if lang == 'zh' else 'en'}"><head><meta charset="UTF-8"><title>{c["title"]} — {product_name}</title></head>
-<body style="margin:0;padding:0;background:#ffffff;font-family:-apple-system,'PingFang SC',Arial,sans-serif;color:#000000">
-<div style="max-width:560px;margin:0 auto;padding:32px 24px">
-  <div style="height:3px;background:#C0D696;border-radius:2px;margin-bottom:28px"></div>
-  <p style="font-family:'Josefin Slab',Georgia,serif;font-weight:700;font-size:28px;color:#000000;margin:0 0 6px 0">
-    {c["title"]}
-  </p>
-  <p style="color:#666666;font-size:13px;margin:0 0 28px 0">
-    {product_name} · <a href="{target_url}" style="color:#666666">{target_url}</a>
-  </p>
+    base = f"{_eb.SITE}{'/zh' if lang == 'zh' else ''}/autopilot.html"
 
-  <div style="background:#ffffff;border:1px solid #000000;border-radius:20px;padding:20px;margin-bottom:18px">
-    <p style="font-size:11px;letter-spacing:0.15em;color:#000000;text-transform:uppercase;margin:0 0 10px 0">
-      {c["recap"]}
-    </p>
-    <div style="font-size:15px;line-height:1.7;color:#333333">
-      {summary_html}
-    </div>
-    {cta_html}
-  </div>
+    def stat(n, label, border):
+        return (f'<td width="33%" style="padding:4px"><div style="border:1px solid {border};border-radius:10px;padding:12px;'
+                f'text-align:center"><div style="font-size:22px;font-weight:700;color:#000000">{n}</div>'
+                f'<div style="font-size:11px;color:#666666;text-transform:uppercase;letter-spacing:.08em">{label}</div></div></td>')
 
-  <div style="display:flex;gap:12px;margin-bottom:18px">
-    <div style="flex:1;background:#ffffff;border:1px solid #C0D696;border-radius:10px;padding:14px;text-align:center">
-      <div style="font-size:24px;color:#000000;font-weight:700">{len(diff.get('resolved') or [])}</div>
-      <div style="font-size:11px;color:#666666;text-transform:uppercase;letter-spacing:0.1em">{c["resolved"]}</div>
-    </div>
-    <div style="flex:1;background:#ffffff;border:1px solid #000000;border-radius:10px;padding:14px;text-align:center">
-      <div style="font-size:24px;color:#000000;font-weight:700">{len(diff.get('new') or [])}</div>
-      <div style="font-size:11px;color:#666666;text-transform:uppercase;letter-spacing:0.1em">{c["new"]}</div>
-    </div>
-    <div style="flex:1;background:#ffffff;border:1px solid #B0D5DF;border-radius:10px;padding:14px;text-align:center">
-      <div style="font-size:24px;color:#000000;font-weight:700">{len(diff.get('persistent') or [])}</div>
-      <div style="font-size:11px;color:#666666;text-transform:uppercase;letter-spacing:0.1em">{c["open"]}</div>
-    </div>
-  </div>
+    def section(head, color, items, empty):
+        return (f'<p style="margin:18px 0 8px;font:700 12px/1.4 {_eb.SANS};letter-spacing:.06em;text-transform:uppercase;'
+                f'color:{color}">{head}</p><ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.6">'
+                f'{_findings_list_html(items, color, empty, c)}</ul>')
 
-  <div style="background:#ffffff;border:1px solid #000000;border-radius:20px;padding:20px;margin-bottom:14px">
-    <p style="font-size:11px;letter-spacing:0.15em;color:#22C55E;text-transform:uppercase;margin:0 0 10px 0">{c["resolved_h"]}</p>
-    <ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.6">
-      {_findings_list_html(diff.get('resolved') or [], '#22C55E', c["resolved_empty"], c)}
-    </ul>
-  </div>
-
-  <div style="background:#ffffff;border:1px solid #000000;border-radius:20px;padding:20px;margin-bottom:14px">
-    <p style="font-size:11px;letter-spacing:0.15em;color:#EF4444;text-transform:uppercase;margin:0 0 10px 0">{c["new_h"]}</p>
-    <ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.6">
-      {_findings_list_html(diff.get('new') or [], '#EF4444', c["new_empty"], c)}
-    </ul>
-  </div>
-
-  <div style="background:#ffffff;border:1px solid #000000;border-radius:20px;padding:20px;margin-bottom:24px">
-    <p style="font-size:11px;letter-spacing:0.15em;color:#000000;text-transform:uppercase;margin:0 0 10px 0">{c["open_h"]}</p>
-    <ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.6">
-      {_findings_list_html(diff.get('persistent') or [], '#000000', c["open_empty"], c)}
-    </ul>
-  </div>
-
-  <p style="font-size:12px;color:#6B6864;text-align:center;margin:28px 0 8px 0;line-height:1.7">
-    {c["why"].format(product=product_name)}<br>
-    <a href="https://www.anyrival.com{'/zh' if lang == 'zh' else ''}/autopilot.html" style="color:#666666">{c["manage"]}</a> ·
-    <a href="https://www.anyrival.com{'/zh' if lang == 'zh' else ''}/autopilot.html?unsub={sub_id}" style="color:#666666">{c["unsub"]}</a>
-  </p>
-  <p style="font-size:11px;color:#6B6864;text-align:center;margin:0">— Iris @ AnyRival</p>
-</div>
-</body></html>"""
+    body = (
+        f'<p style="margin:0 0 4px;font:700 22px/1.3 {_eb.SERIF};color:#000000">{c["title"]}</p>'
+        f'<p style="margin:0 0 18px;color:#666666;font-size:13px">{product_name} · '
+        f'<a href="{target_url}" style="color:#666666">{target_url}</a></p>'
+        + _eb.callout(c["recap"], inner_html=summary_html)
+        + (_eb.button(audit_share_url, c["view"].rstrip(" →")) if audit_share_url else "")
+        + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>'
+        + stat(len(diff.get('resolved') or []), c["resolved"], _eb.GREEN)
+        + stat(len(diff.get('new') or []), c["new"], "#000000")
+        + stat(len(diff.get('persistent') or []), c["open"], _eb.BLUE) + '</tr></table>'
+        + section(c["resolved_h"], "#3F7A2E", diff.get('resolved') or [], c["resolved_empty"])
+        + section(c["new_h"], "#B42318", diff.get('new') or [], c["new_empty"])
+        + section(c["open_h"], "#000000", diff.get('persistent') or [], c["open_empty"])
+        + _eb.para("", margin="18px 0 0") + _eb.signature()
+    )
+    footer = (f'{c["why"].format(product=product_name)}<br>'
+              f'<a href="{base}" style="color:#666666">{c["manage"]}</a> · '
+              f'<a href="{base}?unsub={_html.escape(str(sub_id), quote=True)}" style="color:#666666">{c["unsub"]}</a>')
+    return _eb.page(lang=lang, title=f'{c["title"]} — {product_name}', body_html=body, footer_html=footer)
 
 
 async def _send_digest_email(
@@ -348,50 +315,21 @@ async def _send_digest_email(
     html: str,
 ) -> Optional[str]:
     """Send via Resend. Returns Resend message id on success, None on failure."""
-    key = (os.environ.get("RESEND_API_KEY") or "").strip()
-    if not key:
+    if not (os.environ.get("RESEND_API_KEY") or "").strip():
         log.warning("RESEND_API_KEY not set — autopilot digest skipped")
         return None
-    try:
-        async with httpx.AsyncClient(timeout=20) as c:
-            r = await c.post(
-                "https://api.resend.com/emails",
-                headers={
-                    "Authorization": f"Bearer {key}",
-                    "Content-Type": "application/json",
-                },
-                json={
-                    "from":    _EMAIL_FROM,
-                    "to":      [to_email],
-                    "subject": subject,
-                    "html":    html,
-                    "tags":    [{"name": "campaign", "value": "autopilot_weekly"}],
-                },
-            )
-            if r.status_code not in (200, 201):
-                log.warning("Resend autopilot http %s: %s", r.status_code, r.text[:200])
-                return None
-            return (r.json() or {}).get("id")
-    except Exception as e:
-        log.warning("Resend autopilot error: %s", e)
-        return None
+    return await _eb.send(to=to_email, subject=subject, html_body=html, campaign="autopilot_weekly")
 
 
 def _nocredit_html(product_name: str, credits: int, balance, sub_id: str, lang: str) -> str:
     import html as _html
     c = _copy(lang)
-    body = _html.escape(c["nocredit_body"].format(credits=credits, balance=balance, product=product_name or ""))
-    base = "https://www.anyrival.com"
-    return (f'<!DOCTYPE html><html lang="{"zh-CN" if lang == "zh" else "en"}"><head><meta charset="UTF-8"></head>'
-            f'<body style="margin:0;background:#ffffff;font-family:-apple-system,\'PingFang SC\',Arial,sans-serif;color:#000000">'
-            f'<div style="max-width:560px;margin:0 auto;padding:32px 24px">'
-            f'<div style="height:3px;background:#C0D696;border-radius:2px;margin-bottom:28px"></div>'
-            f'<p style="font-size:15px;line-height:1.7;color:#333333">{body}</p>'
-            f'<a href="{base}{c["pricing"]}" style="display:inline-block;background:#000000;color:#ffffff;padding:10px 22px;'
-            f'border-radius:9999px;text-decoration:none;font-weight:600;font-size:14px">{c["nocredit_cta"]}</a>'
-            f'<p style="font-size:12px;color:#6B6864;margin-top:28px">'
-            f'<a href="{base}{"/zh" if lang == "zh" else ""}/autopilot.html?unsub={_html.escape(str(sub_id), quote=True)}" '
-            f'style="color:#666666">{c["unsub"]}</a></p></div></body></html>')
+    body = c["nocredit_body"].format(credits=credits, balance=balance, product=product_name or "")
+    unsub = f'{_eb.SITE}{"/zh" if lang == "zh" else ""}/autopilot.html?unsub={_html.escape(str(sub_id), quote=True)}'
+    inner = (_eb.para(_eb.esc(body)) + _eb.button(_eb.SITE + c["pricing"], c["nocredit_cta"].rstrip(" →"))
+             + _eb.signature())
+    return _eb.page(lang=lang, title=c["nocredit_subject"].format(product=product_name or ""), body_html=inner,
+                    footer_html=f'<a href="{unsub}" style="color:#666666">{c["unsub"]}</a>')
 
 
 async def _notify_no_credits(sub: dict, product_name: str, credits: int, lang: str) -> bool:
