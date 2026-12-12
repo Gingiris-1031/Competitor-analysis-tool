@@ -305,6 +305,7 @@ def public_view(job_id: str, job: dict) -> dict:
         "quick": job.get("quick"),
         "resumed": job.get("resumes", 0),
         "refunded": bool(job.get("refunded")),
+        "refund_pending": bool(job.get("refund_pending")),
     }
     if job.get("preview"):
         from modules.credit_catalog import task_credits
@@ -353,15 +354,24 @@ def quality_summary(res: dict | None, *, details: bool = False) -> list:
 
 
 async def _refund(job: dict, reason: str) -> None:
-    if job.get("refunded") or not job.get("credit_charge"):
+    charge = job.get("credit_charge")
+    if not charge or charge.get("source") == "dev" or job.get("_refund_in_progress"):
         return
     from modules import credit_service
 
+    job["_refund_in_progress"] = True
+    job.update(refunded=False, refund_pending=True)
     try:
-        await credit_service.refund(job["credit_charge"], reason=reason)
-        job["refunded"] = True
+        await credit_service.refund(charge, reason=reason)
     except Exception:
         log.exception("report_v2 refund failed")
+    finally:
+        # The refund API can return zero after a failed or already-applied RPC.
+        # Only its confirmed cumulative amount establishes a full refund.
+        amount = int(charge.get("amount") or 0)
+        confirmed = amount > 0 and int(charge.get("refunded") or 0) >= amount
+        job.update(refunded=confirmed, refund_pending=not confirmed)
+        job.pop("_refund_in_progress", None)
 
 
 def _card_ready(card: dict) -> bool:

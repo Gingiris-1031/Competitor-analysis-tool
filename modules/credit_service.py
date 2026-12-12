@@ -10,6 +10,7 @@ failed job can be refunded exactly once.
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 import uuid
 from datetime import datetime, timezone
@@ -184,10 +185,27 @@ async def refund(record: dict | None, *, reason: str, amount: int | None = None)
                 refunded = wanted
         elif await _credit_back_legacy(user_id, wanted):
             refunded = wanted
+    except asyncio.CancelledError:
+        record["refunded"] -= wanted
+        raise
     except Exception as exc:
         log.error("Credit refund failed charge=%s: %s", record.get("charge_id"), exc)
     if refunded < wanted:
         record["refunded"] -= wanted - refunded
+        if record["source"] == "profile":
+            # A committed RPC may have lost its response, or a sibling may have
+            # refunded this charge. Read the durable total; never credit twice.
+            try:
+                from modules.supabase_client import get_supabase
+                row = (get_supabase().table("credit_charges")
+                       .select("amount,refunded_amount").eq("id", record["charge_id"])
+                       .eq("user_id", user_id).single().execute().data)
+                if isinstance(row, dict) and int(row["amount"]) == int(record["amount"]):
+                    total = int(row["refunded_amount"])
+                    if int(record["refunded"]) <= total <= int(record["amount"]):
+                        record["refunded"] = total
+            except Exception:
+                log.warning("Credit refund confirmation pending charge=%s", record.get("charge_id"))
     if refunded:
         _track(user_id, "credits_refunded", {"amount": refunded, "reason": reason,
                                              "surface": record.get("surface")},

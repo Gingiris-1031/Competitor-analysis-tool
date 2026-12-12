@@ -452,6 +452,7 @@ def test_growth_plan_refunds_below_bar_and_failure(monkeypatch):
 
     async def fake_refund(record, *, reason, amount=None):
         refunds.append(reason)
+        record["refunded"] = record["amount"]
         return 250
 
     monkeypatch.setattr(credit_service, "refund", fake_refund)
@@ -477,7 +478,7 @@ def test_growth_plan_refunds_below_bar_and_failure(monkeypatch):
         ids = []
         for outcome in ("not_sellable", "boom", "sellable"):
             FakeEngine.outcome = outcome
-            ids.append(service.start({"id": "u"}, spec, {"id": "c"}, lambda j, job: saved.update({j: job["status"]})))
+            ids.append(service.start({"id": "u"}, spec, {"charge_id": "c", "amount": 250, "refunded": 0}, lambda j, job: saved.update({j: job["status"]})))
             await asyncio.sleep(0.01)
         return ids
 
