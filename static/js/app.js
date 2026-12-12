@@ -111,6 +111,7 @@ function _savePendingPlan() {
         localStorage.setItem(_PENDING_PLAN_KEY, JSON.stringify({
             url: document.getElementById('url-input')?.value.trim() || '',
             competitors: document.getElementById('competitor-input')?.value.trim() || '',
+            page: location.pathname + location.search,
             at: Date.now(),
         }));
     } catch (_) {}
@@ -140,12 +141,25 @@ function _restorePendingPlan() {
 
     const urlInput = document.getElementById('url-input');
     const compInput = document.getElementById('competitor-input');
-    if (!urlInput || !compInput || !p.url || !p.competitors) return false;
+    if (!urlInput || !p.url) return false;
 
     const currentUrl = urlInput.value.trim();
     const savedUrl = normalizeUrl(p.url);
-    if (!savedUrl || (currentUrl && normalizeUrl(currentUrl) !== savedUrl)) return false;
-    if (!currentUrl) { urlInput.value = p.url; _syncUrlPrefix(); }
+    if (!savedUrl) return false;
+    if (!p.competitors) {
+        if (!currentUrl) { urlInput.value = p.url; _syncUrlPrefix(); }
+        return false;
+    }
+    if (!compInput) return false;
+
+    if (currentUrl && normalizeUrl(currentUrl) !== savedUrl) {
+        if (p.page !== location.pathname + location.search) return false;
+        urlInput.value = p.url;
+        _syncUrlPrefix();
+    } else if (!currentUrl) {
+        urlInput.value = p.url;
+        _syncUrlPrefix();
+    }
     compInput.value = p.competitors;
     return true;
 }
