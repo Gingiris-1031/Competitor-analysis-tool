@@ -557,6 +557,40 @@ async def get_growth_plan(job_id: str) -> dict:
 
 
 @mcp.tool()
+@_track_mcp_tool("share_report")
+async def share_report(job_id: str, enabled: bool = True, lang: Optional[str] = None) -> dict:
+    """Get a public link to one of your finished growth plans, growth audits or OSS diagnoses,
+    so someone without an AnyRival account can read it. Free; sharing requires a Pro or Team plan.
+
+    Only reports that passed the quality bar (score 70+, no unresolved redlines) can be shared.
+    Call again with enabled=false to turn the link off.
+
+    Args:
+        job_id: Report ID from run_growth_plan, run_growth_audit or diagnose_oss_repo
+        enabled: true to share (default), false to stop sharing
+        lang: Language of the link, 'en' or 'zh' (defaults to the report's language)
+
+    Returns:
+        {shared, url} on success, otherwise {error, hint}
+    """
+    user = await _resolve_user()
+    if not user:
+        return _auth_required_error()
+    try:
+        from app import _set_v2_shared, _v2_finished
+    except ImportError:
+        return {"error": "SERVER_ERROR", "hint": "sharing unavailable"}
+    view = await _own_report_v2(job_id, user)
+    if not view or not _v2_finished(view) or view.get("kind") == "scan":
+        return {"error": "NOT_FOUND", "hint": f"No finished report {job_id} for this account. Quick scans cannot be shared."}
+    status, out = await _set_v2_shared(user["id"], job_id, view, bool(enabled), lang)
+    if status == 200:
+        return out
+    return {"error": out.get("code", "SERVER_ERROR"), "hint": out.get("error"),
+            **({"upgrade_url": "https://www.anyrival.com/pricing.html"} if out.get("code") == "PRO_REQUIRED" else {})}
+
+
+@mcp.tool()
 @_track_mcp_tool("get_growth_audit")
 async def get_growth_audit(job_id: str) -> dict:
     """Read a Growth Audit's status, conclusion card, score and Markdown report. Free.

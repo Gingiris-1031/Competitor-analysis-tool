@@ -13,6 +13,12 @@ change, and what happened afterwards. Fill in "After" when the result is in.
 
 ---
 
+## D16 · 2026-12-12 · MCP can create no-login share links
+
+- **Decision (Iris):** 「这个你搞一下」, answering: the share endpoint only accepted a web sign-in, not an MCP key, which broke the "recipient opens the report without signing in" DM flow.
+- **Change:** new MCP tool `share_report(job_id, enabled?, lang?)`. It uses the same rules as the web Share button (owner only, report passed the 70-point bar, Pro/Team plan) through one shared function, so the two cannot drift.
+- **After:** (fill in once agents use it)
+
 ## D15 · 2026-12-12 · /reports/ lists only current-engine reports
 
 - **Decision (Iris):** asked "https://www.anyrival.com/reports/ 这里的报告都是用新引擎跑的么"; on the plan to drop old reports from the list, mark them as old, and rerun Cursor/Linear/Vercel with the new engine after a cost check, "可以的".

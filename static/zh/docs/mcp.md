@@ -146,6 +146,7 @@ Claude Desktop 的配置文件只能启动本地服务器，所以要通过 `mcp
 | `get_growth_audit(job_id)` | 查询并读取增长诊断 |
 | `get_growth_plan(job_id)` | 查询并读取增长方案：当前阶段、结论卡（一出来就能读）、分数和 Markdown |
 | `list_my_reports()` | 列出你最近 50 份报告 |
+| `share_report(job_id, enabled?, lang?)` | 给已完成的增长方案、增长诊断或开源诊断生成分享链接，对方不用登录就能看（Pro 或 Team；只限过了质量线的报告） |
 | `browse_public_reports(category?, limit?, offset?)` | 先看公开样例报告，再决定要不要花积分跑新的（不需要密钥） |
 
 ### 账户（免费）
