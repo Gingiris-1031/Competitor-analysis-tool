@@ -34,7 +34,7 @@
   "paragraphs": [
    {
     "heading": "The only AI coding tool in this group whose search traffic grew",
-    "text": "Lovable's estimated US organic traffic rose from 18,383 in November 2025 to 78,915 in November 2026, an increase of 329%, and the latest month is also the highest. Every other company in the AI coding group lost search traffic over the same twelve months. Growth was not smooth: the estimate dipped from 74,565 in June to 62,443 in July before climbing again. Its ranking-keyword count fell from 31,547 to 6,731 at the same time, so the gain came from fewer queries that each bring more visits, mostly searches for Lovable itself.",
+    "text": "Lovable's estimated US organic traffic rose from 18,383 in November 2025 to 78,915 in November 2026, an increase of 329%, and the latest month is also the highest. Every other company in the AI coding group lost search traffic over the same twelve months. Growth was not smooth: the estimate dipped from 74,565 in June to 62,443 in July before climbing again. Its ranking-keyword count fell from 31,547 to 6,731 at the same time, so the gain came from fewer queries that each bring more visits.",
     "sources": [
      "DataForSEO Labs historical_rank_overview, US, collected 2026-12-12"
     ]
@@ -49,7 +49,7 @@
    },
    {
     "heading": "Product Hunt launches still rank well but draw fewer votes",
-    "text": "Lovable's launches have placed #4 several times: Agent Mode in July 2025 with 469 upvotes, the desktop app in April 2026 with 327 and the mobile app two weeks later with 312. Lovable Growth Tools in October 2026 reached only #12 with 109. The product page has 50,039 followers and a 4.71 rating from 215 reviews. The November 2026 entry \"QuickGist AI\" appears to be a third-party product listed under Lovable rather than a Lovable launch. Falling votes alongside rising search traffic suggest Lovable's growth now comes from word of mouth and brand searches rather than launch days.",
+    "text": "Lovable's launches have placed #4 several times: Agent Mode in July 2025 with 469 upvotes, the desktop app in April 2026 with 327 and the mobile app two weeks later with 312. Lovable Growth Tools in October 2026 reached only #12 with 109. The product page has 50,039 followers and a 4.71 rating from 215 reviews. The November 2026 entry \"QuickGist AI\" appears to be a third-party product listed under Lovable rather than a Lovable launch. Falling votes alongside rising search traffic suggest Lovable now depends more on search than on launch days.",
     "sources": [
      "https://www.producthunt.com/products/lovable",
      "https://www.producthunt.com/posts/lovable-agent-mode",
@@ -189,7 +189,7 @@
    },
    {
     "heading": "The traffic that is left comes from people already using it",
-    "text": "The top pages are the homepage with about 13,700 visits a month, the dashboard sign-in with about 4,300, the status page with about 2,000 and the pricing page with about 1,500. A status page in the top three means many people search to check whether Supabase is down, which only happens with a large base of active projects. On GitHub, supabase/supabase has 115,977 stars and gained 3,696 from December 2025 to May 2026, against 5,851 in the six months before. That is still about 600 a month, the most new stars among the developer infrastructure repositories here.",
+    "text": "The top pages are the homepage with about 13,700 visits a month, the dashboard sign-in with about 4,300, the status page with about 2,000 and the pricing page with about 1,500. A status page in the top three means many people search to check whether Supabase is down, which usually reflects a large base of active projects. On GitHub, supabase/supabase has 115,977 stars and gained 3,696 from December 2025 to May 2026, against 5,851 in the six months before. That is still about 600 a month, the most new stars among the developer infrastructure repositories here.",
     "sources": [
      "DataForSEO Labs relevant_pages, US, collected 2026-12-12",
      "https://github.com/supabase/supabase",
@@ -606,7 +606,7 @@
   "paragraphs": [
    {
     "heading": "Small search traffic for a well-known brand, and a gentle decline",
-    "text": "PostHog's estimated US organic traffic fell from 14,608 in November 2025 to 10,636 in November 2026, down 27%. Its ranking keywords went from 9,738 to 5,425, a 44% fall, smaller than most sites in this dataset. The search figure is small for a company this widely discussed among developers, which suggests most of its users arrive through other routes such as word of mouth, its own content or GitHub, none of which this estimate counts.",
+    "text": "PostHog's estimated US organic traffic fell from 14,608 in November 2025 to 10,636 in November 2026, down 27%. Its ranking keywords went from 9,738 to 5,425, a 44% fall, smaller than most sites in this dataset. The search figure is small for a company this widely discussed among developers, which suggests most of its users arrive through other routes such as its own content or GitHub, none of which this estimate counts.",
     "sources": [
      "DataForSEO Labs historical_rank_overview, US, collected 2026-12-12"
     ]
@@ -833,7 +833,7 @@
    },
    {
     "heading": "What Framer and Webflow do differently in search",
-    "text": "Framer and Webflow sell to the same designers but reach them differently. Webflow gets almost none of its search visits on the homepage and most from templates, blog posts and showcase pages. Framer gets about two thirds on the homepage and most of the rest from creator templates. Webflow's approach brings more visitors who do not yet know the brand; Framer's depends more on people already searching for it, which is why its traffic tracks launches and word of mouth so closely.",
+    "text": "Framer and Webflow sell to the same designers but reach them differently. Webflow gets almost none of its search visits on the homepage and most from templates, blog posts and showcase pages. Framer gets about two thirds on the homepage and most of the rest from creator templates. Webflow's approach brings more visitors who do not yet know the brand; Framer's depends more on people already searching for it.",
     "sources": [
      "DataForSEO Labs relevant_pages, US, collected 2026-12-12"
     ]
