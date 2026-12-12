@@ -1,4 +1,5 @@
 import json
+import re
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
@@ -317,7 +318,7 @@ class PseoBuildTest(unittest.TestCase):
 
 
 class PseoHubBlockTest(unittest.TestCase):
-    def test_hub_links_reviewed_reports_and_only_indexable_lists_idempotently(self):
+    def test_hub_links_reviewed_reports_and_all_indexable_lists_idempotently(self):
         root = Path(__file__).resolve().parents[1]
         companies = json.loads((root / "data/pseo/companies.json").read_text(encoding="utf-8"))
         skipped = build_pseo.skipped_company_slugs(companies)
@@ -341,14 +342,68 @@ class PseoHubBlockTest(unittest.TestCase):
             if company["slug"] not in reviewed_slugs:
                 self.assertNotIn(f'href="/reports/{company["slug"]}.html"', block)
 
-        for category in (
-            "ai-coding-tools",
-            "developer-infrastructure",
-            "productivity-collaboration",
-        ):
-            self.assertNotIn(f'href="/lists/{category}.html"', block)
-        for category in ("product-analytics", "ai-automation", "website-builders-design"):
+        self.assertNotIn('href="/reports/cursor.html"', block)
+        for category in build_pseo.CATEGORIES:
             self.assertIn(f'href="/lists/{category}.html"', block)
+
+    def test_legacy_teardown_lists_are_indexable_without_linking_cursor(self):
+        root = Path(__file__).resolve().parents[1]
+        companies = json.loads((root / "data/pseo/companies.json").read_text(encoding="utf-8"))
+        list_pages = {
+            category: build_pseo.list_page(category, companies)
+            for category in (
+                "ai-coding-tools",
+                "developer-infrastructure",
+                "productivity-collaboration",
+            )
+        }
+
+        for category, doc in list_pages.items():
+            with self.subTest(category=category):
+                self.assertIn('<meta name="robots" content="index,follow">', doc)
+
+        ai_coding = list_pages["ai-coding-tools"]
+        self.assertNotIn('href="/reports/cursor.html"', ai_coding)
+        self.assertIn("<h3>Cursor</h3>", ai_coding)
+        self.assertNotIn("Full Cursor analysis", ai_coding)
+        schemas = [
+            json.loads(payload)
+            for payload in re.findall(
+                r'<script[^>]*type="application/ld\+json"[^>]*>(.*?)</script>',
+                ai_coding,
+                re.S,
+            )
+        ]
+        item_list = next(schema for schema in schemas if schema.get("@type") == "ItemList")
+        cursor_item = next(item for item in item_list["itemListElement"] if item["name"] == "Cursor")
+        self.assertNotIn("url", cursor_item)
+
+        developer_infrastructure = list_pages["developer-infrastructure"].split("<!-- ac:footer -->", 1)[0]
+        productivity = list_pages["productivity-collaboration"].split("<!-- ac:footer -->", 1)[0]
+        self.assertIn('href="/reports/vercel.html"', developer_infrastructure)
+        self.assertIn('href="/reports/linear.html"', productivity)
+
+    def test_generated_pseo_pages_do_not_link_to_legacy_cursor(self):
+        root = Path(__file__).resolve().parents[1]
+        companies = json.loads((root / "data/pseo/companies.json").read_text(encoding="utf-8"))
+        skipped = build_pseo.skipped_company_slugs(companies)
+        analysis = build_pseo.load_analysis()
+        keyword_shift = build_pseo.keyword_index_shift(companies)
+
+        for company in companies:
+            if company["slug"] in skipped:
+                continue
+            doc = build_pseo.company_page(company, companies, analysis, keyword_shift)
+            with self.subTest(report=company["slug"]):
+                self.assertNotIn('href="/reports/cursor.html"', doc)
+
+        for category in build_pseo.CATEGORIES:
+            doc = build_pseo.list_page(category, companies)
+            with self.subTest(list_page=category):
+                self.assertNotIn('href="/reports/cursor.html"', doc)
+
+        block = build_pseo.render_pseo_hub_block(companies, skipped)
+        self.assertNotIn('href="/reports/cursor.html"', block)
 
 
 if __name__ == "__main__":
