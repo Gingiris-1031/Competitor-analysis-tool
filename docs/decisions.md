@@ -22,6 +22,15 @@ change, and what happened afterwards. Fill in "After" when the result is in.
 
 ---
 
+## D18 · 2026-12-12 · pSEO batch 1: 27 company pages and 6 category lists, unindexed until reviewed
+
+- **Decision (Iris):** "pseo你也继续做吧" with companies.json (30 companies, 6 categories); on who writes the analysis, "你直接写吧 报告质量你比较擅长".
+- **Data:** template-only pages failed the SOP gate (186 of 435 page pairs above 70% similarity). With a hand-written, sourced analysis per company (3–4 paragraphs, about 7,900 words in total) every page passes: at least 977 words, highest pair similarity 0.698. Keyword counts in the provider data fell a median 64% between March and May 2026 while estimated visits fell 9%, so the pages call this an index change, not lost rankings.
+- **Change:** `scripts/build_pseo.py` builds /reports/{company}.html and /lists/{category}.html from data/pseo/. Cursor, Linear and Vercel keep their current-engine teardown pages. Pages stay `noindex,follow` and out of sitemap-reports.xml and sitemap-lists.xml until `reviewed_by` is set; both hang off sitemap_index.xml. The traffic checker tool comes in a separate PR. The dataset has 6 categories, not the 10 in the SOP.
+- **After:** (impressions and CTA clicks 28 days after the pages are indexed; no expansion before then)
+
+---
+
 ## D17 · 2026-12-12 · Shareable v2 reports and per-product short links
 
 - **Decision (Iris):** "把 /report/qs-xxx 开放成公开页（或加个分享开关），再让 /go/ 短链支持 query 透传（/go/x-zh?u=notion-1212）。这样每个产品一条独立短链，既能看到报告，又能按内容追踪"

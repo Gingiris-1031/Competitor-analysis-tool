@@ -26,3 +26,4 @@ User-agent: Bingbot
 Allow: /
 
 Sitemap: https://www.anyrival.com/sitemap.xml
+Sitemap: https://www.anyrival.com/sitemap_index.xml
