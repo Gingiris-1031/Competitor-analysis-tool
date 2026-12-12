@@ -26,7 +26,10 @@ _PRICE_AMOUNT_RE = re.compile(
     r'(?:[$€£]\s*\d[\d,]*(?:\.\d{1,2})?|\d[\d,]*\s*(?:USD|EUR|GBP))',
     re.IGNORECASE,
 )
-_FREE_PLAN_NAME_RE = re.compile(r'free(?:\s+(?:plan|tier|forever))?', re.IGNORECASE)
+_FREE_PLAN_NAME_RE = re.compile(
+    r'free(?:\s+(?:plan|tier|forever|edition|version|account|starter))?',
+    re.IGNORECASE,
+)
 _DOLLAR_RE = re.compile(r'\$\s*(\d[\d,]*(?:\.\d{1,2})?)')
 # "3.9% + $0.40" style payment / marketplace pricing.
 _TXN_FEE_RE = re.compile(r'(\d{1,2}(?:\.\d{1,2})?)\s*%\s*\+\s*\$\s*(\d+(?:\.\d{1,2})?)')
@@ -492,7 +495,7 @@ def _regex_extract_tiers(plain: str) -> list:
 
     def is_plan(line: str) -> bool:
         line_lower = line.lower().strip()
-        if line_lower.startswith("free ") and not re.match(r"free\s+(?:plan|tier|forever)\b", line_lower):
+        if line_lower.startswith("free ") and not _FREE_PLAN_NAME_RE.fullmatch(line_lower):
             return False
         return bool(line_lower) and len(line_lower) <= 80 and any(
             kw == line_lower or line_lower.startswith(kw) for kw in plan_keywords)
