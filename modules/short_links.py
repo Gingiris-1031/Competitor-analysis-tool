@@ -54,15 +54,12 @@ def resolve(code: str, report: str | None = None, tag: str | None = None) -> str
     path = parsed.path
     normalized_report = (report or "").lower()
     if re.fullmatch(r"(gp|qs|oa|ga)-[a-z0-9]{6,32}", normalized_report):
-        if normalized_report.startswith("ga-"):
-            path = f"/share/audit/{normalized_report}"
-        else:
-            zh = parsed.path.startswith("/zh/")
-            path = "/zh/growth-plan.html" if zh else "/growth-plan.html"
-            report_query = [("job", normalized_report), ("shared", "1")]
-            if zh:
-                report_query.append(("lang", "zh"))
-            query = report_query + query
+        zh = parsed.path.startswith("/zh/")
+        path = "/zh/growth-plan.html" if zh else "/growth-plan.html"
+        report_query = [("job", normalized_report), ("shared", "1")]
+        if zh:
+            report_query.append(("lang", "zh"))
+        query = report_query + query
     if normalized_tag:
         query.append(("utm_term", normalized_tag))
 

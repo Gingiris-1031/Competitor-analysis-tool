@@ -45,8 +45,8 @@ class ShortLinksTest(unittest.TestCase):
              {"job": ["gp-abc123"], "shared": ["1"], "lang": ["zh"],
               "utm_source": ["x"], "utm_medium": ["organic_post"],
               "utm_campaign": ["coldstart_w1"], "utm_content": ["account_zh"]}),
-            ("x-en", "ga-abc123", None, "/share/audit/ga-abc123",
-             {"utm_source": ["x"], "utm_medium": ["organic_post"],
+            ("x-en", "ga-abc123", None, "/growth-plan.html",
+             {"job": ["ga-abc123"], "shared": ["1"], "utm_source": ["x"], "utm_medium": ["organic_post"],
               "utm_campaign": ["coldstart_w1"], "utm_content": ["account_en"]}),
         )
         for code, report, tag, path, expected in cases:
@@ -118,8 +118,8 @@ class ShortLinksTest(unittest.TestCase):
              {"job": ["gp-abc123"], "shared": ["1"], "lang": ["zh"],
               "utm_source": ["x"], "utm_medium": ["organic_post"],
               "utm_campaign": ["coldstart_w1"], "utm_content": ["account_zh"]}),
-            ("/go/x-en?r=ga-abc123", "/share/audit/ga-abc123",
-             {"utm_source": ["x"], "utm_medium": ["organic_post"],
+            ("/go/x-en?r=ga-abc123", "/growth-plan.html",
+             {"job": ["ga-abc123"], "shared": ["1"], "utm_source": ["x"], "utm_medium": ["organic_post"],
               "utm_campaign": ["coldstart_w1"], "utm_content": ["account_en"]}),
         )
         for url, path, expected in cases:
