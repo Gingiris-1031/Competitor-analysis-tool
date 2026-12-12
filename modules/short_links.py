@@ -23,6 +23,8 @@ LINKS: dict[str, str] = {
     "ih": _utm("indiehackers", "organic_post", "coldstart_w1"),
     "x-bio": _utm("x", "organic_post", "coldstart_w1", "bio"),
     "x-pin": _utm("x", "organic_post", "coldstart_w1", "pinned"),
+    "x-zh": _utm("x", "organic_post", "coldstart_w1", "account_zh", "/zh/"),
+    "x-en": _utm("x", "organic_post", "coldstart_w1", "account_en"),
     "li-bio": _utm("linkedin", "organic_post", "coldstart_w1", "bio"),
     "li-pin": _utm("linkedin", "organic_post", "coldstart_w1", "pinned"),
     "threads-bio": _utm("threads", "organic_post", "coldstart_w1", "bio"),

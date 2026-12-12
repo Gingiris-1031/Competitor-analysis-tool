@@ -726,6 +726,24 @@ async def insert_account_credit_event(
         return "failed"
 
 
+async def list_credit_events(reasons: tuple[str, ...], limit: int = 5000) -> list[dict] | None:
+    """Ledger rows with the given reasons (user and time only); None when the read fails."""
+    if not enabled():
+        return None
+    try:
+        async with httpx.AsyncClient(timeout=_TIMEOUT) as c:
+            resp = await c.get(
+                _records_url(ACCOUNT_CREDIT_LEDGER_TABLE),
+                params={"reason": f"in.({','.join(reasons)})", "select": "legacy_user_id,created_at",
+                        "order": "created_at.asc", "limit": limit},
+                headers=_headers(),
+            )
+            return (resp.json() or []) if resp.status_code < 300 else None
+    except Exception as e:
+        log.error("credit ledger read exception: %s", e)
+        return None
+
+
 async def delete_account_credit_event(source_event_id: str) -> bool:
     """Remove a claim row whose balance mutation failed, so the payment can be retried."""
     if not enabled() or not source_event_id:

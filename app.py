@@ -2173,6 +2173,103 @@ async def admin_growth_audit_metrics(request: Request):
     }
 
 
+async def _list_auth_users(strict: bool = False) -> list[dict]:
+    """Every auth account as {id, email, created_at} (ISO string).
+
+    strict: return [] instead of a partial list when the full REST read fails.
+    """
+    users = []
+    try:
+        import httpx as _httpx
+        _sb_url = os.environ.get("SUPABASE_URL", "").rstrip("/")
+        _sb_key = (os.environ.get("SUPABASE_SERVICE_KEY")
+                   or os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
+                   or "").strip()
+        if strict and not (_sb_url and _sb_key):
+            return []
+        if _sb_url and _sb_key:
+            _hdrs = {"apikey": _sb_key, "Authorization": f"Bearer {_sb_key}"}
+            async with _httpx.AsyncClient(timeout=20) as _c:
+                # per_page=1000 covers current scale; paginate just in case
+                for _page in range(1, 6):  # up to 5000 users
+                    _r = await _c.get(
+                        f"{_sb_url}/auth/v1/admin/users",
+                        params={"per_page": 1000, "page": _page},
+                        headers=_hdrs,
+                    )
+                    if _r.status_code != 200:
+                        log.warning("auth list_users HTTP %s on page %s: %s",
+                                    _r.status_code, _page, _r.text[:200])
+                        if strict:
+                            return []
+                        break
+                    _batch = (_r.json() or {}).get("users") or []
+                    if not _batch:
+                        break
+                    for u in _batch:
+                        users.append({
+                            "id": u.get("id"),
+                            "email": u.get("email"),
+                            "created_at": u.get("created_at"),
+                        })
+                    if len(_batch) < 1000:
+                        break
+    except Exception as e:
+        log.warning("user-metrics list_users via REST failed: %s — falling back to supabase-py", e)
+        if strict:
+            return []
+        from modules.supabase_client import get_auth_supabase
+        for u in (get_auth_supabase().auth.admin.list_users() or []):
+            users.append({
+                "id": u.id,
+                "email": u.email,
+                "created_at": getattr(u, "created_at", None),
+            })
+    # created_at may be datetime obj — normalize to iso
+    for u in users:
+        if u["created_at"] and not isinstance(u["created_at"], str):
+            try:
+                u["created_at"] = u["created_at"].isoformat()
+            except Exception:
+                u["created_at"] = str(u["created_at"])
+    return users
+
+
+_widget_stats_cache: dict = {}
+
+
+@app.get("/api/admin/widget-stats")
+async def admin_widget_stats(request: Request):
+    """Signup and paying-user counts for the owner's menu-bar widget.
+
+    Uses its own read-only token (STATS_WIDGET_TOKEN, sent as a Bearer token) so
+    the desktop never holds the admin token. Cached for a minute.
+    """
+    import hmac
+    expected = (os.environ.get("STATS_WIDGET_TOKEN") or "").strip()
+    if not expected:
+        return JSONResponse({"error": "STATS_WIDGET_TOKEN not configured"}, status_code=503)
+    got = (request.headers.get("Authorization") or "").removeprefix("Bearer ").strip()
+    if not hmac.compare_digest(got.encode(), expected.encode()):
+        return JSONResponse({"error": "forbidden"}, status_code=403)
+    cached = _widget_stats_cache.get("value")
+    if cached and time.time() - _widget_stats_cache["at"] < 60:
+        return cached
+
+    from modules import widget_stats
+    from modules.insforge_client import list_credit_events
+    from modules.supabase_client import get_supabase
+    sb = get_supabase()
+    purchases = await list_credit_events(widget_stats.PURCHASE_REASONS)
+    users = await _list_auth_users(strict=True) if sb and purchases is not None else []
+    if not users:
+        return JSONResponse({"error": "data source unavailable"}, status_code=503)
+    plans = sb.table("profiles").select("id,plan_type").neq("plan_type", "free").execute().data or []
+    value = widget_stats.summarize(users, {p["id"]: p.get("plan_type") for p in plans}, purchases)
+    _widget_stats_cache.update(value=value, at=time.time())
+    return value
+
+
 @app.get("/api/admin/user-metrics")
 async def admin_user_metrics(request: Request):
     """Live weekly user metrics — registrations, activation, paid conversion.
@@ -2216,54 +2313,7 @@ async def admin_user_metrics(request: Request):
     # page → report showed 50 when reality is 100+). The /auth/v1/admin
     # endpoint accepts per_page=1000 in one shot, matching what
     # scripts/user_metrics.py does locally.
-    users = []
-    try:
-        import httpx as _httpx
-        _sb_url = os.environ.get("SUPABASE_URL", "").rstrip("/")
-        _sb_key = (os.environ.get("SUPABASE_SERVICE_KEY")
-                   or os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
-                   or "").strip()
-        if _sb_url and _sb_key:
-            _hdrs = {"apikey": _sb_key, "Authorization": f"Bearer {_sb_key}"}
-            async with _httpx.AsyncClient(timeout=20) as _c:
-                # per_page=1000 covers current scale; paginate just in case
-                for _page in range(1, 6):  # up to 5000 users
-                    _r = await _c.get(
-                        f"{_sb_url}/auth/v1/admin/users",
-                        params={"per_page": 1000, "page": _page},
-                        headers=_hdrs,
-                    )
-                    if _r.status_code != 200:
-                        log.warning("auth list_users HTTP %s on page %s: %s",
-                                    _r.status_code, _page, _r.text[:200])
-                        break
-                    _batch = (_r.json() or {}).get("users") or []
-                    if not _batch:
-                        break
-                    for u in _batch:
-                        users.append({
-                            "id": u.get("id"),
-                            "email": u.get("email"),
-                            "created_at": u.get("created_at"),
-                        })
-                    if len(_batch) < 1000:
-                        break
-    except Exception as e:
-        log.warning("user-metrics list_users via REST failed: %s — falling back to supabase-py", e)
-        from modules.supabase_client import get_auth_supabase
-        for u in (get_auth_supabase().auth.admin.list_users() or []):
-            users.append({
-                "id": u.id,
-                "email": u.email,
-                "created_at": getattr(u, "created_at", None),
-            })
-    # created_at may be datetime obj — normalize to iso
-    for u in users:
-        if u["created_at"] and not isinstance(u["created_at"], str):
-            try:
-                u["created_at"] = u["created_at"].isoformat()
-            except Exception:
-                u["created_at"] = str(u["created_at"])
+    users = await _list_auth_users()
 
     profiles_resp = sb.table("profiles").select(
         "id,email,plan_type,credits_balance,credits_used,created_at"
