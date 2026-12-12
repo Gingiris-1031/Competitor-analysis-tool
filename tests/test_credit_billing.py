@@ -435,6 +435,20 @@ class ClinkWebhookTests(unittest.IsolatedAsyncioTestCase):
                                                        invoiceId="i9", subscriptionId="sub_9"))
         self.assertEqual(("subscription_credit_grant", "sub_9"), (seen[0][0], seen[0][1].get("subscription_id")))
 
+    async def test_subscription_id_comes_from_the_invoice_when_the_order_lacks_it(self):
+        seen = []
+        real = __import__("modules.insforge_client", fromlist=["x"]).insert_account_credit_event
+
+        async def capture(profile, delta, reason, *, source_event_id=None, metadata=None):
+            seen.append(metadata)
+            return await real(profile, delta, reason, source_event_id=source_event_id, metadata=metadata)
+
+        with patch("modules.insforge_client.insert_account_credit_event", capture), \
+             patch.object(self.cp, "_subscription_id_for_invoice", AsyncMock(return_value="sub_inv")) as lookup:
+            await self.cp.handle_webhook_event(self.ev("order.succeeded", plan="pro", sessionId="s8", invoiceId="i8"))
+        lookup.assert_awaited_once_with("i8")
+        self.assertEqual("sub_inv", seen[0].get("subscription_id"))
+
     async def test_cancel_keeps_balance(self):
         self.balance["u1"] = 120
         await self.cp.handle_webhook_event(self.ev("subscription.cancelled", plan="pro"))

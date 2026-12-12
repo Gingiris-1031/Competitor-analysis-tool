@@ -387,7 +387,9 @@ async def _handle_order_event(order: dict, etype: str = "") -> dict:
 
     if user_id and product_key:
         key = _grant_key(order, product_key)
-        sub_id = (order.get("subscriptionId") or "") if product_key in SUBSCRIPTION_PLANS else ""
+        sub_id = ""
+        if product_key in SUBSCRIPTION_PLANS:
+            sub_id = order.get("subscriptionId") or await _subscription_id_for_invoice(order.get("invoiceId") or "")
         if await _grant_credits(user_id, product_key, source_event_id=key, subscription_id=sub_id):
             _track_purchase(user_id, customer_email, product_key, key)
     return {"action": "order_succeeded", "plan": product_key, "email": customer_email}
@@ -584,6 +586,22 @@ async def _set_plan(user_id: str, plan: str) -> None:
 
 
 # ── Subscription self-service (account page) ──────────────────────────────────
+
+async def _subscription_id_for_invoice(invoice_id: str) -> str:
+    """Order webhooks carry the invoice but not the subscription; the invoice names it."""
+    if not invoice_id or not _get_api_key():
+        return ""
+    try:
+        async with httpx.AsyncClient(timeout=15) as client:
+            resp = await client.get(f"{CLINK_API}/subscription/invoice/{invoice_id}", headers=_headers())
+        j = resp.json() if resp.content else {}
+        if resp.status_code < 300 and j.get("code") == 200:
+            return str((j.get("data") or {}).get("subscriptionId") or "")
+        log.error("Clink invoice lookup failed: HTTP %s code=%s", resp.status_code, j.get("code"))
+    except Exception as exc:
+        log.error("Clink invoice lookup exception: %s", exc)
+    return ""
+
 
 async def latest_subscription_id(user_id: str) -> str:
     """The Clink subscription behind the user's most recent paid period, recorded on its credit grant."""
