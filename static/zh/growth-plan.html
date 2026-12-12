@@ -262,7 +262,7 @@
     box.appendChild(el('h2', T.wait_h)); box.appendChild(el('p', T.sample, 'gp-progress-foot')); box.appendChild(outline(false));
   }
   function spec(d) {
-    return { own_url: d.product.url, own_name: d.product.name, competitor_urls: (d.competitors || []).map(c => c.url).join(','), lang: d.lang, from_preview: d.job_id };
+    return { own_url: d.product.page || d.product.url, own_name: d.product.name, competitor_urls: (d.competitors || []).map(c => c.page || c.url).join(','), lang: d.lang, from_preview: d.job_id };
   }
   async function unlock(d, msg, tries) {
     msg.textContent = '';
