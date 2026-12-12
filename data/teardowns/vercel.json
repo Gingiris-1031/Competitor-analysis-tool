@@ -1,0 +1,438 @@
+{
+ "job_id": "gp-f157a45e37",
+ "product": {
+  "name": "Vercel",
+  "url": "https://vercel.com"
+ },
+ "competitors": [
+  {
+   "name": "Netlify",
+   "url": "https://www.netlify.com"
+  }
+ ],
+ "collected_at": "2026-12-12",
+ "score": 76.0,
+ "unresolved_redlines": 0,
+ "review_rounds": 3,
+ "card": {
+  "verdict": "Netlify wins on low entry price and lifecycle simplicity; Vercel cuts in with a 16x organic keyword moat and deeper AI-native primitives.",
+  "verdict_confidence": "medium",
+  "verdict_evidence": [
+   "E6",
+   "E9",
+   "E26",
+   "E28"
+  ],
+  "pivots": {
+   "text": "Netlify announced a new mission, brand, and site around late Nov 2026. No prior snapshot was collected, so direction of change is inferred, not confirmed. One unverified repositioning signal only.",
+   "confidence": "low",
+   "evidence": [
+    "E4",
+    "E9",
+    "E18"
+   ]
+  },
+  "best_channel": {
+   "text": "Currently most controllable growth channel: organic search. Vercel holds an estimated 52,588 keywords and $655,860/mo traffic value (US database) — the single largest measurable signal in this run.",
+   "confidence": "medium",
+   "evidence": [
+    "E26"
+   ]
+  },
+  "borrow": [
+   {
+    "text": "Netlify's $9 Personal tier creates a low-friction upgrade step between free and $20, reducing psychological risk for solo builders evaluating paid plans.",
+    "confidence": "medium",
+    "evidence": [
+     "E6"
+    ]
+   },
+   {
+    "text": "Netlify's day-1-to-day-100 lifecycle narrative frames the platform as a long-term home, reducing churn anxiety beyond the first deploy.",
+    "confidence": "medium",
+    "evidence": [
+     "E9"
+    ]
+   },
+   {
+    "text": "Netlify's hackathon-as-distribution format ($10K prizes, two tracks) converts community activation into shareable artifacts and new registrations.",
+    "confidence": "medium",
+    "evidence": [
+     "E3",
+     "E5",
+     "E18"
+    ]
+   }
+  ],
+  "avoid": [
+   {
+    "text": "Netlify's single-scroll dual-audience layout (solo devs and enterprise teams together) dilutes conversion; keep each Vercel hero screen to one persona.",
+    "confidence": "medium",
+    "evidence": [
+     "E9"
+    ]
+   },
+   {
+    "text": "Netlify's breadth messaging ('everything you need') risks diluting a focused AI-native position; do not replicate it at Vercel's current stage.",
+    "confidence": "medium",
+    "evidence": [
+     "E9",
+     "E28"
+    ]
+   },
+   {
+    "text": "Netlify's credit-system billing bugs triggered at least one public account suspension and a documented migration to Vercel; avoid opaque billing mechanics.",
+    "confidence": "low",
+    "evidence": [
+     "E19"
+    ]
+   }
+  ],
+  "actions": [
+   {
+    "action": "Build a /vs/netlify comparison page targeting 'netlify hosting' (1,300 volume, Netlify ranks #1, CPC $0.40).",
+    "why": "Intercept high-intent switchers; Netlify billing friction (E19) makes this audience actively evaluating alternatives now.",
+    "budget": "1 engineer-day + 1 content-day",
+    "owner": "Content + Engineering",
+    "metric": "Organic impressions and clicks at 60 days; 90-day target: top-10 ranking for 'netlify hosting'.",
+    "stop_rule": "Stop if fewer than 200 organic impressions at 60 days; reallocate to paid intercept instead.",
+    "confidence": "medium",
+    "evidence": [
+     "E1",
+     "E19"
+    ],
+    "chapter": "A5"
+   },
+   {
+    "action": "Publish one agentic-workflow tutorial thread on X each week for six consecutive weeks, repurposing existing engineering blog drafts.",
+    "why": "Vercel's top posts are all product launches with no tutorial content observed; tutorial format fills the gap and targets a higher engagement benchmark.",
+    "budget": "$0 incremental spend",
+    "owner": "Developer Relations",
+    "metric": "Avg engagement rate per tutorial post; target 0.35% vs. current 0.24% sample baseline (E21).",
+    "stop_rule": "Stop cadence if avg engagement rate stays below 0.20% after four consecutive posts.",
+    "confidence": "medium",
+    "evidence": [
+     "E21",
+     "E22",
+     "E28"
+    ],
+    "chapter": "A6"
+   },
+   {
+    "action": "Add structured FAQ schema to the existing /pricing page targeting 'vercel pricing' (4,400 volume, position 1, CPC $2.60).",
+    "why": "Page already ranks #1; schema markup can lift click-through rate without rebuilding the page, protecting the highest-value BOFU keyword.",
+    "budget": "0.5 engineer-day",
+    "owner": "SEO + Engineering",
+    "metric": "90-day target: maintain top-3 ranking and lift CTR by 20% vs. pre-change Search Console baseline.",
+    "stop_rule": "Stop optimization effort if ranking drops below position 5 at 60-day check; escalate to content refresh instead.",
+    "confidence": "medium",
+    "evidence": [
+     "E20",
+     "E26"
+    ],
+    "chapter": "A5"
+   }
+  ]
+ },
+ "evidence": [
+  {
+   "id": "E1",
+   "entity": "Netlify",
+   "kind": "keywords",
+   "url": "https://www.semrush.com/analytics/overview/?q=netlify.com&db=in",
+   "date": "2026-12-12"
+  },
+  {
+   "id": "E2",
+   "entity": "Netlify",
+   "kind": "posts",
+   "url": "https://x.com/netlify",
+   "date": "2026-12-12"
+  },
+  {
+   "id": "E3",
+   "entity": "Netlify",
+   "kind": "posts",
+   "url": "https://x.com/Netlify/status/2127822359142818122",
+   "date": "Tue Dec 01 17:49"
+  },
+  {
+   "id": "E4",
+   "entity": "Netlify",
+   "kind": "posts",
+   "url": "https://x.com/Netlify/status/2123181909908070625",
+   "date": "Wed Nov 18 22:29"
+  },
+  {
+   "id": "E5",
+   "entity": "Netlify",
+   "kind": "posts",
+   "url": "https://x.com/Netlify/status/2123425716750463079",
+   "date": "Thu Nov 19 14:38"
+  },
+  {
+   "id": "E6",
+   "entity": "Netlify",
+   "kind": "pricing",
+   "url": "https://www.netlify.com/pricing",
+   "date": "2026-12-12"
+  },
+  {
+   "id": "E7",
+   "entity": "Netlify",
+   "kind": "seo",
+   "url": "https://www.semrush.com/analytics/overview/?q=netlify.com&db=in",
+   "date": "2026-12-12"
+  },
+  {
+   "id": "E8",
+   "entity": "Netlify",
+   "kind": "seo_competitors",
+   "url": "https://www.semrush.com/analytics/overview/?q=netlify.com&db=in",
+   "date": "2026-12-12"
+  },
+  {
+   "id": "E9",
+   "entity": "Netlify",
+   "kind": "site_current",
+   "url": "https://www.netlify.com",
+   "date": "2026-12-12"
+  },
+  {
+   "id": "E10",
+   "entity": "Netlify",
+   "kind": "social_links",
+   "url": "https://www.netlify.com",
+   "date": "2026-12-12"
+  },
+  {
+   "id": "E11",
+   "entity": "Netlify",
+   "kind": "social_x",
+   "url": "https://x.com/netlify",
+   "date": "2026-12-12"
+  },
+  {
+   "id": "E12",
+   "entity": "Netlify",
+   "kind": "web_alternatives",
+   "url": "https://pantheon.io/learning-center/headless/netlify-alternatives",
+   "date": "1 month ago"
+  },
+  {
+   "id": "E13",
+   "entity": "Netlify",
+   "kind": "web_alternatives",
+   "url": "https://dokploy.com/blog/netlify-alternatives",
+   "date": "June 9, 2026"
+  },
+  {
+   "id": "E14",
+   "entity": "Netlify",
+   "kind": "web_alternatives",
+   "url": "https://render.com/articles/best-netlify-alternatives-in-2026",
+   "date": "October 20, 2026"
+  },
+  {
+   "id": "E15",
+   "entity": "Netlify",
+   "kind": "web_alternatives",
+   "url": "https://expresstech.io/i-stopped-using-netlify-7-alternatives-in-2026/",
+   "date": "October 12, 2026"
+  },
+  {
+   "id": "E16",
+   "entity": "Netlify",
+   "kind": "web_launch",
+   "url": "https://producthunt.com/products/netlify?amp=&amp=",
+   "date": "October 30, 2019"
+  },
+  {
+   "id": "E17",
+   "entity": "Netlify",
+   "kind": "web_launch",
+   "url": "https://www.netlify.com/press/netlify-raises-usd105-million-to-transform-development-for-the-modern-web/",
+   "date": "March 7, 2023"
+  },
+  {
+   "id": "E18",
+   "entity": "Netlify",
+   "kind": "web_launch",
+   "url": "https://x.com/Netlify/status/2123091723706630658",
+   "date": "3 weeks ago"
+  },
+  {
+   "id": "E19",
+   "entity": "Netlify",
+   "kind": "web_reviews",
+   "url": "https://www.reddit.com/r/Netlify/comments/1rr2srx/netlify_trapped_me_in_their_new_credit_system/",
+   "date": "March 11, 2026"
+  },
+  {
+   "id": "E20",
+   "entity": "Vercel",
+   "kind": "keywords",
+   "url": "https://www.semrush.com/analytics/overview/?q=vercel.com&db=us",
+   "date": "2026-12-12"
+  },
+  {
+   "id": "E21",
+   "entity": "Vercel",
+   "kind": "posts",
+   "url": "https://x.com/vercel",
+   "date": "2026-12-12"
+  },
+  {
+   "id": "E22",
+   "entity": "Vercel",
+   "kind": "posts",
+   "url": "https://x.com/vercel/status/2120950020249895314",
+   "date": "Thu Nov 12 18:41"
+  },
+  {
+   "id": "E23",
+   "entity": "Vercel",
+   "kind": "posts",
+   "url": "https://x.com/vercel/status/2123234769236619673",
+   "date": "Thu Nov 19 01:59"
+  },
+  {
+   "id": "E24",
+   "entity": "Vercel",
+   "kind": "posts",
+   "url": "https://x.com/vercel/status/2123080047355634082",
+   "date": "Wed Nov 18 15:45"
+  },
+  {
+   "id": "E25",
+   "entity": "Vercel",
+   "kind": "pricing",
+   "url": "https://vercel.com/pricing",
+   "date": "2026-12-12"
+  },
+  {
+   "id": "E26",
+   "entity": "Vercel",
+   "kind": "seo",
+   "url": "https://www.semrush.com/analytics/overview/?q=vercel.com&db=us",
+   "date": "2026-12-12"
+  },
+  {
+   "id": "E27",
+   "entity": "Vercel",
+   "kind": "seo_competitors",
+   "url": "https://www.semrush.com/analytics/overview/?q=vercel.com&db=us",
+   "date": "2026-12-12"
+  },
+  {
+   "id": "E28",
+   "entity": "Vercel",
+   "kind": "site_current",
+   "url": "https://vercel.com",
+   "date": "2026-12-12"
+  },
+  {
+   "id": "E29",
+   "entity": "Vercel",
+   "kind": "site_history",
+   "url": "https://web.archive.org/web/20010422000944/https://vercel.com/",
+   "date": "2001-04-22"
+  },
+  {
+   "id": "E30",
+   "entity": "Vercel",
+   "kind": "site_history",
+   "url": "https://web.archive.org/web/20050124175753/https://vercel.com/",
+   "date": "2005-01-24"
+  },
+  {
+   "id": "E31",
+   "entity": "Vercel",
+   "kind": "site_history",
+   "url": "https://web.archive.org/web/*/vercel.com",
+   "date": "2026-12-12"
+  },
+  {
+   "id": "E32",
+   "entity": "Vercel",
+   "kind": "social_links",
+   "url": "https://vercel.com",
+   "date": "2026-12-12"
+  },
+  {
+   "id": "E33",
+   "entity": "Vercel",
+   "kind": "social_x",
+   "url": "https://x.com/vercel",
+   "date": "2026-12-12"
+  },
+  {
+   "id": "E34",
+   "entity": "Vercel",
+   "kind": "web_alternatives",
+   "url": "https://www.digitalocean.com/resources/articles/vercel-alternatives",
+   "date": "2026-12-12"
+  },
+  {
+   "id": "E35",
+   "entity": "Vercel",
+   "kind": "web_alternatives",
+   "url": "https://bootstrap.build/articles/vercel-alternatives/",
+   "date": "1 month ago"
+  },
+  {
+   "id": "E36",
+   "entity": "Vercel",
+   "kind": "web_launch",
+   "url": "https://www.producthunt.com/p/producthunt/vercel-and-product-hunt-are-teaming-up-for-a-special-launch-day",
+   "date": "April 15, 2026"
+  },
+  {
+   "id": "E37",
+   "entity": "Vercel",
+   "kind": "web_launch",
+   "url": "https://www.producthunt.com/newsletters/archive/49794-vercel-wants-your-startup",
+   "date": "2026-12-12"
+  },
+  {
+   "id": "E38",
+   "entity": "Vercel",
+   "kind": "web_reviews",
+   "url": "https://www.reddit.com/r/nextjs/comments/1rr2d3j/why_are_people_still_hosting_on_vercel/",
+   "date": "March 11, 2026"
+  },
+  {
+   "id": "E39",
+   "entity": "Vercel",
+   "kind": "web_reviews",
+   "url": "https://www.reddit.com/r/nextjs/comments/1qnld0e/is_anyone_else_frustrated_with_vercel_pricing/",
+   "date": "January 26, 2026"
+  },
+  {
+   "id": "E40",
+   "entity": "Vercel",
+   "kind": "web_reviews",
+   "url": "https://reddgrow.ai/directory/cloud-hosting/vercel/",
+   "date": "March 27, 2026"
+  }
+ ],
+ "chapters": [
+  "A0. Decision Summary",
+  "A1. Product and Business Model",
+  "A2. Benchmark Map",
+  "A3. Website evolution and key pivots",
+  "A4. Traffic and Acquisition Channels",
+  "A5. SEO and GEO",
+  "A6. Social media teardown",
+  "A7. Growth Flywheel and Partnerships",
+  "A8. User Complaints, Conflicts and Evidence Audit",
+  "B1. Website change list",
+  "B2. One-line positioning",
+  "B3. Cold-start plan ($1,000)",
+  "B4. Scale plan ($10,000/month)",
+  "B5. Keywords and Page Ownership",
+  "B6. Content deliverables",
+  "B7. Brand voice guide v1",
+  "B8. 30-Day Schedule and Review"
+ ]
+}

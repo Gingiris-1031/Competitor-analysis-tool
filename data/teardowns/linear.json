@@ -1,0 +1,418 @@
+{
+ "job_id": "gp-69554446ff",
+ "product": {
+  "name": "Linear",
+  "url": "https://linear.app"
+ },
+ "competitors": [
+  {
+   "name": "Jira",
+   "url": "https://www.atlassian.com"
+  }
+ ],
+ "collected_at": "2026-12-12",
+ "score": 78.0,
+ "unresolved_redlines": 0,
+ "review_rounds": 2,
+ "card": {
+  "verdict": "Jira wins via a 17x organic search moat and cross-team breadth; Linear cuts in through high-engagement X product launches and AI-agent focus where Jira is structurally weakest.",
+  "verdict_confidence": "medium",
+  "verdict_evidence": [
+   "E6",
+   "E8",
+   "E19",
+   "E26"
+  ],
+  "pivots": {
+   "text": "Jira's live site frames Atlassian as a context platform ('Discover the power of knowing') targeting software, IT, and business teams — not just developers. No confirmed prior pivot count; no archive snapshots collected this run.",
+   "confidence": "low",
+   "evidence": [
+    "E8"
+   ]
+  },
+  "best_channel": {
+   "text": "X is currently Linear's most controllable growth channel: 0.24% engagement rate (E19) and 590K views on one organic product-drop post (E20). Single data source; not confirmed as highest-converting channel.",
+   "confidence": "medium",
+   "evidence": [
+    "E19",
+    "E20"
+   ]
+  },
+  "borrow": [
+   {
+    "text": "Jira's TOFU content moat: rank definitional queries such as 'workflow automation' (position 1, E1) and 'what is a devops pipeline' (position 1, E1) to capture developer audiences before product consideration.",
+    "confidence": "medium",
+    "evidence": [
+     "E1",
+     "E6"
+    ]
+   },
+   {
+    "text": "Atlassian's startup program ($0 for 12 months, up to 50 users, E15) as a top-of-funnel acquisition lever to lower switching friction for teams evaluating alternatives.",
+    "confidence": "medium",
+    "evidence": [
+     "E15"
+    ]
+   },
+   {
+    "text": "Atlassian Ventures ecosystem model: partner with integration-app builders to extend distribution beyond direct acquisition.",
+    "confidence": "low",
+    "evidence": [
+     "E14"
+    ],
+    "basis": "Atlassian Ventures confirmed (E14); whether a Linear partner program converts referral signups is unverified. Verify by tracking referral-attributed signups from one pilot integration partner over 60 days."
+   }
+  ],
+  "avoid": [
+   {
+    "text": "Do not chase Jira's broad ICP (software + IT + business teams). Linear's homepage stays product-dev-scoped (E26); widening ICP at this stage dilutes conversion.",
+    "confidence": "medium",
+    "evidence": [
+     "E8",
+     "E26"
+    ]
+   },
+   {
+    "text": "Do not replicate Jira's high-volume, low-engagement posting cadence. 25,506 lifetime posts yielded 0.01% engagement rate (E2, E10) — volume without resonance wastes production budget.",
+    "confidence": "high",
+    "evidence": [
+     "E2",
+     "E10"
+    ]
+   },
+   {
+    "text": "Do not launch a price-attack landing page until Jira's standard per-seat price is confirmed. Current evidence only covers Jira's startup-program tier ($0/12 months, E15); standard pricing not collected.",
+    "confidence": "medium",
+    "evidence": [
+     "E15",
+     "E23"
+    ]
+   }
+  ],
+  "actions": [
+   {
+    "action": "Publish one 'workflow automation' feature landing page targeting the keyword where Jira holds position 1 (E1) and Linear has no ranking page.",
+    "why": "Linear ranks zero pages for this BOFU term; Jira's position 1 (E1) signals high buyer intent Linear is currently missing entirely.",
+    "budget": "8-10 hours writing plus internal review",
+    "owner": "Content lead",
+    "metric": "Google Search Console ranking and organic CTR on 'workflow automation'; target first-page appearance within 90 days.",
+    "stop_rule": "Stop if no ranking above position 50 after 90 days; reassign budget to comparison pages.",
+    "confidence": "medium",
+    "evidence": [
+     "E1",
+     "E24"
+    ],
+    "chapter": "A5"
+   },
+   {
+    "action": "Ship next major feature as a coordinated Orbit-style X event: countdown post, launch post, live recap — $0 paid spend.",
+    "why": "Orbit launch reached 590,308 views organically (E20); replicating the event format is Linear's highest-leverage zero-budget distribution move.",
+    "budget": "$0 paid; 2-4 hours design per post",
+    "owner": "Marketing lead",
+    "metric": "Per-post engagement rate ≥0.20% and ≥200,000 views on launch post, benchmarked against E19 and E20.",
+    "stop_rule": "If two consecutive launch posts fall below 0.10% engagement rate, audit post format before next release.",
+    "confidence": "high",
+    "evidence": [
+     "E19",
+     "E20",
+     "E22"
+    ],
+    "chapter": "A7"
+   },
+   {
+    "action": "Manually retrieve Jira's current standard per-seat price and compare to Linear's paid tier (E23) to decide price-attack vs. value-attack positioning within one week.",
+    "why": "Without Jira's standard price, any cost-positioning argument is unverifiable; this gap blocks the next landing-page decision.",
+    "budget": "1 hour research",
+    "owner": "Growth lead",
+    "metric": "Decision logged within 7 days: price-attack page briefed if Jira per-seat exceeds Linear's paid tier; value-attack brief if not.",
+    "stop_rule": "If Jira pricing requires a sales call after one attempt, fall back to G2 or Capterra screenshot review.",
+    "confidence": "medium",
+    "evidence": [
+     "E15",
+     "E23"
+    ],
+    "chapter": "A8"
+   }
+  ]
+ },
+ "evidence": [
+  {
+   "id": "E1",
+   "entity": "Jira",
+   "kind": "keywords",
+   "url": "https://www.semrush.com/analytics/overview/?q=atlassian.com&db=us",
+   "date": "2026-12-12"
+  },
+  {
+   "id": "E2",
+   "entity": "Jira",
+   "kind": "posts",
+   "url": "https://x.com/Atlassian",
+   "date": "2026-12-12"
+  },
+  {
+   "id": "E3",
+   "entity": "Jira",
+   "kind": "posts",
+   "url": "https://x.com/Atlassian/status/2127553345338380721",
+   "date": "Tue Dec 01 00:00"
+  },
+  {
+   "id": "E4",
+   "entity": "Jira",
+   "kind": "posts",
+   "url": "https://x.com/Atlassian/status/2130346991502725570",
+   "date": "Tue Dec 08 17:01"
+  },
+  {
+   "id": "E5",
+   "entity": "Jira",
+   "kind": "posts",
+   "url": "https://x.com/Atlassian/status/2130422329347916020",
+   "date": "Tue Dec 08 22:00"
+  },
+  {
+   "id": "E6",
+   "entity": "Jira",
+   "kind": "seo",
+   "url": "https://www.semrush.com/analytics/overview/?q=atlassian.com&db=us",
+   "date": "2026-12-12"
+  },
+  {
+   "id": "E7",
+   "entity": "Jira",
+   "kind": "seo_competitors",
+   "url": "https://www.semrush.com/analytics/overview/?q=atlassian.com&db=us",
+   "date": "2026-12-12"
+  },
+  {
+   "id": "E8",
+   "entity": "Jira",
+   "kind": "site_current",
+   "url": "https://www.atlassian.com",
+   "date": "2026-12-12"
+  },
+  {
+   "id": "E9",
+   "entity": "Jira",
+   "kind": "social_links",
+   "url": "https://www.atlassian.com",
+   "date": "2026-12-12"
+  },
+  {
+   "id": "E10",
+   "entity": "Jira",
+   "kind": "social_x",
+   "url": "https://x.com/Atlassian",
+   "date": "2026-12-12"
+  },
+  {
+   "id": "E11",
+   "entity": "Jira",
+   "kind": "web_alternatives",
+   "url": "https://devrev.ai/blog/jira-alternatives",
+   "date": "October 29, 2026"
+  },
+  {
+   "id": "E12",
+   "entity": "Jira",
+   "kind": "web_alternatives",
+   "url": "https://www.taskrhino.ca/project-management-software/jira-alternatives/",
+   "date": "1 week ago"
+  },
+  {
+   "id": "E13",
+   "entity": "Jira",
+   "kind": "web_alternatives",
+   "url": "https://www.stride.page/vs/best/best-jira-alternatives",
+   "date": "3 weeks ago"
+  },
+  {
+   "id": "E14",
+   "entity": "Jira",
+   "kind": "web_launch",
+   "url": "https://atlassian.com/blog/announcements/introducing-atlassian-ventures",
+   "date": "September 16, 2020"
+  },
+  {
+   "id": "E15",
+   "entity": "Jira",
+   "kind": "web_launch",
+   "url": "https://www.atlassian.com/software/startups",
+   "date": "3 weeks ago"
+  },
+  {
+   "id": "E16",
+   "entity": "Jira",
+   "kind": "web_launch",
+   "url": "https://s206.q4cdn.com/270053503/files/doc_events/2024/05/Atlassian-FY24-Investor-Day-Section-3-The-path-to-10-billion-and-beyond.pdf",
+   "date": "2026-12-12"
+  },
+  {
+   "id": "E17",
+   "entity": "Jira",
+   "kind": "web_reviews",
+   "url": "https://www.reddit.com/r/cscareerquestions/comments/10z3mop/why_does_everyone_hate_atlassian/",
+   "date": "February 10, 2023"
+  },
+  {
+   "id": "E18",
+   "entity": "Linear",
+   "kind": "keywords",
+   "url": "https://www.semrush.com/analytics/overview/?q=linear.app&db=us",
+   "date": "2026-12-12"
+  },
+  {
+   "id": "E19",
+   "entity": "Linear",
+   "kind": "posts",
+   "url": "https://x.com/linear",
+   "date": "2026-12-12"
+  },
+  {
+   "id": "E20",
+   "entity": "Linear",
+   "kind": "posts",
+   "url": "https://x.com/linear/status/2130790323647631450",
+   "date": "Wed Dec 09 22:22"
+  },
+  {
+   "id": "E21",
+   "entity": "Linear",
+   "kind": "posts",
+   "url": "https://x.com/linear/status/2128566508284502289",
+   "date": "Thu Dec 03 19:06"
+  },
+  {
+   "id": "E22",
+   "entity": "Linear",
+   "kind": "posts",
+   "url": "https://x.com/linear/status/2130473002013991314",
+   "date": "Wed Dec 09 01:22"
+  },
+  {
+   "id": "E23",
+   "entity": "Linear",
+   "kind": "pricing",
+   "url": "https://linear.app/pricing",
+   "date": "2026-12-12"
+  },
+  {
+   "id": "E24",
+   "entity": "Linear",
+   "kind": "seo",
+   "url": "https://www.semrush.com/analytics/overview/?q=linear.app&db=us",
+   "date": "2026-12-12"
+  },
+  {
+   "id": "E25",
+   "entity": "Linear",
+   "kind": "seo_competitors",
+   "url": "https://www.semrush.com/analytics/overview/?q=linear.app&db=us",
+   "date": "2026-12-12"
+  },
+  {
+   "id": "E26",
+   "entity": "Linear",
+   "kind": "site_current",
+   "url": "https://linear.app",
+   "date": "2026-12-12"
+  },
+  {
+   "id": "E27",
+   "entity": "Linear",
+   "kind": "social_links",
+   "url": "https://linear.app",
+   "date": "2026-12-12"
+  },
+  {
+   "id": "E28",
+   "entity": "Linear",
+   "kind": "social_x",
+   "url": "https://x.com/linear",
+   "date": "2026-12-12"
+  },
+  {
+   "id": "E29",
+   "entity": "Linear",
+   "kind": "web_alternatives",
+   "url": "https://get-alfred.ai/blog/best-linear-alternatives",
+   "date": "November 9, 2026"
+  },
+  {
+   "id": "E30",
+   "entity": "Linear",
+   "kind": "web_launch",
+   "url": "https://www.producthunt.com/products/linear",
+   "date": "October 30, 2019"
+  },
+  {
+   "id": "E31",
+   "entity": "Linear",
+   "kind": "web_launch",
+   "url": "https://www.growthhunt.ai/growth-story/linear",
+   "date": "May 24, 2026"
+  },
+  {
+   "id": "E32",
+   "entity": "Linear",
+   "kind": "web_launch",
+   "url": "https://okara.ai/blog/how-linear-grew",
+   "date": "September 18, 2026"
+  },
+  {
+   "id": "E33",
+   "entity": "Linear",
+   "kind": "web_launch",
+   "url": "https://www.growth-letter.com/p/this-startup-had-10000-people-on",
+   "date": "May 9, 2026"
+  },
+  {
+   "id": "E34",
+   "entity": "Linear",
+   "kind": "web_launch",
+   "url": "https://siliconvalleyinvestclub.com/companies/linear/tear-sheet.pdf",
+   "date": "July 1, 2026"
+  },
+  {
+   "id": "E35",
+   "entity": "Linear",
+   "kind": "web_reviews",
+   "url": "https://www.reddit.com/r/ProductManagement/comments/1pwtbd9/looking_for_honest_experiences_about_linear_app/",
+   "date": "December 27, 2025"
+  },
+  {
+   "id": "E36",
+   "entity": "Linear",
+   "kind": "web_reviews",
+   "url": "https://www.reddit.com/r/ProductivityApps/comments/1pwteka/looking_for_honest_experiences_about_linear_app/",
+   "date": "December 27, 2025"
+  },
+  {
+   "id": "E37",
+   "entity": "Linear",
+   "kind": "web_reviews",
+   "url": "https://www.reddit.com/r/Linear/comments/1pwtda4/looking_for_honest_experiences_about_linear_app/",
+   "date": "December 27, 2025"
+  }
+ ],
+ "chapters": [
+  "A0. Decision Summary",
+  "A1. Product and Business Model",
+  "A2. Benchmark Map",
+  "A3. Website evolution and key pivots",
+  "A4. Traffic and Acquisition Channels",
+  "A5. SEO and GEO",
+  "A6. Social media teardown",
+  "A7. Growth Flywheel and Partnerships",
+  "A8. User Complaints, Conflicts, and Evidence Audit",
+  "B1. Website change list",
+  "B2. One-line positioning",
+  "B3. Cold-start plan ($1,000)",
+  "B4. Scale plan ($10,000/month)",
+  "B5. Keywords and Page Ownership",
+  "B6. Content deliverables",
+  "B7. Brand voice guide v1",
+  "B8. 30-Day Schedule and Review"
+ ]
+}

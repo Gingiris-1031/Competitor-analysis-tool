@@ -1,0 +1,450 @@
+{
+  "job_id": "gp-95b9b64888",
+  "product": {
+    "name": "Cursor",
+    "url": "https://cursor.com"
+  },
+  "competitors": [
+    {
+      "name": "GitHub Copilot",
+      "url": "https://github.com"
+    }
+  ],
+  "collected_at": "2026-12-12",
+  "score": 79.0,
+  "unresolved_redlines": 0,
+  "review_rounds": 3,
+  "card": {
+    "avoid": [
+      {
+        "text": "Do not target github.com keyword volume as a near-term SEO benchmark; its 7,489,553 ranking keywords (E27) are built on platform-generated content Cursor cannot replicate.",
+        "evidence": [
+          "E27",
+          "E28"
+        ],
+        "confidence": "high"
+      },
+      {
+        "text": "Do not copy Copilot's seat-count pricing logic; Cursor's willingness-to-pay driver is agent productivity depth, not low per-seat cost.",
+        "evidence": [
+          "E2",
+          "E26"
+        ],
+        "confidence": "medium"
+      },
+      {
+        "text": "Do not ignore pricing-transparency complaints; silent feature nerfs drove a vocal Reddit backlash that risks free-to-paid conversion.",
+        "evidence": [
+          "E19",
+          "E20"
+        ],
+        "confidence": "medium"
+      }
+    ],
+    "borrow": [
+      {
+        "text": "Copilot's benchmark-post format: cite a third-party leaderboard result with one concrete cost-or-speed number in the first sentence to drive reposts.",
+        "evidence": [
+          "E23",
+          "E24"
+        ],
+        "confidence": "medium"
+      },
+      {
+        "text": "Copilot's 2009-2010 network-effect framing: replace static logo wall with a live usage counter to signal momentum, not just credibility.",
+        "evidence": [
+          "E31",
+          "E32",
+          "E33"
+        ],
+        "confidence": "medium"
+      },
+      {
+        "text": "Copilot's Raycast integration model: pursue IDE-adjacent tool integrations to embed Cursor at the point of developer workflow without a platform rebuild.",
+        "basis": "Integration listed on Product Hunt but revenue or referral terms undisclosed; verify by reviewing Cursor partner page and contacting Raycast-equivalent tools directly.",
+        "evidence": [
+          "E39"
+        ],
+        "confidence": "low"
+      }
+    ],
+    "pivots": {
+      "text": "Copilot made two pivots: (1) ~2009-2010, utility Git host to network-effect community platform; (2) by 2026, repository counter to AI-powered enterprise developer platform.",
+      "evidence": [
+        "E29",
+        "E30",
+        "E31",
+        "E32",
+        "E33"
+      ],
+      "confidence": "high"
+    },
+    "actions": [
+      {
+        "why": "Cursor has no ranking page for these BOFU terms; Copilot ranks #1 and #4 with no Cursor competitor page in evidence.",
+        "owner": "Content / SEO lead",
+        "action": "Build one /vs/github-copilot comparison page targeting 'github copilot' (90,500/mo) and 'copilot' (2,740,000/mo).",
+        "budget": "2-3 days content work",
+        "metric": "Page-one Google ranking within 90 days; track organic impressions in Search Console at 60 and 90 days.",
+        "chapter": "A5",
+        "evidence": [
+          "E1",
+          "E21"
+        ],
+        "stop_rule": "If no page-one ranking by day 90, audit backlink profile and revise before expanding comparison-page cluster.",
+        "confidence": "medium"
+      },
+      {
+        "why": "Copilot offers a trial; Cursor does not, creating friction at the $8-$30 upgrade step a time-boxed trial directly removes.",
+        "owner": "Product manager",
+        "action": "Launch a 14-day trial of the Plus tier and rewrite the Plus CTA to quantify agent time savings.",
+        "budget": "Engineering estimate not collected; treat as product sprint item",
+        "metric": "Trial-to-paid conversion rate; target >= 15%. Leading indicator: first agent task completed.",
+        "chapter": "A1",
+        "evidence": [
+          "E2",
+          "E26"
+        ],
+        "stop_rule": "If trial-to-paid conversion stays below 10% after 60 days, test a 7-day window or feature-gated free tier instead.",
+        "confidence": "medium"
+      },
+      {
+        "why": "Copilot's two highest-engagement posts led with external leaderboard citations; the format is transferable regardless of follower-count gap.",
+        "owner": "Social / growth marketer",
+        "action": "Publish one third-party-benchmark post on @cursor_ai each time Cursor appears on a public coding-agent leaderboard.",
+        "budget": "~$0 incremental; 1-2 hours per post",
+        "metric": "Reposts divided by impressions >= 0.05% within 48 hours per post (benchmark: Copilot top post 59 reposts / 104,017 views = 0.057%).",
+        "chapter": "A6",
+        "evidence": [
+          "E23",
+          "E24"
+        ],
+        "stop_rule": "If three consecutive benchmark posts fall below 0.02% repost rate, switch to developer tutorial format and re-test.",
+        "confidence": "medium"
+      }
+    ],
+    "verdict": "Copilot wins via GitHub platform lock-in and a 32x organic traffic moat; Cursor cuts in on agent-depth productivity and uncontested comparison-search intent.",
+    "best_channel": {
+      "text": "Organic search is currently the most controllable growth channel: Cursor holds 92,126 ranking keywords with zero paid spend, suggesting SEO drives existing traffic.",
+      "evidence": [
+        "E3"
+      ],
+      "confidence": "medium"
+    },
+    "verdict_evidence": [
+      "E3",
+      "E5",
+      "E27",
+      "E29"
+    ],
+    "verdict_confidence": "medium"
+  },
+  "evidence": [
+    {
+      "id": "E1",
+      "entity": "Cursor",
+      "kind": "keywords",
+      "url": "https://www.semrush.com/analytics/overview/?q=cursor.com&db=us",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "E2",
+      "entity": "Cursor",
+      "kind": "pricing",
+      "url": "https://cursor.com/pricing",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "E3",
+      "entity": "Cursor",
+      "kind": "seo",
+      "url": "https://www.semrush.com/analytics/overview/?q=cursor.com&db=us",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "E4",
+      "entity": "Cursor",
+      "kind": "seo_competitors",
+      "url": "https://www.semrush.com/analytics/overview/?q=cursor.com&db=us",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "E5",
+      "entity": "Cursor",
+      "kind": "site_current",
+      "url": "https://cursor.com",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "E6",
+      "entity": "Cursor",
+      "kind": "site_history",
+      "url": "https://web.archive.org/web/19961101203705/https://cursor.com/",
+      "date": "1996-11-01"
+    },
+    {
+      "id": "E7",
+      "entity": "Cursor",
+      "kind": "site_history",
+      "url": "https://web.archive.org/web/19981206065411/https://cursor.com/",
+      "date": "1998-12-06"
+    },
+    {
+      "id": "E8",
+      "entity": "Cursor",
+      "kind": "site_history",
+      "url": "https://web.archive.org/web/20020603160448/https://cursor.com/",
+      "date": "2002-06-03"
+    },
+    {
+      "id": "E9",
+      "entity": "Cursor",
+      "kind": "site_history",
+      "url": "https://web.archive.org/web/20040317044215/https://cursor.com/",
+      "date": "2004-03-17"
+    },
+    {
+      "id": "E10",
+      "entity": "Cursor",
+      "kind": "site_history",
+      "url": "https://web.archive.org/web/20041215184839/https://cursor.com/",
+      "date": "2004-12-15"
+    },
+    {
+      "id": "E11",
+      "entity": "Cursor",
+      "kind": "site_history",
+      "url": "https://web.archive.org/web/*/cursor.com",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "E12",
+      "entity": "Cursor",
+      "kind": "social_links",
+      "url": "https://cursor.com",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "E13",
+      "entity": "Cursor",
+      "kind": "web_alternatives",
+      "url": "https://www.morphllm.com/comparisons/cursor-alternatives",
+      "date": "4 days ago"
+    },
+    {
+      "id": "E14",
+      "entity": "Cursor",
+      "kind": "web_alternatives",
+      "url": "https://www.goodday.work/blog/best-cursor-alternatives/",
+      "date": "November 3, 2026"
+    },
+    {
+      "id": "E15",
+      "entity": "Cursor",
+      "kind": "web_alternatives",
+      "url": "https://zapier.com/blog/cursor-alternatives/",
+      "date": "May 7, 2026"
+    },
+    {
+      "id": "E16",
+      "entity": "Cursor",
+      "kind": "web_launch",
+      "url": "https://medium.com/@fahey_james/cursors-next-leap-inside-the-9-9-b-ai-code-editor-redefining-how-software-gets-built-290fec7ac726",
+      "date": "2 weeks ago"
+    },
+    {
+      "id": "E17",
+      "entity": "Cursor",
+      "kind": "web_launch",
+      "url": "https://www.producthunt.com/products/cursor",
+      "date": "August 4, 2024"
+    },
+    {
+      "id": "E18",
+      "entity": "Cursor",
+      "kind": "web_launch",
+      "url": "https://www.cnbc.com/2025/11/13/cursor-ai-startup-funding-round-valuation.html",
+      "date": "November 13, 2025"
+    },
+    {
+      "id": "E19",
+      "entity": "Cursor",
+      "kind": "web_reviews",
+      "url": "https://www.reddit.com/r/programming/comments/1lu8eyb/cursor_pay_more_get_less_and_dont_ask_how_it_works/",
+      "date": "July 7, 2025"
+    },
+    {
+      "id": "E20",
+      "entity": "Cursor",
+      "kind": "web_reviews",
+      "url": "https://www.reddit.com/r/cursor/comments/1lql97x/how_goodbad_is_cursor_really/",
+      "date": "July 3, 2025"
+    },
+    {
+      "id": "E21",
+      "entity": "GitHub Copilot",
+      "kind": "keywords",
+      "url": "https://www.semrush.com/analytics/overview/?q=github.com&db=us",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "E22",
+      "entity": "GitHub Copilot",
+      "kind": "posts",
+      "url": "https://x.com/github",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "E23",
+      "entity": "GitHub Copilot",
+      "kind": "posts",
+      "url": "https://x.com/github/status/2129988989159633268",
+      "date": "Mon Dec 07 17:18"
+    },
+    {
+      "id": "E24",
+      "entity": "GitHub Copilot",
+      "kind": "posts",
+      "url": "https://x.com/github/status/2130398686069035060",
+      "date": "Tue Dec 08 20:26"
+    },
+    {
+      "id": "E25",
+      "entity": "GitHub Copilot",
+      "kind": "posts",
+      "url": "https://x.com/github/status/2129327459401089461",
+      "date": "Sat Dec 05 21:30"
+    },
+    {
+      "id": "E26",
+      "entity": "GitHub Copilot",
+      "kind": "pricing",
+      "url": "https://github.com/pricing",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "E27",
+      "entity": "GitHub Copilot",
+      "kind": "seo",
+      "url": "https://www.semrush.com/analytics/overview/?q=github.com&db=us",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "E28",
+      "entity": "GitHub Copilot",
+      "kind": "seo_competitors",
+      "url": "https://www.semrush.com/analytics/overview/?q=github.com&db=us",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "E29",
+      "entity": "GitHub Copilot",
+      "kind": "site_current",
+      "url": "https://github.com",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "E30",
+      "entity": "GitHub Copilot",
+      "kind": "site_history",
+      "url": "https://web.archive.org/web/20081211021557/https://github.com/",
+      "date": "2008-12-11"
+    },
+    {
+      "id": "E31",
+      "entity": "GitHub Copilot",
+      "kind": "site_history",
+      "url": "https://web.archive.org/web/20090706210833/https://github.com/",
+      "date": "2009-07-06"
+    },
+    {
+      "id": "E32",
+      "entity": "GitHub Copilot",
+      "kind": "site_history",
+      "url": "https://web.archive.org/web/20100205034127/https://github.com/",
+      "date": "2010-02-05"
+    },
+    {
+      "id": "E33",
+      "entity": "GitHub Copilot",
+      "kind": "site_history",
+      "url": "https://web.archive.org/web/20101001013154/https://github.com/",
+      "date": "2010-10-01"
+    },
+    {
+      "id": "E34",
+      "entity": "GitHub Copilot",
+      "kind": "site_history",
+      "url": "https://web.archive.org/web/*/github.com",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "E35",
+      "entity": "GitHub Copilot",
+      "kind": "social_links",
+      "url": "https://github.com",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "E36",
+      "entity": "GitHub Copilot",
+      "kind": "social_x",
+      "url": "https://x.com/github",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "E37",
+      "entity": "GitHub Copilot",
+      "kind": "web_alternatives",
+      "url": "https://www.digitalocean.com/resources/articles/github-copilot-alternatives",
+      "date": "2026-12-12"
+    },
+    {
+      "id": "E38",
+      "entity": "GitHub Copilot",
+      "kind": "web_alternatives",
+      "url": "https://better-design.com/blog/github-copilot-alternatives",
+      "date": "2 weeks ago"
+    },
+    {
+      "id": "E39",
+      "entity": "GitHub Copilot",
+      "kind": "web_launch",
+      "url": "https://www.producthunt.com/products/github-copilot",
+      "date": "February 12, 2025"
+    },
+    {
+      "id": "E40",
+      "entity": "GitHub Copilot",
+      "kind": "web_launch",
+      "url": "https://www.producthunt.com/products/github-copilot?launch=copilot-by-github-x-openai",
+      "date": "May 21, 2026"
+    },
+    {
+      "id": "E41",
+      "entity": "GitHub Copilot",
+      "kind": "web_launch",
+      "url": "https://github.com/fmerian/awesome-product-hunt",
+      "date": "October 21, 2026"
+    }
+  ],
+  "chapters": [
+    "A0. Decision Summary",
+    "A1. Product and Business Model",
+    "A2. Benchmark Map",
+    "A3. Website Evolution and Key Pivots",
+    "A4. Traffic and Acquisition Channels",
+    "A5. SEO and GEO",
+    "A6. Social media teardown",
+    "A7. Growth Flywheel and Partnerships",
+    "A8. User Complaints, Conflicts and Evidence Audit",
+    "B1. Website change list",
+    "B2. One-line Positioning",
+    "B3. Cold-start plan ($1,000)",
+    "B4. Scale plan ($10,000/month)",
+    "B5. Keywords and Page Ownership",
+    "B6. Content deliverables",
+    "B7. Brand voice guide v1",
+    "B8. 30-Day Schedule and Review"
+  ]
+}
