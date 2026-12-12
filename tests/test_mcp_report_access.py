@@ -80,7 +80,7 @@ class McpShareReportTests(unittest.IsolatedAsyncioTestCase):
         update.assert_not_awaited()
 
     async def test_someone_elses_or_unfinished_report_is_not_found(self):
-        for view in (None, {"status": "running", "lang": "en"}):
+        for view in (None, {"status": "running", "lang": "en"}, {**self.VIEW, "kind": "scan"}):
             p1, p2, p3, p4 = self._patches(view)
             with p1, p2, p3, p4 as update:
                 result = await mcp_app.share_report("gp-abc")

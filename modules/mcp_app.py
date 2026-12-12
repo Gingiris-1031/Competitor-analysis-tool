@@ -581,7 +581,7 @@ async def share_report(job_id: str, enabled: bool = True, lang: Optional[str] = 
     except ImportError:
         return {"error": "SERVER_ERROR", "hint": "sharing unavailable"}
     view = await _own_report_v2(job_id, user)
-    if not view or not _v2_finished(view):
+    if not view or not _v2_finished(view) or view.get("kind") == "scan":
         return {"error": "NOT_FOUND", "hint": f"No finished report {job_id} for this account. Quick scans cannot be shared."}
     status, out = await _set_v2_shared(user["id"], job_id, view, bool(enabled), lang)
     if status == 200:
