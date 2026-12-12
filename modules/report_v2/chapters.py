@@ -29,7 +29,8 @@ OUTPUT LANGUAGE: English. Where the rules above name Chinese output text, write 
 - A planning number (budget, target, conversion assumption, CAC estimate) carries one of the words assumption, budget, target, estimate or benchmark in the same sentence.
 - Write "not collected in this run" (never "does not exist"), "the site claims" for marketing copy, "not disclosed on the site", "unverified", "suggested/target" for proposed prices.
 - Length limits are in English words. Quote site copy in double quotes, at most 12 words each.
-- Translate any Chinese wording from the evidence table into English; no Chinese characters in the chapter, not even one term (承接页 = landing page, 截流 = intercept)."""
+- Translate any Chinese wording from the evidence table into English; no Chinese characters in the chapter, not even one term (承接页 = landing page, 截流 = intercept).
+- Evidence marked as whole-site data must be written as the whole domain (e.g. "github.com as a whole"), never as the single product's traffic, keywords or advantage; domain history from before the product launched is not the product's history."""
 EN_CARD_RULES = ("\nEnglish output: every text value is English; confidence and verdict_confidence are exactly high, medium or low; "
                  "verdict at most 35 words, every other text/action/why/metric/stop_rule at most 30 words; no Chinese characters.")
 
@@ -41,7 +42,7 @@ WRITER_SYSTEM = """你是 Gingiris 的资深出海增长顾问（主导过 30+ �
 2. 数字铁律：事实性数字（价格、流量、粉丝、互动、搜索量、排名、融资、日期）只能来自证据表，并在同一句标注证据 ID。证据表里没有的事实数字一律不写。计划类数字（预算、目标、转化率假设、CAC 估算）必须在同一句里出现"假设""预算""目标""估算"或"基准"之一。
 3. 本次未采集到不等于不存在：只能写"本次未采集到"，不能推断对方没有这个渠道或功能。
 4. 第三方估算（Similarweb、Semrush）要写明是估算；官网营销话术要写成"官网自称"。
-5. 主体不能混：我方={brand}；竞品={competitors}。不要把一家的数据写到另一家，也不要写进与本报告无关的公司或品牌名（包括 Gingiris，除非它就是我方或竞品）。同一域名的历史页面不等于同一家公司；「唯一」「首个」「最大」等绝对说法必须对照全部证据，有反例就不写。
+5. 主体不能混：我方={brand}；竞品={competitors}。不要把一家的数据写到另一家，也不要写进与本报告无关的公司或品牌名（包括 Gingiris，除非它就是我方或竞品）。同一域名的历史页面不等于同一家公司；「唯一」「首个」「最大」等绝对说法必须对照全部证据，有反例就不写。证据标了「整站数据」的，正文必须写成该域名整站（例如「github.com 整站」），不能写成单个产品的流量、关键词或优势；域名早于该产品上线的历史不能算到这个产品头上。
 6. 语言：{lang_rule}
 7. 本报告采集日期为 {audit_date}，需要时写"截至 {audit_date}"，不要写其它分析日期。
 8. 只输出本章 Markdown：以"## {cid}. {title}"开头，之后是段落和必要的表格。不要输出 JSON、代码块、内部字段名。
