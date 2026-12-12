@@ -301,6 +301,19 @@ class PriceCardTests(unittest.TestCase):
             self.assertFalse(result["found"])
             self.assertEqual(result["tiers"], [])
 
+    def test_extract_pricing_falls_back_to_text_when_every_card_is_rejected(self):
+        from bs4 import BeautifulSoup
+        from modules import pricing
+
+        cards = [{"name": "Free domain for 1 year", "price_monthly": 29, "features": []}]
+        text = [{"name": "Pro", "price_monthly": 30, "price_annual_monthly": None, "features": []}]
+        soup = BeautifulSoup("<p>Pricing plans</p>", "html.parser")
+        with mock.patch.object(pricing, "_find_price_cards", return_value=cards), \
+             mock.patch.object(pricing, "_regex_extract_tiers", return_value=text):
+            result = pricing._extract_pricing(soup, "Pricing plans", "https://x.test/pricing", "X")
+        self.assertTrue(result["found"])
+        self.assertEqual([t["name"] for t in result["tiers"]], ["Pro"])
+
 
 class CurrentSiteFetchTests(unittest.TestCase):
     def _run(self, rendered, raw):

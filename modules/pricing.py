@@ -258,15 +258,11 @@ def _extract_pricing(soup: BeautifulSoup, plain: str, source_url: str, product_n
     
     # Strategy 1: find price cards / plan sections
     # Look for elements that contain a price amount
-    price_cards = _find_price_cards(soup)
-    if price_cards:
-        tiers = price_cards
+    tiers = _sane_tiers(_find_price_cards(soup))
 
     # Strategy 2: regex scan the full text for price patterns
     if not tiers:
-        tiers = _regex_extract_tiers(plain)
-
-    tiers = _sane_tiers(tiers)
+        tiers = _sane_tiers(_regex_extract_tiers(plain))
 
     # Determine pricing model
     lower = plain.lower()
