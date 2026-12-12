@@ -21,6 +21,9 @@ class PseoBuildTest(unittest.TestCase):
         (self.root / "data/teardowns").mkdir(parents=True)
         (self.root / "static/reports").mkdir(parents=True)
         (self.root / "static/lists").mkdir(parents=True)
+        (self.root / "static/reports/index.html").write_text(
+            "<main>\n  <!-- FAQ -->\n</main>\n", encoding="utf-8"
+        )
         self.category = "test-category"
         self.companies = [self.company("alpha", "Alpha"), self.company("beta", "Beta"),
                           self.company("gamma", "Gamma")]
@@ -159,6 +162,15 @@ class PseoBuildTest(unittest.TestCase):
         self.assertIn("alpha: observation without source", result["problems"])
         self.assertFalse((self.root / "static/reports/alpha.html").exists())
         self.assertFalse((self.root / "static/sitemap-reports.xml").exists())
+
+    def test_build_check_does_not_write_reports_hub(self):
+        index_path = self.root / "static/reports/index.html"
+        original = index_path.read_text(encoding="utf-8")
+        with patch.object(build_pseo, "validate", return_value=[]), \
+                patch.object(build_pseo, "MIN_WORDS", 0), \
+                patch.object(build_pseo, "MAX_SIMILARITY", 1):
+            build_pseo.build(write=False)
+        self.assertEqual(original, index_path.read_text(encoding="utf-8"))
 
     def test_list_page_lede_skips_largest_low_confidence_change(self):
         amplitude = self.company("amplitude", "Amplitude")
@@ -302,6 +314,41 @@ class PseoBuildTest(unittest.TestCase):
             "while their estimated visits fell a median 10%",
             doc,
         )
+
+
+class PseoHubBlockTest(unittest.TestCase):
+    def test_hub_links_reviewed_reports_and_only_indexable_lists_idempotently(self):
+        root = Path(__file__).resolve().parents[1]
+        companies = json.loads((root / "data/pseo/companies.json").read_text(encoding="utf-8"))
+        skipped = build_pseo.skipped_company_slugs(companies)
+        index = (root / "static/reports/index.html").read_text(encoding="utf-8")
+
+        once = build_pseo.update_pseo_hub(index, companies, skipped)
+        twice = build_pseo.update_pseo_hub(once, companies, skipped)
+        start = once.index(build_pseo.PSEO_HUB_START)
+        end = once.index(build_pseo.PSEO_HUB_END, start) + len(build_pseo.PSEO_HUB_END)
+        block = once[start:end]
+        reviewed = build_pseo.reviewed_company_pages(companies, skipped)
+        reviewed_slugs = {company["slug"] for company in reviewed}
+
+        self.assertEqual(once, twice)
+        self.assertEqual(1, once.count(build_pseo.PSEO_HUB_START))
+        self.assertEqual(1, once.count(build_pseo.PSEO_HUB_END))
+        self.assertIn(f"for {len(reviewed)} SaaS products", block)
+        for company in reviewed:
+            self.assertIn(f'href="/reports/{company["slug"]}.html"', block)
+        for company in companies:
+            if company["slug"] not in reviewed_slugs:
+                self.assertNotIn(f'href="/reports/{company["slug"]}.html"', block)
+
+        for category in (
+            "ai-coding-tools",
+            "developer-infrastructure",
+            "productivity-collaboration",
+        ):
+            self.assertNotIn(f'href="/lists/{category}.html"', block)
+        for category in ("product-analytics", "ai-automation", "website-builders-design"):
+            self.assertIn(f'href="/lists/{category}.html"', block)
 
 
 if __name__ == "__main__":

@@ -33,6 +33,8 @@ CATEGORIES = {
     "website-builders-design": ("Website builders and design tools", "site builders and design tools"),
 }
 EXTRA_DOMAINS = {"Calendly": "calendly.com"}
+PSEO_HUB_START = "<!-- PSEO-HUB:START -->"
+PSEO_HUB_END = "<!-- PSEO-HUB:END -->"
 # Current-engine full plans for a company, added once a rerun passes the quality gate.
 FULL_PLANS: dict[str, tuple[str, str]] = {}
 MIN_WORDS, MAX_SIMILARITY, MIN_UNIQUE = 800, 0.70, 3
@@ -229,6 +231,31 @@ def page(rel: str, title: str, desc: str, canonical: str, body: str, schemas: li
 
 def by_name(companies):
     return {c["name"]: c for c in companies}
+
+
+def skipped_company_slugs(companies):
+    return [
+        c["slug"] for c in companies
+        if c["slug"] in TEARDOWN_SLUGS
+        or (ROOT / "data/teardowns" / f"{c['slug']}.json").exists()
+    ]
+
+
+def reviewed_company_pages(companies, skipped=()):
+    skipped = set(skipped)
+    return [c for c in companies if c.get("reviewed_by") and c["slug"] not in skipped]
+
+
+def category_companies(category, companies):
+    return sorted(
+        [c for c in companies if c["category"] == category],
+        key=lambda c: -(c["traffic"].get("monthly_visits") or 0),
+    )
+
+
+def category_is_indexable(category, companies):
+    rows = category_companies(category, companies)
+    return bool(rows) and all(c.get("reviewed_by") for c in rows)
 
 
 def comp_domain(name: str, names: dict) -> str | None:
@@ -465,7 +492,7 @@ def faq_company(c, month, yoy, best):
 
 def list_page(cat_slug, companies) -> str:
     cat, cat_desc = CATEGORIES[cat_slug]
-    rows_c = sorted([c for c in companies if c["category"] == cat_slug], key=lambda c: -(c["traffic"].get("monthly_visits") or 0))
+    rows_c = category_companies(cat_slug, companies)
     date = max(c["collected_at"] for c in rows_c)
     trends = {c["slug"]: trend(c)[0] for c in rows_c}
     growers = [c for c in rows_c if trends[c["slug"]] is not None]
@@ -551,7 +578,7 @@ def list_page(cat_slug, companies) -> str:
             {"@type": "ListItem", "position": 2, "name": "Reports", "item": SITE + "/reports/"},
             {"@type": "ListItem", "position": 3, "name": cat, "item": canonical}]},
     ]
-    indexable = all(c.get("reviewed_by") for c in rows_c)
+    indexable = category_is_indexable(cat_slug, companies)
     return page(f"lists/{cat_slug}.html", title, desc, canonical, "\n".join(b), schemas, "lists", indexable)
 
 
@@ -608,14 +635,64 @@ def validate(companies, analysis=None) -> list[str]:
     return problems
 
 
+def render_pseo_hub_block(companies, skipped):
+    reviewed = reviewed_company_pages(companies, skipped)
+    rows = [
+        PSEO_HUB_START,
+        '  <section class="mb-16" aria-labelledby="pseo-hub-title">',
+        '    <div class="mb-6">',
+        '      <span class="section-eyebrow block mb-3">Evidence-led research</span>',
+        '      <h2 class="font-serif text-3xl text-[color:var(--ink)] mb-3" id="pseo-hub-title">Growth teardowns by category</h2>',
+        f'      <p class="text-sm text-[color:var(--ink-muted)] max-w-3xl leading-relaxed">Search traffic, keyword footprint, Product Hunt and GitHub signals for {len(reviewed)} SaaS products, with sources on every page.</p>',
+        '    </div>',
+        '    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">',
+    ]
+    for category, (name, _) in CATEGORIES.items():
+        heading = (
+            f'<a href="/lists/{e(category)}.html" class="hover:underline">{e(name)}</a>'
+            if category_is_indexable(category, companies) else e(name)
+        )
+        rows.append('      <div class="card p-4">')
+        rows.append(f'        <h3 class="font-serif text-lg text-[color:var(--ink)] mb-3">{heading}</h3>')
+        rows.append('        <ul class="space-y-2">')
+        for company in category_companies(category, reviewed):
+            rows.append(
+                '          <li class="flex flex-wrap items-baseline justify-between gap-x-3">'
+                f'<a href="/reports/{e(company["slug"])}.html" class="text-sm text-[color:var(--ink)] hover:underline">{e(company["name"])}</a>'
+                f'<small class="text-xs font-mono text-[color:var(--ink-muted)]">{e(domain(company["url"]))}</small>'
+                '</li>'
+            )
+        rows.append('        </ul>')
+        rows.append('      </div>')
+    rows.extend([
+        '    </div>',
+        '  </section>',
+        f'  {PSEO_HUB_END}',
+    ])
+    return "\n".join(rows)
+
+
+def update_pseo_hub(index_html, companies, skipped):
+    block = render_pseo_hub_block(companies, skipped)
+    starts = index_html.count(PSEO_HUB_START)
+    ends = index_html.count(PSEO_HUB_END)
+    if starts != ends or starts > 1:
+        raise ValueError("reports index must contain at most one complete pSEO hub block")
+    if starts:
+        start = index_html.index(PSEO_HUB_START)
+        end = index_html.index(PSEO_HUB_END, start) + len(PSEO_HUB_END)
+        return index_html[:start] + block + index_html[end:]
+
+    anchor = "<!-- FAQ -->"
+    if index_html.count(anchor) != 1:
+        raise ValueError("reports index must contain one FAQ section marker for pSEO hub insertion")
+    return index_html.replace(anchor, f"{block}\n\n  {anchor}", 1)
+
+
 def build(write: bool = True) -> dict:
     companies = json.loads(DATA.read_text(encoding="utf-8"))
     analysis = load_analysis()
-    skipped = [
-        c["slug"] for c in companies
-        if c["slug"] in TEARDOWN_SLUGS
-        or (ROOT / "data/teardowns" / f"{c['slug']}.json").exists()
-    ]
+    skipped = skipped_company_slugs(companies)
     page_companies = [c for c in companies if c["slug"] not in skipped]
     keyword_shift = keyword_index_shift(companies)
     problems = validate(page_companies, analysis)
@@ -638,8 +715,11 @@ def build(write: bool = True) -> dict:
             if s > MAX_SIMILARITY:
                 problems.append(f"{a} vs {b}: similarity {s:.2f} > {MAX_SIMILARITY}")
     if write and not problems:
+        hub_path = ROOT / "static/reports/index.html"
+        hub = update_pseo_hub(hub_path.read_text(encoding="utf-8"), companies, skipped)
         for rel, doc in {**pages, **lists}.items():
             (ROOT / "static" / rel).write_text(doc)
+        hub_path.write_text(hub, encoding="utf-8")
         write_sitemaps(companies, skipped)
     return {"problems": problems, "pages": len(pages), "lists": len(lists), "worst_similarity": worst,
             "min_words": min((len(words(d)) for d in pages.values()), default=0),
@@ -651,12 +731,12 @@ def write_sitemaps(companies, skipped=()):
         body = "".join(f"  <url><loc>{u}</loc><lastmod>{d}</lastmod></url>\n" for u, d in urls)
         return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{body}</urlset>\n'
     skipped = set(skipped)
-    reviewed = [c for c in companies if c.get("reviewed_by") and c["slug"] not in skipped]
+    reviewed = reviewed_company_pages(companies, skipped)
     (ROOT / "static/sitemap-reports.xml").write_text(urlset([(f"{SITE}/reports/{c['slug']}.html", c["collected_at"]) for c in reviewed]))
     lists = []
     for k in CATEGORIES:
-        cs = [c for c in companies if c["category"] == k]
-        if cs and all(c.get("reviewed_by") for c in cs):
+        if category_is_indexable(k, companies):
+            cs = category_companies(k, companies)
             lists.append((f"{SITE}/lists/{k}.html", max(c["collected_at"] for c in cs)))
     (ROOT / "static/sitemap-lists.xml").write_text(urlset(lists))
     latest = max((c["collected_at"] for c in companies), default="")
