@@ -130,7 +130,16 @@ async def _site(reg: Registry, ent: dict):
 
 async def _pricing(reg: Registry, ent: dict):
     from modules.pricing import analyze_pricing
-    data, err = await _timed(analyze_pricing(ent["url"], ent["name"]), 45)
+    scoped = bool(ent.get("page"))
+    page_specific = False
+    if scoped:
+        data, err = await _timed(analyze_pricing(ent["page"], ent["name"]), 45)
+        if isinstance(data, dict) and data.get("found") and data.get("tiers"):
+            page_specific = True
+        else:
+            data, err = await _timed(analyze_pricing(ent["url"], ent["name"]), 45)
+    else:
+        data, err = await _timed(analyze_pricing(ent["url"], ent["name"]), 45)
     if err or not isinstance(data, dict) or not data.get("found"):
         reg.gap(ent["name"], "pricing", f"未抓到定价（{err or '页面无价格'}）", "定价对比降为低置信度")
         return
@@ -145,8 +154,10 @@ async def _pricing(reg: Registry, ent: dict):
             annual = f"，年付折合 {t.get('price_annual_monthly')}" if t.get("price_annual_monthly") else ""
             tiers.append(f"{t.get('name')}: 月付 {t.get('price_monthly')}{annual}")
     yes_no = lambda v: "有" if v else "无"
-    reg.add(ent["name"], "pricing", _scope_prefix(ent) + f"收费模式：{data.get('model')}｜免费版：{yes_no(data.get('free_plan'))}｜试用：{yes_no(data.get('free_trial'))}｜"
-            + "；".join(tiers[:6]), data.get("source_url") or ent["url"], source="定价页实抓")
+    prefix = _scope_prefix(ent) if scoped and not page_specific else ""
+    source_url = data.get("source_url") or (ent["page"] if page_specific else ent["url"])
+    reg.add(ent["name"], "pricing", prefix + f"收费模式：{data.get('model')}｜免费版：{yes_no(data.get('free_plan'))}｜试用：{yes_no(data.get('free_trial'))}｜"
+            + "；".join(tiers[:6]), source_url, source="定价页实抓")
 
 
 def _last_full_month(audit_date: str) -> str:
