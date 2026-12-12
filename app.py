@@ -1614,24 +1614,29 @@ async def translate_report_v2(job_id: str, request: Request):
     return {"status": "running"}
 
 
+async def _set_v2_shared(user_id: str, job_id: str, view: dict, enabled: bool, lang: str | None = None) -> tuple[int, dict]:
+    """Turn a finished report's public link on or off for its owner. Shared by the web page and the MCP share_report tool."""
+    if enabled and view.get("status") != "completed":
+        return 409, {"error": _msg("Only reports that passed the quality bar can be shared.", "只有通过质量线的报告可以分享。"),
+                     "code": "NOT_SHAREABLE"}
+    if enabled and await asyncio.to_thread(_v2_plan_type, user_id) not in _V2_PAID_PLANS:
+        return 402, {"error": _msg("Sharing and downloads are included with Pro.", "分享和下载是 Pro 套餐的功能。"),
+                     "code": "PRO_REQUIRED", "upgrade_url": "/pricing.html"}
+    if not await _update_v2_extras(job_id, shared=enabled):
+        return 503, {"error": _msg("Could not save. Please try again.", "保存失败，请重试。"), "code": "SAVE_FAILED"}
+    lang = lang if lang in ("en", "zh") else view.get("lang")
+    prefix = "/zh" if lang == "zh" else ""
+    return 200, {"shared": enabled, "url": f"https://www.anyrival.com{prefix}/growth-plan.html?job={job_id}&shared=1"}
+
+
 @app.post("/api/v2/report/{job_id}/share")
 async def share_report_v2(job_id: str, request: Request):
     body = await request.json() if request.headers.get("content-type", "").startswith("application/json") else {}
     user, view, err = await _own_finished_v2(job_id, request)
     if err:
         return err
-    enabled = bool((body or {}).get("enabled", True))
-    if enabled and view.get("status") != "completed":
-        return JSONResponse({"error": _msg("Only reports that passed the quality bar can be shared.", "只有通过质量线的报告可以分享。"),
-                             "code": "NOT_SHAREABLE"}, status_code=409)
-    if enabled and await asyncio.to_thread(_v2_plan_type, user["id"]) not in _V2_PAID_PLANS:
-        return _v2_pro_required()
-    if not await _update_v2_extras(job_id, shared=enabled):
-        return JSONResponse({"error": _msg("Could not save. Please try again.", "保存失败，请重试。"), "code": "SAVE_FAILED"},
-                            status_code=503)
-    lang = (body or {}).get("lang") if (body or {}).get("lang") in ("en", "zh") else view.get("lang")
-    prefix = "/zh" if lang == "zh" else ""
-    return {"shared": enabled, "url": f"https://www.anyrival.com{prefix}/growth-plan.html?job={job_id}&shared=1"}
+    status, out = await _set_v2_shared(user["id"], job_id, view, bool((body or {}).get("enabled", True)), (body or {}).get("lang"))
+    return out if status == 200 else JSONResponse(out, status_code=status)
 
 
 @app.get("/api/v2/report/{job_id}/export")

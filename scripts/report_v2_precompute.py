@@ -15,7 +15,6 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from modules.report_v2 import service  # noqa: E402
 from modules.report_v2.engine import Engine  # noqa: E402
-from modules.report_v2.translate import to_english  # noqa: E402
 
 
 def specs(path: str, langs: list[str]) -> list[dict]:
@@ -35,10 +34,8 @@ async def one(spec: dict, out: str, sem: asyncio.Semaphore) -> None:
     async with sem:
         t0 = time.time()
         try:
-            eng = Engine(spec["brand"], spec["competitors"], lang="zh", kind="plan")
+            eng = Engine(spec["brand"], spec["competitors"], lang=spec["lang"], kind="plan")
             res = await eng.run()
-            if spec["lang"] == "en" and res["status"] == "sellable":
-                res.update(await to_english(eng.llm, res["markdown"], res["card"]))
         except Exception as exc:
             print(f"FAIL {label}: {type(exc).__name__} {str(exc)[:200]}", flush=True)
             return

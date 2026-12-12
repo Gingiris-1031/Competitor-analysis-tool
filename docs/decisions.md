@@ -13,6 +13,12 @@ change, and what happened afterwards. Fill in "After" when the result is in.
 
 ---
 
+## D16 · 2026-12-12 · MCP can create no-login share links
+
+- **Decision (Iris):** 「这个你搞一下」, answering: the share endpoint only accepted a web sign-in, not an MCP key, which broke the "recipient opens the report without signing in" DM flow.
+- **Change:** new MCP tool `share_report(job_id, enabled?, lang?)`. It uses the same rules as the web Share button (owner only, report passed the 70-point bar, Pro/Team plan) through one shared function, so the two cannot drift.
+- **After:** (fill in once agents use it)
+
 ## D14 · 2026-12-12 · Preview reminder email and one AnyRival email look
 
 - **Decision (Iris):** on timing, "不是应该预览生成后没离开打开，就发吗🤔 比如30分钟"; sender "发件人名用「Iris at AnyRival」：可以"; replies "统一用 iris.wei@gingiris.com"; on QQ "(AD)", "中文版发给QQ邮箱的，为啥要加AD"; on looks, "后续所有邮件都用咱们的品牌方案优化一下吧" and "优先确保打开率 在打开率保证的前提下让邮件更美观"; on links, "你调研一下 加哪些好使 因为我感觉一定要能提供价值"; final draft "没啥问题".

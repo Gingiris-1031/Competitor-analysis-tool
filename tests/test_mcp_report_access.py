@@ -40,5 +40,58 @@ class McpReportAccessTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual("MARKDOWN_NOT_FOUND", result["error"])
 
 
+class McpShareReportTests(unittest.IsolatedAsyncioTestCase):
+    VIEW = {"status": "completed", "markdown": "# Plan", "lang": "en"}
+
+    def _patches(self, view, plan="pro", saved=True):
+        return (patch("modules.mcp_app._resolve_user", AsyncMock(return_value={"id": "user-1", "auth_type": "mcp_api_key"})),
+                patch("modules.mcp_app._own_report_v2", AsyncMock(return_value=view)),
+                patch("app._v2_plan_type", return_value=plan),
+                patch("app._update_v2_extras", AsyncMock(return_value=saved)))
+
+    async def test_owner_with_pro_gets_public_link(self):
+        p1, p2, p3, p4 = self._patches(self.VIEW)
+        with p1, p2, p3, p4 as update:
+            result = await mcp_app.share_report("gp-abc")
+        self.assertEqual({"shared": True, "url": "https://www.anyrival.com/growth-plan.html?job=gp-abc&shared=1"}, result)
+        update.assert_awaited_once_with("gp-abc", shared=True)
+
+    async def test_chinese_link_and_turning_off(self):
+        p1, p2, p3, p4 = self._patches(self.VIEW, plan="starter")
+        with p1, p2, p3, p4 as update:
+            result = await mcp_app.share_report("gp-abc", enabled=False, lang="zh")
+        self.assertEqual("https://www.anyrival.com/zh/growth-plan.html?job=gp-abc&shared=1", result["url"])
+        self.assertFalse(result["shared"])
+        update.assert_awaited_once_with("gp-abc", shared=False)
+
+    async def test_free_plan_is_told_to_upgrade(self):
+        p1, p2, p3, p4 = self._patches(self.VIEW, plan="starter")
+        with p1, p2, p3, p4 as update:
+            result = await mcp_app.share_report("gp-abc")
+        self.assertEqual("PRO_REQUIRED", result["error"])
+        self.assertIn("upgrade_url", result)
+        update.assert_not_awaited()
+
+    async def test_below_bar_report_cannot_be_shared(self):
+        p1, p2, p3, p4 = self._patches({**self.VIEW, "status": "below_bar"})
+        with p1, p2, p3, p4 as update:
+            result = await mcp_app.share_report("gp-abc")
+        self.assertEqual("NOT_SHAREABLE", result["error"])
+        update.assert_not_awaited()
+
+    async def test_someone_elses_or_unfinished_report_is_not_found(self):
+        for view in (None, {"status": "running", "lang": "en"}):
+            p1, p2, p3, p4 = self._patches(view)
+            with p1, p2, p3, p4 as update:
+                result = await mcp_app.share_report("gp-abc")
+            self.assertEqual("NOT_FOUND", result["error"])
+            update.assert_not_awaited()
+
+    async def test_requires_key(self):
+        with patch("modules.mcp_app._resolve_user", AsyncMock(return_value=None)):
+            result = await mcp_app.share_report("gp-abc")
+        self.assertEqual("AUTH_REQUIRED", result["error"])
+
+
 if __name__ == "__main__":
     unittest.main()
