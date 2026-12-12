@@ -206,13 +206,13 @@ body{font-family:Inter,-apple-system,system-ui,sans-serif;background:radial-grad
     <p class="text-xs text-[color:var(--ink-faint)] mt-4 font-mono">基于关键词排名的有机搜索估算（DataForSEO），非网站总流量。数据截至 2026 年 6 月。</p>
   </div>
 
-  <!-- Community Reports (dynamic — public reports from all users, per Iris 2026-07-07) -->
+  <!-- Current-engine reports (modules/featured_reports.py) -->
   <section class="mb-16">
     <div class="flex items-baseline justify-between flex-wrap gap-3 mb-2">
-      <h2 class="font-serif text-3xl text-[color:var(--ink)]">用户公开报告</h2>
+      <h2 class="font-serif text-3xl text-[color:var(--ink)]">当前引擎生成的报告</h2>
       <a href="/zh/" class="text-sm text-orange-400 hover:underline">生成你自己的 →</a>
     </div>
-    <p class="text-sm text-[color:var(--ink-muted)] mb-5">AnyRival 用户生成的真实分析报告 — 免费套餐默认公开。按产品分类筛选：</p>
+    <p class="text-sm text-[color:var(--ink-muted)] mb-5">用现在在卖的引擎生成的完整增长方案：每条结论都带来源、日期和可信度，并且通过了质量线（70 分以上、零红线）。2026 年 12 月以前用旧引擎生成的报告不再列出。</p>
     <div id="cat-filters" class="flex flex-wrap gap-2 mb-6"></div>
     <div id="community-grid" class="grid md:grid-cols-3 gap-4">
       <p class="text-sm text-[color:var(--ink-faint)] col-span-3">加载中…</p>
@@ -226,7 +226,7 @@ body{font-family:Inter,-apple-system,system-ui,sans-serif;background:radial-grad
     let all = [];
     let activeCat = 'All';
     try {
-      const resp = await fetch('/api/public-reports');
+      const resp = await fetch('/api/public-reports?lang=zh');
       all = (await resp.json()).reports || [];
     } catch (e) { grid.innerHTML = '<p class="text-sm text-[color:var(--ink-faint)] col-span-3">加载失败，请刷新重试。</p>'; return; }
     if (!all.length) { grid.innerHTML = '<p class="text-sm text-[color:var(--ink-faint)] col-span-3">还没有公开报告 — 跑一份做第一个！</p>'; return; }
@@ -242,11 +242,11 @@ body{font-family:Inter,-apple-system,system-ui,sans-serif;background:radial-grad
     function renderGrid() {
       const items = activeCat === 'All' ? all : all.filter(r => r.category === activeCat);
       grid.innerHTML = items.map(r => {
-        const href = r.kind === 'growth-audit' ? `/share/audit/${r.id}` : `/report/${r.id}`;
-        const kindTag = r.kind === 'growth-audit' ? '增长诊断' : '竞品分析';
+        const href = r.href;
+        const kindTag = '完整增长方案';
         return `<a href="${href}" class="report-card p-5 block" style="text-decoration:none">
           <div class="flex items-start justify-between gap-2 mb-2">
-            <div class="text-base font-semibold text-[color:var(--ink)]">${esc(r.product_name)}</div>
+            <div class="text-base font-semibold text-[color:var(--ink)]">${esc(r.title || r.product_name)}</div>
             <span class="tag" style="white-space:nowrap">${esc(r.category)}</span>
           </div>
           <div class="text-xs text-[color:var(--ink-faint)] font-mono mb-3">${esc(r.domain)}</div>
