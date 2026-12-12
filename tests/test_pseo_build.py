@@ -128,11 +128,15 @@ class PseoBuildTest(unittest.TestCase):
             "beta": self.analysis(),
         }), encoding="utf-8")
 
-        result = build_pseo.build()
+        with patch.object(build_pseo, "validate", return_value=[]), \
+                patch.object(build_pseo, "MIN_WORDS", 0), \
+                patch.object(build_pseo, "MAX_SIMILARITY", 1):
+            result = build_pseo.build()
         sitemap = (self.root / "static/sitemap-reports.xml").read_text(encoding="utf-8")
 
         self.assertEqual(["gamma"], result["skipped"])
         self.assertEqual(2, result["pages"])
+        self.assertFalse(result["problems"])
         self.assertFalse((self.root / "static/reports/gamma.html").exists())
         self.assertNotIn("gamma: missing analysis", result["problems"])
         self.assertIn('<meta name="robots" content="noindex,follow">', (
@@ -178,6 +182,28 @@ class PseoBuildTest(unittest.TestCase):
         lede_start = doc.index('<p class="lede">')
         lede = doc[lede_start:doc.index("</p>", lede_start)]
         self.assertIn("Umami changed the most over 12 months (-96%).", lede)
+
+    def test_homepage_share_copy_attributes_top_pages_snapshot(self):
+        company = self.company("alpha", "Alpha")
+        company["traffic"]["homepage_share"] = 0.175
+        company["traffic"]["top_pages"] = [
+            {"url": "https://alpha.example.com/blog", "etv": 80, "keywords": 10},
+        ]
+
+        company_doc = build_pseo.company_page(company, [company])
+        list_doc = build_pseo.list_page(self.category, [company])
+
+        self.assertIn("homepage share of organic visits (top-pages snapshot)", company_doc)
+        self.assertIn(
+            "In the provider's top-pages snapshot (a separate estimate from the monthly total above), "
+            "about 18% of organic visits go to the homepage, and the page with the most search visits "
+            "is https://alpha.example.com/blog with about 80 a month.",
+            company_doc,
+        )
+        self.assertIn(
+            "In the provider's top-pages snapshot, about 18% of organic search traffic went to the homepage.",
+            list_doc,
+        )
 
     def test_current_teardown_slugs_are_skipped_without_json_files(self):
         companies = [self.company("cursor", "Cursor"), *self.companies[:2]]

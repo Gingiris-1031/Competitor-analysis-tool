@@ -258,7 +258,7 @@ def company_page(c, companies, analysis=None, keyword_shift=None) -> str:
     facts = [(fmt(t.get("monthly_visits")), f"US organic visits/mo, {month} (est.)"),
              (signed(yoy), "12-month change in organic visits")]
     if t.get("homepage_share") is not None:
-        facts.append((f"{round(t['homepage_share'] * 100)}%", "share of organic visits landing on the homepage"))
+        facts.append((f"{round(t['homepage_share'] * 100)}%", "homepage share of organic visits (top-pages snapshot)"))
     if best:
         facts.append((f"#{best['rank']}", f"best Product Hunt daily rank ({best['date'][:4]})"))
     if prof and prof.get("followers") is not None:
@@ -316,7 +316,8 @@ def company_page(c, companies, analysis=None, keyword_shift=None) -> str:
     if tops:
         b.append(f"<h3>Which {n} pages get the most search traffic?</h3>")
         hs = t.get("homepage_share")
-        intro = (f"About {round(hs * 100)}% of the estimated organic visits land on the homepage, " if hs is not None else "")
+        intro = (f"In the provider's top-pages snapshot (a separate estimate from the monthly total above), "
+                 f"about {round(hs * 100)}% of organic visits go to the homepage, " if hs is not None else "")
         lead = tops[0]
         intro += (f"and the page with the most search visits is {e(lead['url'])} with about {fmt(lead['etv'])} a month. " if intro
                   else f"The page with the most search visits is {e(lead['url'])} with about {fmt(lead['etv'])} a month. ")
@@ -503,7 +504,8 @@ def list_page(cat_slug, companies) -> str:
         p = (f"{e(c['name'])} gets about {fmt(t.get('monthly_visits'))} US organic search visits a month"
              + (f" ({signed(yoy)} over 12 months)" if yoy is not None else "") + ". ")
         if t.get("homepage_share") is not None:
-            p += f"{round(t['homepage_share'] * 100)}% of those land on the homepage. "
+            p += (f"In the provider's top-pages snapshot, about {round(t['homepage_share'] * 100)}% "
+                  "of organic search traffic went to the homepage. ")
         if best:
             p += f"Its best Product Hunt day was #{best['rank']} on {best['date']}. "
         if c['pricing'].get('from'):
