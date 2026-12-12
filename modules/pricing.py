@@ -151,7 +151,7 @@ def _sane_tiers(tiers: list) -> list:
     for tier in tiers:
         name = str(tier.get("name") or "")
         price = monthly_price(tier)
-        if re.search(r"free", name, re.I) and price is not None and price > 0:
+        if re.search(r"\bfree\b", name, re.I) and price is not None and price > 0:
             continue
         clean.append(tier)
 

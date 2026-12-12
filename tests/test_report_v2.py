@@ -284,6 +284,8 @@ class PriceCardTests(unittest.TestCase):
         self.assertEqual([(t["name"], t["price_monthly"]) for t in _sane_tiers(wix)],
                          [("Business", 39), ("Basic", 17), ("Business Elite", 159)])
         self.assertEqual(_sane_tiers(variants), variants)
+        freelancer = [{"name": "Freelancer", "price_monthly": 15}, {"name": "Agency", "price_monthly": 49}]
+        self.assertEqual(_sane_tiers(freelancer), freelancer)
 
     def test_extract_pricing_marks_empty_sane_card_and_regex_results_not_found(self):
         from bs4 import BeautifulSoup
