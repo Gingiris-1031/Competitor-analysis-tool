@@ -3203,6 +3203,14 @@ async def _legacy_unlock_redirect():
     # consolidate any residual links/signals into the current pricing page.
     return RedirectResponse(url="/pricing.html", status_code=308)
 
+@app.get("/go/{code}", include_in_schema=False)
+async def _short_link(code: str):
+    from modules.short_links import resolve
+    target = resolve(code.lower())
+    # 302 so a code can be repointed later without browsers caching the old target.
+    return RedirectResponse(url=target or "/", status_code=302,
+                            headers={"X-Robots-Tag": "noindex", "Cache-Control": "no-store"})
+
 # ─── Extension-less path → .html alias ─────────────────────────────────────
 # Starlette's StaticFiles(html=True) maps a DIRECTORY path to its index.html,
 # but does NOT map a bare filename ("/pricing") to "/pricing.html". So users
