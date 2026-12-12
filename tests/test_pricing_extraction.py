@@ -2,7 +2,7 @@ import unittest
 
 from bs4 import BeautifulSoup
 
-from modules.pricing import _extract_pricing, _regex_extract_tiers
+from modules.pricing import _extract_pricing, _find_price_cards, _regex_extract_tiers
 
 
 class WixPricingExtractionTests(unittest.TestCase):
@@ -45,6 +45,21 @@ class WixPricingExtractionTests(unittest.TestCase):
         result = _extract_pricing(soup, soup.get_text("\n", strip=True), "https://example.test/plans", "Example")
 
         self.assertEqual([(tier["name"], tier["price_monthly"]) for tier in result["tiers"]], [("Pro", 10.0)])
+
+    def test_question_and_price_copy_headings_are_not_plan_names(self):
+        headings = (
+            "How do I know how to use this platform?",
+            "Our guide to all the features included in this plan?",
+            "0/month†per month†",
+            "$17/month",
+        )
+        for heading in headings:
+            with self.subTest(heading=heading):
+                soup = BeautifulSoup(
+                    f"<div><h3>{heading}</h3><p>$0/mo</p><ul><li>Detailed product features and support</li></ul></div>",
+                    "html.parser",
+                )
+                self.assertEqual(_find_price_cards(soup), [])
 
     def test_trial_requires_explicit_trial_wording(self):
         soup = BeautifulSoup("<article><h2>Basic</h2><p>$10/month</p></article>", "html.parser")

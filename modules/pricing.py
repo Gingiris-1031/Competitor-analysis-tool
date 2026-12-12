@@ -1,6 +1,7 @@
 """定价页分析模块 — 自动抓取定价结构、功能矩阵、定价策略"""
 import asyncio
 import re
+import unicodedata
 from urllib.parse import urlparse
 
 import httpx
@@ -27,6 +28,10 @@ _PRICE_AMOUNT_RE = re.compile(
     re.IGNORECASE,
 )
 _PRICE_SYMBOL_RE = re.compile(r'^\s*[$€£]\s*$')
+_QUESTION_HEADING_RE = re.compile(
+    r'^(?:how|what|why|can|do|does|is|are|will|when)\b',
+    re.IGNORECASE,
+)
 _FREE_PLAN_NAME_RE = re.compile(
     r'free(?:\s+(?:plan|tier|forever|edition|version|account|starter))?',
     re.IGNORECASE,
@@ -369,6 +374,18 @@ def _transaction_fee_pricing(fee: dict, plain: str, source_url: str) -> dict:
 def _find_price_cards(soup: BeautifulSoup) -> list:
     """尝试从 HTML 结构中识别定价卡片"""
     tiers = []
+
+    def is_plan_heading(text: str) -> bool:
+        heading = text.strip()
+        if (
+            not heading
+            or heading.endswith(("?", "？"))
+            or _QUESTION_HEADING_RE.search(heading)
+            or heading[0].isdigit()
+            or unicodedata.category(heading[0]) == "Sc"
+        ):
+            return False
+        return True
     
     # Look for common pricing card patterns
     # Many sites use aria-labels or headings near price elements
@@ -380,7 +397,7 @@ def _find_price_cards(soup: BeautifulSoup) -> list:
         if _PRICE_RE.search(anchor_text) or _PRICE_SYMBOL_RE.fullmatch(anchor_text):
             price_elements.append(el)
     
-    for el in price_elements:
+    for el in price_elements[:40]:
         anchor_text = str(el).strip()
         free_only_anchor = bool(re.search(r"\bfree\b", anchor_text, re.I)) and not _PRICE_AMOUNT_RE.search(anchor_text)
         if free_only_anchor and (
@@ -398,7 +415,10 @@ def _find_price_cards(soup: BeautifulSoup) -> list:
                 card = card.parent
                 card_text = card.get_text(separator=" ", strip=True)
                 # Card should have a plan name-ish heading
-                headings = card.find_all(["h1", "h2", "h3", "h4", "h5", "strong", "b"])
+                headings = [
+                    heading for heading in card.find_all(["h1", "h2", "h3", "h4", "h5", "strong", "b"])
+                    if is_plan_heading(heading.get_text(strip=True))
+                ]
                 if headings and _card_prices(card_text):
                     break
             else:
@@ -425,7 +445,12 @@ def _find_price_cards(soup: BeautifulSoup) -> list:
         price = monthly[0] if monthly else annual_rates[0]
         
         # Extract name from headings — prefer short, plan-name-like headings
-        headings = card.find_all(["h1", "h2", "h3", "h4", "h5", "strong", "b"])
+        headings = [
+            heading for heading in card.find_all(["h1", "h2", "h3", "h4", "h5", "strong", "b"])
+            if is_plan_heading(heading.get_text(strip=True))
+        ]
+        if not headings:
+            continue
         plan_name = "Plan"
         _marketing_words = {
             "start", "try", "get", "write", "draw", "plan", "build", "launch",
@@ -448,7 +473,11 @@ def _find_price_cards(soup: BeautifulSoup) -> list:
         
         # A generic page heading (or no nearby heading) is not enough
         # evidence to label a price as a plan.
-        if plan_name == "Plan" or re.search(r'[$€£]\s*\d', plan_name) or plan_name.endswith(("?", "？")):
+        if (
+            plan_name == "Plan"
+            or not is_plan_heading(plan_name)
+            or re.search(r'[$€£]\s*\d', plan_name)
+        ):
             continue
         
         # Extract feature bullets
