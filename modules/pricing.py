@@ -36,6 +36,19 @@ _BILLING_HEADING_RE = re.compile(
     r'\b(?:billed|billing|monthly|annually|yearly|per\s+(?:month|year|user|seat))\b|/\s*(?:mo|month)\b',
     re.IGNORECASE,
 )
+_METERED_UNIT_PRICE_RE = re.compile(
+    r'\bper\s+(?!(?:user|seat|month|year|workspace|site|account|project)\b)[\w-]+'
+    r'|/\s*(?!(?:mo|month|yr|year|user|seat|workspace|site)\b)[a-z0-9]+',
+    re.IGNORECASE,
+)
+_DISCOUNT_PRICE_RE = re.compile(r'[$€£]\s*\d[\d,.]*\s*off\b', re.IGNORECASE)
+_MARKETING_HEADING_WORDS = {
+    "start", "try", "get", "write", "draw", "plan", "build", "launch",
+    "create", "discover", "explore", "connect", "learn", "collaborate",
+    "everything", "unlimited", "all", "once", "today", "now", "join",
+    "save", "book", "call", "contact", "schedule", "talk", "upgrade", "downgrade",
+    "starts", "starting", "hurry",
+}
 _FREE_PLAN_NAME_RE = re.compile(
     r'free(?:\s+(?:plan|tier|forever|edition|version|account|starter))?',
     re.IGNORECASE,
@@ -379,6 +392,14 @@ def _find_price_cards(soup: BeautifulSoup) -> list:
     """尝试从 HTML 结构中识别定价卡片"""
     tiers = []
 
+    def is_blocking_heading(text: str) -> bool:
+        heading = text.strip()
+        return (
+            heading.endswith(("?", "？"))
+            or bool(_QUESTION_HEADING_RE.search(heading))
+            or bool(heading.split() and heading.split()[0].lower() in _MARKETING_HEADING_WORDS)
+        )
+
     def is_plan_heading(text: str) -> bool:
         heading = text.strip()
         if (
@@ -388,6 +409,7 @@ def _find_price_cards(soup: BeautifulSoup) -> list:
             or _BILLING_HEADING_RE.search(heading)
             or heading[0].isdigit()
             or unicodedata.category(heading[0]) == "Sc"
+            or heading.split()[0].lower() in _MARKETING_HEADING_WORDS
         ):
             return False
         return True
@@ -399,6 +421,21 @@ def _find_price_cards(soup: BeautifulSoup) -> list:
         if isinstance(el, Comment) or el.find_parent(["script", "style"]):
             continue
         anchor_text = str(el).strip()
+        free_only_anchor = bool(re.search(r"\bfree\b", anchor_text, re.I)) and not _PRICE_AMOUNT_RE.search(anchor_text)
+        if free_only_anchor and (
+            len(anchor_text) > 30 or not _FREE_PLAN_NAME_RE.fullmatch(anchor_text)
+        ):
+            continue
+        if len(anchor_text) > 120 or _DISCOUNT_PRICE_RE.search(anchor_text):
+            continue
+        parent_text = el.parent.get_text(separator=" ", strip=True) if el.parent else anchor_text
+        grandparent_text = (
+            el.parent.parent.get_text(separator=" ", strip=True)
+            if el.parent and el.parent.parent
+            else parent_text
+        )
+        if _METERED_UNIT_PRICE_RE.search(f"{parent_text} {grandparent_text}"):
+            continue
         if _PRICE_RE.search(anchor_text) or _PRICE_SYMBOL_RE.fullmatch(anchor_text):
             price_elements.append(el)
     
@@ -415,19 +452,31 @@ def _find_price_cards(soup: BeautifulSoup) -> list:
         
         # Walk up to find a "card" container (up to 5 levels)
         card = parent
+        blocked_card = False
         for _ in range(5):
-            if card.parent and card.parent.name in ("div", "section", "article", "li", "p"):
+            if card.parent and card.parent.name in ("div", "section", "article", "li", "p", "header", "td"):
                 card = card.parent
                 card_text = card.get_text(separator=" ", strip=True)
+                raw_headings = card.find_all(["h1", "h2", "h3", "h4", "h5", "strong", "b"])
                 # Card should have a plan name-ish heading
                 headings = [
-                    heading for heading in card.find_all(["h1", "h2", "h3", "h4", "h5", "strong", "b"])
+                    heading for heading in raw_headings
                     if is_plan_heading(heading.get_text(strip=True))
                 ]
-                if headings and _card_prices(card_text):
+                if (
+                    raw_headings
+                    and not headings
+                    and any(is_blocking_heading(heading.get_text(strip=True)) for heading in raw_headings)
+                    and _card_prices(card_text)
+                ):
+                    blocked_card = True
+                    break
+                if len(headings) == 1 and _card_prices(card_text):
                     break
             else:
                 break
+        if blocked_card:
+            continue
         
         card_text = card.get_text(separator="\n", strip=True)
         if len(card_text) < 20 or len(card_text) > 3000:
@@ -454,27 +503,22 @@ def _find_price_cards(soup: BeautifulSoup) -> list:
             heading for heading in card.find_all(["h1", "h2", "h3", "h4", "h5", "strong", "b"])
             if is_plan_heading(heading.get_text(strip=True))
         ]
-        if not headings:
+        if len(headings) != 1:
             continue
         plan_name = "Plan"
-        _marketing_words = {
-            "start", "try", "get", "write", "draw", "plan", "build", "launch",
-            "create", "discover", "explore", "connect", "learn", "collaborate",
-            "everything", "unlimited", "all", "once", "today", "now", "join",
-        }
         for h in headings:
             txt = h.get_text(strip=True)
             words = txt.split()
-            # Good plan name: short (1–4 words), no marketing copy keywords
-            if 1 <= len(words) <= 4 and len(txt) <= 30:
-                first_word_lower = words[0].lower()
-                if first_word_lower not in _marketing_words:
-                    plan_name = txt
-                    break
+            # Good plan name: short (1–3 words), no marketing copy keywords
+            if 1 <= len(words) <= 3 and len(txt) <= 30:
+                plan_name = txt
+                break
         else:
             # Fallback: use first heading truncated
-            if headings:
-                plan_name = headings[0].get_text(strip=True)[:30]
+            fallback = headings[0].get_text(strip=True)
+            if len(fallback.split()) > 3:
+                continue
+            plan_name = fallback[:30]
         
         # A generic page heading (or no nearby heading) is not enough
         # evidence to label a price as a plan.

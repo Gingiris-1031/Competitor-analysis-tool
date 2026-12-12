@@ -59,12 +59,50 @@ class WixPricingExtractionTests(unittest.TestCase):
             [("Light", 17.0)],
         )
 
+    def test_plan_cards_in_header_and_table_cells_are_retained(self):
+        html = """
+        <section>
+          <header><h3>Free Forever</h3><p>$0</p><p>No credit card required</p></header>
+          <table><tbody><tr><td><h3>Standard</h3><p>$10/month</p>
+            <p>Custom domain and website storage</p></td></tr></tbody></table>
+        </section>
+        """
+        soup = BeautifulSoup(html, "html.parser")
+
+        self.assertEqual(
+            [(tier["name"], tier["price_monthly"]) for tier in _find_price_cards(soup)],
+            [("Free Forever", 0.0), ("Standard", 10.0)],
+        )
+
+    def test_promotional_and_metered_prices_are_not_plan_cards(self):
+        html = """
+        <section>
+          <div><h3>Key-value stores</h3><p>Then $2 per 1M operations</p>
+            <p>Surge protection is included.</p></div>
+          <div><h3>Book an onboarding call</h3>
+            <p>Get 30 minutes with an expert for $80.</p></div>
+          <div><h3>Point in Time Recovery</h3>
+            <p>Starts from $100/month. Roll back to a specific point in time.</p></div>
+          <li><strong>Customer Success Management:</strong>
+            Customer Success is included with select custom plans that spend at least
+            $299 per month. All calls are currently only available in English.</li>
+          <div><h3>Hurry:</h3><p>Act now and get $0 off your first order.</p></div>
+        </section>
+        """
+        soup = BeautifulSoup(html, "html.parser")
+
+        self.assertEqual(_find_price_cards(soup), [])
+
     def test_question_and_price_copy_headings_are_not_plan_names(self):
         headings = (
             "How do I know how to use this platform?",
             "Our guide to all the features included in this plan?",
             "0/month†per month†",
             "$17/month",
+            "Premium per month",
+            "Pro /mo",
+            "Book an onboarding call",
+            "Save 15%",
         )
         for heading in headings:
             with self.subTest(heading=heading):
