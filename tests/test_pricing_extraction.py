@@ -46,6 +46,19 @@ class WixPricingExtractionTests(unittest.TestCase):
 
         self.assertEqual([(tier["name"], tier["price_monthly"]) for tier in result["tiers"]], [("Pro", 10.0)])
 
+    def test_billing_heading_does_not_replace_plan_name(self):
+        html = """
+        <div><h3>Light</h3><p><strong>Billed monthly</strong> $17/mo</p>
+          <ul><li>Custom domain and website storage</li></ul>
+        </div>
+        """
+        soup = BeautifulSoup(html, "html.parser")
+
+        self.assertEqual(
+            [(tier["name"], tier["price_monthly"]) for tier in _find_price_cards(soup)],
+            [("Light", 17.0)],
+        )
+
     def test_question_and_price_copy_headings_are_not_plan_names(self):
         headings = (
             "How do I know how to use this platform?",

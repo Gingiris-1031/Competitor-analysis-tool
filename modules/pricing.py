@@ -32,6 +32,10 @@ _QUESTION_HEADING_RE = re.compile(
     r'^(?:how|what|why|can|do|does|is|are|will|when)\b',
     re.IGNORECASE,
 )
+_BILLING_HEADING_RE = re.compile(
+    r'\b(?:billed|billing|monthly|annually|yearly|per\s+(?:month|year|user|seat))\b|/\s*(?:mo|month)\b',
+    re.IGNORECASE,
+)
 _FREE_PLAN_NAME_RE = re.compile(
     r'free(?:\s+(?:plan|tier|forever|edition|version|account|starter))?',
     re.IGNORECASE,
@@ -381,6 +385,7 @@ def _find_price_cards(soup: BeautifulSoup) -> list:
             not heading
             or heading.endswith(("?", "？"))
             or _QUESTION_HEADING_RE.search(heading)
+            or _BILLING_HEADING_RE.search(heading)
             or heading[0].isdigit()
             or unicodedata.category(heading[0]) == "Sc"
         ):
