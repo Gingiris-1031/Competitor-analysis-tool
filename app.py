@@ -2173,49 +2173,8 @@ async def admin_growth_audit_metrics(request: Request):
     }
 
 
-@app.get("/api/admin/user-metrics")
-async def admin_user_metrics(request: Request):
-    """Live weekly user metrics — registrations, activation, paid conversion.
-
-    Same logic as scripts/user_metrics.py but served as JSON over HTTP so
-    we don't need to ship SUPABASE_SERVICE_KEY around to anyone running
-    the script locally. Gated by AUTOPILOT_TICK_TOKEN.
-    """
-    expected = (os.environ.get("AUTOPILOT_TICK_TOKEN") or "").strip()
-    if not expected:
-        return JSONResponse({"error": "AUTOPILOT_TICK_TOKEN not configured"}, status_code=503)
-    got = (request.headers.get("X-Autopilot-Tick-Token") or "").strip()
-    if got != expected:
-        return JSONResponse({"error": "forbidden"}, status_code=403)
-
-    from datetime import datetime, timedelta, timezone
-    from collections import Counter
-    from modules.supabase_client import get_supabase
-    sb = get_supabase()
-    if not sb:
-        return JSONResponse({"error": "Supabase not configured"}, status_code=503)
-
-    IRIS_EMAILS = {
-        "iris103195@gmail.com",
-        "gingiris1031@gmail.com",
-        "iris.wei@gingiris.com",
-    }
-    now = datetime.now(timezone.utc)
-    week_ago = now - timedelta(days=7)
-
-    def _parse(s):
-        if not s:
-            return None
-        try:
-            return datetime.fromisoformat(s.replace("Z", "+00:00"))
-        except Exception:
-            return None
-
-    # Pull users via direct REST (Iris 2026-06-19: supabase-py's
-    # list_users() defaulted to 50 per page and only fetched the first
-    # page → report showed 50 when reality is 100+). The /auth/v1/admin
-    # endpoint accepts per_page=1000 in one shot, matching what
-    # scripts/user_metrics.py does locally.
+async def _list_auth_users() -> list[dict]:
+    """Every auth account as {id, email, created_at} (ISO string)."""
     users = []
     try:
         import httpx as _httpx
@@ -2264,6 +2223,88 @@ async def admin_user_metrics(request: Request):
                 u["created_at"] = u["created_at"].isoformat()
             except Exception:
                 u["created_at"] = str(u["created_at"])
+    return users
+
+
+_widget_stats_cache: dict = {}
+
+
+@app.get("/api/admin/widget-stats")
+async def admin_widget_stats(request: Request):
+    """Signup and paying-user counts for the owner's menu-bar widget.
+
+    Uses its own read-only token (STATS_WIDGET_TOKEN, sent as a Bearer token) so
+    the desktop never holds the admin token. Cached for a minute.
+    """
+    import hmac
+    expected = (os.environ.get("STATS_WIDGET_TOKEN") or "").strip()
+    if not expected:
+        return JSONResponse({"error": "STATS_WIDGET_TOKEN not configured"}, status_code=503)
+    got = (request.headers.get("Authorization") or "").removeprefix("Bearer ").strip()
+    if not hmac.compare_digest(got.encode(), expected.encode()):
+        return JSONResponse({"error": "forbidden"}, status_code=403)
+    cached = _widget_stats_cache.get("value")
+    if cached and time.time() - _widget_stats_cache["at"] < 60:
+        return cached
+
+    from modules import widget_stats
+    from modules.insforge_client import list_credit_events
+    from modules.supabase_client import get_supabase
+    sb = get_supabase()
+    purchases = await list_credit_events(widget_stats.PURCHASE_REASONS)
+    users = await _list_auth_users() if sb and purchases is not None else []
+    if not users:
+        return JSONResponse({"error": "data source unavailable"}, status_code=503)
+    plans = sb.table("profiles").select("id,plan_type").neq("plan_type", "free").execute().data or []
+    value = widget_stats.summarize(users, {p["id"]: p.get("plan_type") for p in plans}, purchases)
+    _widget_stats_cache.update(value=value, at=time.time())
+    return value
+
+
+@app.get("/api/admin/user-metrics")
+async def admin_user_metrics(request: Request):
+    """Live weekly user metrics — registrations, activation, paid conversion.
+
+    Same logic as scripts/user_metrics.py but served as JSON over HTTP so
+    we don't need to ship SUPABASE_SERVICE_KEY around to anyone running
+    the script locally. Gated by AUTOPILOT_TICK_TOKEN.
+    """
+    expected = (os.environ.get("AUTOPILOT_TICK_TOKEN") or "").strip()
+    if not expected:
+        return JSONResponse({"error": "AUTOPILOT_TICK_TOKEN not configured"}, status_code=503)
+    got = (request.headers.get("X-Autopilot-Tick-Token") or "").strip()
+    if got != expected:
+        return JSONResponse({"error": "forbidden"}, status_code=403)
+
+    from datetime import datetime, timedelta, timezone
+    from collections import Counter
+    from modules.supabase_client import get_supabase
+    sb = get_supabase()
+    if not sb:
+        return JSONResponse({"error": "Supabase not configured"}, status_code=503)
+
+    IRIS_EMAILS = {
+        "iris103195@gmail.com",
+        "gingiris1031@gmail.com",
+        "iris.wei@gingiris.com",
+    }
+    now = datetime.now(timezone.utc)
+    week_ago = now - timedelta(days=7)
+
+    def _parse(s):
+        if not s:
+            return None
+        try:
+            return datetime.fromisoformat(s.replace("Z", "+00:00"))
+        except Exception:
+            return None
+
+    # Pull users via direct REST (Iris 2026-06-19: supabase-py's
+    # list_users() defaulted to 50 per page and only fetched the first
+    # page → report showed 50 when reality is 100+). The /auth/v1/admin
+    # endpoint accepts per_page=1000 in one shot, matching what
+    # scripts/user_metrics.py does locally.
+    users = await _list_auth_users()
 
     profiles_resp = sb.table("profiles").select(
         "id,email,plan_type,credits_balance,credits_used,created_at"
