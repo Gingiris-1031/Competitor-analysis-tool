@@ -650,15 +650,19 @@ def _norm_url(url: str | None) -> str:
     return (url or "").strip().rstrip("/").lower()
 
 
+def _target(ent: dict) -> str:
+    return _norm_url(ent.get("page") or ent.get("url"))
+
+
 def unlockable(view: dict | None, spec: dict) -> bool:
     """A locked, not yet converted preview of exactly this growth plan."""
     if not view or view.get("status") != "locked" or not view.get("preview") or view.get("converted"):
         return False
     product = view.get("product") or {}
     return (view.get("lang") == spec["lang"] and (view.get("kind") or "plan") == (spec.get("kind") or "plan")
-            and _norm_url(product.get("url")) == _norm_url(spec["brand"].get("url"))
-            and sorted(_norm_url(c.get("url")) for c in view.get("competitors") or [])
-            == sorted(_norm_url(c.get("url")) for c in spec["competitors"]))
+            and _target(product) == _target(spec["brand"])
+            and sorted(_target(c) for c in view.get("competitors") or [])
+            == sorted(_target(c) for c in spec["competitors"]))
 
 
 OWNED_KINDS = ("plan", "audit", "oss")
@@ -695,10 +699,10 @@ def same_report(view: dict, spec: dict) -> bool:
         view.get("sellable") and view.get("markdown")
         and (view.get("kind") or "plan") == (spec.get("kind") or "plan")
         and view.get("lang") == spec["lang"]
-        and _norm_url(product.get("url")) == _norm_url(spec["brand"].get("url"))
+        and _target(product) == _target(spec["brand"])
         and (product.get("name") or "").strip().lower() == (spec["brand"].get("name") or "").strip().lower()
-        and (auto_benchmarks or sorted(_norm_url(c.get("url")) for c in view.get("competitors") or [])
-             == sorted(_norm_url(c.get("url")) for c in spec["competitors"])))
+        and (auto_benchmarks or sorted(_target(c) for c in view.get("competitors") or [])
+             == sorted(_target(c) for c in spec["competitors"])))
 
 
 def cache_owners(user_id=None) -> list[str]:
