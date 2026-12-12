@@ -45,7 +45,7 @@ tools:
   - name: list_my_reports
     description: "List your last 50 reports (auth required)"
   - name: share_report
-    description: "Public link to a finished report that anyone can open without signing in (auth required, Pro)"
+    description: "Public link to a finished report or quick scan that anyone can open without signing in (auth required, Pro or Team)"
 
 examplePrompts:
   - "Analyze lovable.dev and tell me their top 3 growth channels."

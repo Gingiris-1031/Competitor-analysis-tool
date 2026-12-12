@@ -13,6 +13,13 @@ change, and what happened afterwards. Fill in "After" when the result is in.
 
 ---
 
+## D20 · 2026-12-12 · MCP quick scans can be shared
+
+- **Decision (Iris):** "quick scan能不能也做成可分享的啊"
+- **Change:** MCP `share_report` accepts completed quick scans from `analyze_competitor`; sharing remains owner-only and requires Pro or Team. Full reports still need a score of 70+ and no unresolved redlines.
+- **Caution:** Quick scans have no 70-point gate, so DMs should be checked before sending a share link.
+- **After:** (check whether shared quick scans are useful to recipients)
+
 ## D18 · 2026-12-12 · pSEO batch 1: 27 company pages and 6 category lists, unindexed until reviewed
 
 - **Decision (Iris):** "pseo你也继续做吧" with companies.json (30 companies, 6 categories); on who writes the analysis, "你直接写吧 报告质量你比较擅长".
