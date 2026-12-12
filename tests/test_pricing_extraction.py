@@ -33,6 +33,18 @@ class WixPricingExtractionTests(unittest.TestCase):
             [("Free", 0.0), ("Light", 17.0), ("Core", 29.0), ("Business", 39.0), ("Business Elite", 159.0)],
         )
 
+    def test_free_migration_copy_does_not_inherit_a_sibling_plan_price(self):
+        html = """
+        <section>
+          <article><h2>Enterprise</h2><p>Contact sales</p><p>Includes free migration</p></article>
+          <article><h2>Pro</h2><p>$10/mo</p></article>
+        </section>
+        """
+        soup = BeautifulSoup(html, "html.parser")
+        result = _extract_pricing(soup, soup.get_text("\n", strip=True), "https://example.test/plans", "Example")
+
+        self.assertEqual([(tier["name"], tier["price_monthly"]) for tier in result["tiers"]], [("Pro", 10.0)])
+
     def test_trial_requires_explicit_trial_wording(self):
         soup = BeautifulSoup("<article><h2>Basic</h2><p>$10/month</p></article>", "html.parser")
         cases = (

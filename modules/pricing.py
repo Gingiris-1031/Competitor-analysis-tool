@@ -22,6 +22,11 @@ _PRICE_RE = re.compile(
     r'(?:free|\$\s*\d[\d,]*(?:\.\d{1,2})?|€\s*\d[\d,]*(?:\.\d{1,2})?|£\s*\d[\d,]*(?:\.\d{1,2})?|\d[\d,]*\s*(?:USD|EUR|GBP))',
     re.IGNORECASE,
 )
+_PRICE_AMOUNT_RE = re.compile(
+    r'(?:[$€£]\s*\d[\d,]*(?:\.\d{1,2})?|\d[\d,]*\s*(?:USD|EUR|GBP))',
+    re.IGNORECASE,
+)
+_FREE_PLAN_NAME_RE = re.compile(r'free(?:\s+(?:plan|tier|forever))?', re.IGNORECASE)
 _DOLLAR_RE = re.compile(r'\$\s*(\d[\d,]*(?:\.\d{1,2})?)')
 # "3.9% + $0.40" style payment / marketplace pricing.
 _TXN_FEE_RE = re.compile(r'(\d{1,2}(?:\.\d{1,2})?)\s*%\s*\+\s*\$\s*(\d+(?:\.\d{1,2})?)')
@@ -369,6 +374,12 @@ def _find_price_cards(soup: BeautifulSoup) -> list:
     ]
     
     for el in price_elements:
+        anchor_text = str(el).strip()
+        free_only_anchor = bool(re.search(r"\bfree\b", anchor_text, re.I)) and not _PRICE_AMOUNT_RE.search(anchor_text)
+        if free_only_anchor and (
+            len(anchor_text) > 30 or not _FREE_PLAN_NAME_RE.fullmatch(anchor_text)
+        ):
+            continue
         parent = el.parent
         if not parent:
             continue
@@ -398,6 +409,8 @@ def _find_price_cards(soup: BeautifulSoup) -> list:
         monthly = [v for v, period in card_prices if period in ("month", "")]
         annual_rates = [v for v, period in card_prices if period == "annual_rate"]
         if not monthly and not annual_rates:
+            continue
+        if free_only_anchor and (not monthly or any(value != 0 for value in monthly)):
             continue
         distinct = sorted(set(monthly))
         if len(distinct) > 2 or len(set(annual_rates)) > 1:
