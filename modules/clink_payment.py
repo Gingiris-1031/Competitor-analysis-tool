@@ -387,7 +387,8 @@ async def _handle_order_event(order: dict, etype: str = "") -> dict:
 
     if user_id and product_key:
         key = _grant_key(order, product_key)
-        if await _grant_credits(user_id, product_key, source_event_id=key):
+        sub_id = (order.get("subscriptionId") or "") if product_key in SUBSCRIPTION_PLANS else ""
+        if await _grant_credits(user_id, product_key, source_event_id=key, subscription_id=sub_id):
             _track_purchase(user_id, customer_email, product_key, key)
     return {"action": "order_succeeded", "plan": product_key, "email": customer_email}
 
@@ -498,7 +499,8 @@ async def _find_user_by_email(email: str) -> str | None:
     return None
 
 
-async def _grant_credits(user_id: str, plan: str, source_event_id: str | None = None) -> bool:
+async def _grant_credits(user_id: str, plan: str, source_event_id: str | None = None,
+                         subscription_id: str = "") -> bool:
     """Add a plan's credits once per payment.
 
     The ledger row is written first: a duplicate source id means another event
@@ -523,11 +525,11 @@ async def _grant_credits(user_id: str, plan: str, source_event_id: str | None = 
                   else "purchase_single_report" if plan == "single_report" or plan in ONE_OFF_PURCHASES
                   else "purchase_topup")
         profile = await get_user_profile(user_id)
+        meta = {"provider": "clink", "plan": plan, **({"subscription_id": subscription_id} if subscription_id else {})}
         claim = None
         if profile and source_event_id:
             claim = await insert_account_credit_event(
-                profile, credits, reason, source_event_id=source_event_id,
-                metadata={"provider": "clink", "plan": plan},
+                profile, credits, reason, source_event_id=source_event_id, metadata=meta,
             )
             if claim == "duplicate":
                 log.info("Clink grant already recorded: %s", source_event_id)
@@ -560,9 +562,7 @@ async def _grant_credits(user_id: str, plan: str, source_event_id: str | None = 
         log.info("Clink granted %s to %s: balance %d→%d", plan, user_id, current, new_balance)
         if profile and not source_event_id and new_balance > current:
             from .insforge_client import record_account_credit_event
-            await record_account_credit_event(
-                profile, new_balance - current, reason, metadata={"provider": "clink", "plan": plan},
-            )
+            await record_account_credit_event(profile, new_balance - current, reason, metadata=meta)
         return True
     except Exception as exc:
         log.error("Clink _grant_credits failed user=%s: %s", user_id, exc)
@@ -581,3 +581,57 @@ async def _set_plan(user_id: str, plan: str) -> None:
         log.info("Clink set plan for %s: %s", user_id, plan)
     except Exception as exc:
         log.error("Clink _set_plan failed user=%s: %s", user_id, exc)
+
+
+# ── Subscription self-service (account page) ──────────────────────────────────
+
+async def latest_subscription_id(user_id: str) -> str:
+    """The Clink subscription behind the user's most recent paid period, recorded on its credit grant."""
+    from .insforge_client import list_account_credit_events
+    rows = await list_account_credit_events(user_id, 5, reason="subscription_credit_grant")
+    for row in rows:
+        sid = (row.get("metadata") or {}).get("subscription_id")
+        if sid:
+            return str(sid)
+    return ""
+
+
+def _subscription_view(data: dict) -> dict:
+    return {
+        "status": str(data.get("status") or "").lower(),
+        "current_period_end": data.get("currentPeriodEnd"),
+        "cancel_at_period_end": bool(data.get("cancelAtPeriodEnd")),
+    }
+
+
+async def _subscription_call(method: str, path: str, body: dict | None = None) -> dict:
+    if not _get_api_key():
+        return {"error": "Clink not configured"}
+    try:
+        async with httpx.AsyncClient(timeout=15) as client:
+            resp = await client.request(method, f"{CLINK_API}{path}", headers=_headers(), json=body)
+        j = resp.json() if resp.content else {}
+        if resp.status_code >= 300 or j.get("code") != 200:
+            log.error("Clink %s %s failed: HTTP %s code=%s", method, path, resp.status_code, j.get("code"))
+            return {"error": f"Clink error {j.get('code') or resp.status_code}"}
+        return _subscription_view(j.get("data") or {})
+    except Exception as exc:
+        log.error("Clink %s %s exception: %s", method, path, exc)
+        return {"error": "Clink request failed"}
+
+
+async def get_subscription(subscription_id: str) -> dict:
+    return await _subscription_call("GET", f"/subscription/{subscription_id}")
+
+
+CANCEL_REASONS = ("too_expensive", "need_more_features", "found_alternative", "no_longer_needed",
+                  "poor_customer_service", "poor_usability", "poor_quality", "other_reasons")
+
+
+async def cancel_subscription(subscription_id: str, reason_code: str = "other_reasons") -> dict:
+    """Cancel at the end of the paid period: the plan stays active until then and is not refunded."""
+    code = reason_code if reason_code in CANCEL_REASONS else "other_reasons"
+    return await _subscription_call("POST", f"/subscription/{subscription_id}/cancel",
+                                    {"cancelReasonCode": code, "reason": code.replace("_", " "),
+                                     "cancelImmediately": False})
+

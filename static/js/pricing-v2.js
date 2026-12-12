@@ -20,7 +20,7 @@
       ? '<button onclick="checkout(\'' + action + '\')" class="pv2-btn' + (featured ? ' pv2-btn-dark' : '') + '">' + cta + ' ↗</button>'
       : '<a href="' + (zh ? '/zh/' : '/') + '" class="pv2-btn">' + cta + ' ↗</a>';
     return '<article class="pv2-card' + (featured ? ' pv2-featured' : '') + '">' +
-      '<div class="pv2-card-top"><span class="pv2-idx">0' + i + '</span>' + (featured ? '<span class="pv2-tag">' + t('Most popular', '最受欢迎') + '</span>' : '') + '</div>' +
+      '<div class="pv2-card-top"><span class="pv2-idx">0' + i + '</span>' + (featured ? '<span class="pv2-tag">' + t('For monthly use', '每月常用选它') + '</span>' : '') + '</div>' +
       '<h3 class="pv2-name">' + name + '</h3><p class="pv2-tagline">' + tagline + '</p>' +
       '<ul class="pv2-list">' + items.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' +
       '<div class="pv2-price"><span class="pv2-amount">' + price + '</span><span class="pv2-unit">' + unit + '</span></div>' +
@@ -32,17 +32,40 @@
     var pro = cat.subscriptions.pro, team = cat.subscriptions.team, free = cat.free_credits || 30;
     var perUsd = function (p) { return p.credits / p.usd; };
     var base = perUsd(cat.topup_packs[0]);
+    var packs = cat.topup_packs.map(function (p, i) {
+      var bonus = Math.round((perUsd(p) / base - 1) * 100);
+      return '<article class="pv2-card pv2-pack"><div class="pv2-card-top"><span class="pv2-idx">0' + (i + 1) + '</span>' +
+        (bonus > 0 ? '<span class="pv2-tag pv2-tag-blue">+' + bonus + '% ' + t('bonus', '赠送') + '</span>' : '') + '</div>' +
+        '<div class="pv2-price"><span class="pv2-amount">$' + p.usd + '</span></div>' +
+        '<p class="pv2-note">' + num(p.credits) + ' credits</p>' +
+        '<button onclick="checkout(\'topup_' + p.usd + '\')" class="pv2-btn pv2-btn-dark">' + t('Buy credits', '购买积分') + ' ↗</button></article>';
+    }).join('');
+    var topupBlock =
+      '<div class="pv2-topup" id="topup">' +
+      head(t('Pay as you go', '按需充值'), t('Buy credits, no subscription', '直接买积分，不用订阅'),
+        t('Credits never expire and stack with any plan.', '积分永不过期，可以和订阅叠加使用。'), false) +
+      '<div class="pv2-grid4">' + packs + '</div>' +
+      (cat.one_off && cat.one_off.audit_once && cat.one_off.plan_unlock
+        ? '<p class="pv2-sub">' + t('Just one report? A Growth Audit is $' + cat.one_off.audit_once.usd + ' on its own, and a full growth plan unlocks from its free preview for $' + cat.one_off.plan_unlock.usd + '.',
+            '只要一份报告？增长诊断单买 $' + cat.one_off.audit_once.usd + '；完整增长方案看完免费预览后，$' + cat.one_off.plan_unlock.usd + ' 单独解锁。') + '</p>'
+        : '') +
+      '</div>';
     var hero =
       '<section class="pv2-band pv2-green"><div class="pv2-wrap">' +
       '<p class="pv2-eyebrow">' + t('Pricing', '定价') + '</p>' +
       '<h1 class="pv2-h1">' + t('Pay for verdicts you can act on', '为能直接执行的判断付费') + '</h1>' +
-      '<p class="pv2-sub">' + t('One credit balance for the web app and the cloud MCP/API. Credits are reserved when a job starts and refunded if it fails.',
-        '网页和云端 MCP/API 共用一个积分余额。任务开始时预留，失败自动退回。') + '</p>' +
+      '<p class="pv2-sub">' + t('Buy credits when you need them: from $15, no subscription, and they never expire. The web app and the cloud MCP/API share one balance, and failed jobs are refunded.',
+        '需要时再买积分：$15 起，不用订阅，永不过期。网页和云端 MCP/API 共用一个余额，任务失败自动退回。') + '</p>' +
       '<div class="pv2-stats">' +
       '<div><span class="pv2-big">30s</span><b>' + t('First verdict', '首个结论') + '</b><small>' + t('free verdict card', '免费结论卡') + '</small></div>' +
       '<div><span class="pv2-big">1</span><b>' + t('Balance', '个余额') + '</b><small>' + t('web + MCP/API', '网页 + MCP/API') + '</small></div>' +
       '<div><span class="pv2-big">0</span><b>' + t('Paid failures', '失败扣费') + '</b><small>' + t('auto refund', '自动退款') + '</small></div>' +
-      '</div>' +
+      '</div>' + topupBlock + '</div></section>';
+    var plans =
+      '<section class="pv2-band" id="plans"><div class="pv2-wrap">' +
+      head(t('Subscriptions', '订阅'), t('Use it every month? Subscribe and save', '每月都用？订阅更划算'),
+        t('Cancel anytime from your account page. Your plan stays active until the end of the period you paid for, then stops renewing.',
+          '随时在账户页取消，已付费的本期照常用到期末，之后不再续费。'), false) +
       '<div class="pv2-grid3">' +
       plan(1, 'Free', t('Try it on your own product', '先拿自己的产品试一下'),
         [free + ' ' + t('credits at sign-up', '积分注册即送'), t('Two 60-second verdict cards', '可看 2 张 60 秒结论卡'), t('Source, date and confidence on every claim', '每条结论带来源、日期和置信度')],
@@ -64,24 +87,6 @@
       head(t('Credits per job', '每项任务消耗'), t('What each job costs', '每份报告多少积分'),
         t('Prices are per job, with one competitor included. Traffic-source data costs 25 credits per extra domain.', '按单次任务计价，含 1 个竞品；额外域名的流量来源数据每个 25 积分。'), true) +
       '<div class="pv2-tasks">' + tasks + '</div></div></section>';
-    var packs = cat.topup_packs.map(function (p, i) {
-      var bonus = Math.round((perUsd(p) / base - 1) * 100);
-      return '<article class="pv2-card pv2-pack"><div class="pv2-card-top"><span class="pv2-idx">0' + (i + 1) + '</span>' +
-        (bonus > 0 ? '<span class="pv2-tag pv2-tag-blue">+' + bonus + '% ' + t('bonus', '赠送') + '</span>' : '') + '</div>' +
-        '<div class="pv2-price"><span class="pv2-amount">$' + p.usd + '</span></div>' +
-        '<p class="pv2-note">' + num(p.credits) + ' credits</p>' +
-        '<button onclick="checkout(\'topup_' + p.usd + '\')" class="pv2-btn">' + t('Top up', '充值') + ' ↗</button></article>';
-    }).join('');
-    var topup =
-      '<section class="pv2-band pv2-blue" id="topup"><div class="pv2-wrap">' +
-      head(t('Top-up packs', '充值包'), t('Need more? Top up anytime', '不够用？随时充值'),
-        t('Packs never expire and stack on top of any subscription.', '充值包永不过期，可以和订阅叠加使用。'), false) +
-      '<div class="pv2-grid4">' + packs + '</div>' +
-      (cat.one_off && cat.one_off.audit_once && cat.one_off.plan_unlock
-        ? '<p class="pv2-sub">' + t('Just one report? A Growth Audit is $' + cat.one_off.audit_once.usd + ' on its own, and a full growth plan unlocks from its free preview for $' + cat.one_off.plan_unlock.usd + '.',
-            '只要一份报告？增长诊断单买 $' + cat.one_off.audit_once.usd + '；完整增长方案看完免费预览后，$' + cat.one_off.plan_unlock.usd + ' 单独解锁。') + '</p>'
-        : '') +
-      '</div></section>';
     var credit = function (k) { return cat.tasks[k] ? cat.tasks[k].credits : null; };
     var oneOff = cat.one_off || {};
     var Y = '✓', N = '—';
@@ -108,14 +113,16 @@
       rows.map(function (r) { return '<tr>' + r.map(function (c, i) { return i ? '<td>' + esc(c) + '</td>' : '<th scope="row">' + esc(c) + '</th>'; }).join('') + '</tr>'; }).join('') +
       '</tbody></table></div></div></section>';
     var faq = [
+      [t('Do I need a subscription?', '一定要订阅吗？'), t('No. Top up from $15 and spend credits only on the reports you run. If you use AnyRival every month, a subscription costs less per credit.', '不用。$15 起充值，跑哪份报告扣哪份的积分。每月都用的话，订阅的单个积分更便宜。')],
       [t('What is a credit?', '1 个 credit 是多少？'), t('One credit is worth $0.10 at list price. Bigger packs and subscriptions give you more credits per dollar.', '按标价 1 credit = $0.10，大额充值包和订阅更划算。')],
       [t('What if a report fails?', '报告失败怎么办？'), t('Credits are reserved when a job starts. Failed jobs, and growth plans that miss our quality bar, are refunded automatically.', '任务开始时预留积分，任务失败或增长方案没过质量线都会自动退回。')],
       [t('Can I use it from Claude or Cursor?', '能在 Claude、Cursor 里用吗？'), t('Yes. The cloud MCP server spends the same balance as the web app, and each key can have a monthly budget.', '可以。云端 MCP 和网页扣同一个余额，每个密钥都能设每月预算。')],
-      [t('Do credits expire?', '积分会过期吗？'), t('Subscription credits roll over while you stay subscribed. Top-up packs never expire.', '订阅期间没用完的积分自动结转，充值包永不过期。')]
+      [t('Do credits expire?', '积分会过期吗？'), t('Subscription credits roll over while you stay subscribed. Top-up packs never expire.', '订阅期间没用完的积分自动结转，充值包永不过期。')],
+      [t('Can I cancel a subscription?', '订阅可以随时取消吗？'), t('Yes, anytime from your account page. Your plan and monthly credits stay active until the end of the period you paid for, then it stops renewing. The current period is not refunded, and credits already in your balance never expire.', '可以，随时在账户页取消。已付费的本期套餐和积分照常用到期末，之后不再续费。本期费用不退，余额里已有的积分永不过期。')]
     ].map(function (q) { return '<details class="pv2-faq"><summary>' + q[0] + '</summary><p>' + q[1] + '</p></details>'; }).join('');
     var faqSec = '<section class="pv2-band"><div class="pv2-wrap pv2-narrow">' + head('FAQ', t('Questions before you pay', '付款前常见问题'), '', false) + faq + '</div></section>';
     main.className = 'pv2';
-    main.innerHTML = hero + compare + costs + topup + faqSec;
+    main.innerHTML = hero + plans + compare + costs + faqSec;
   }
   fetch('/api/credits/catalog').then(function (r) { return r.ok ? r.json() : null; }).then(function (cat) {
     if (cat && cat.pricing_version === 'v2' && cat.subscriptions && cat.topup_packs) render(cat);

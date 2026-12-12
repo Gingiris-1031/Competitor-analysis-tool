@@ -75,13 +75,14 @@ body{margin:0;background:#fff;color:#000;font-family:"Josefin Slab","LXGW WenKai
       <p class="acct-small" id="acct-email"></p>
       <div class="acct-grid" style="margin-top:14px">
         <div><p class="acct-label">积分余额</p><div class="acct-big" id="acct-balance">—</div></div>
-        <div><p class="acct-label">套餐</p><div class="acct-mid" id="acct-plan">—</div><div class="acct-small" id="acct-quota"></div></div>
+        <div><p class="acct-label">套餐</p><div class="acct-mid" id="acct-plan">—</div><div class="acct-small" id="acct-quota"></div><div class="acct-small" id="acct-renew" hidden></div></div>
       </div>
       <p class="acct-small" id="acct-afford"></p>
       <div class="acct-actions">
         <a class="acct-btn is-dark" href="/zh/pricing.html#topup">充值积分</a>
         <a class="acct-btn is-green" id="acct-upgrade" href="/zh/pricing.html">升级 Pro：$29/月</a>
         <a class="acct-btn" href="/zh/docs/mcp.html#key">创建 MCP / API 密钥</a>
+        <button class="acct-btn" id="acct-cancel" type="button" hidden>取消订阅</button>
         <button class="acct-btn" id="acct-signout" type="button">退出登录</button>
       </div>
     </section>

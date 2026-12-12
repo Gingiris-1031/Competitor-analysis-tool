@@ -13,6 +13,15 @@ change, and what happened afterwards. Fill in "After" when the result is in.
 
 ---
 
+## D13 · 2026-12-12 · Credit top-ups first; subscriptions cancel at period end
+
+- **Decision (Iris):** "我估计咱们大部分用户应该都会直接充值credit 我建议可以把充值credit这个部分强调一下", then "可以的" to: top-ups first on pricing, top-up as the main paywall action, and the industry cancellation rule.
+- **Data:** PostHog, last 30 days: 12 paywall views by 5 people, 1 checkout started, 0 purchases. Ahrefs, Semrush, Similarweb and SpyFu all let users cancel anytime; the plan runs to the end of the paid period and the current period is not refunded (SpyFu refunds within 30 days, Semrush within 7 days of first purchase).
+- **Change:** The pricing hero shows the four top-up packs ("Buy credits, no subscription", never expire); subscriptions move below as "Use it every month? Subscribe and save". The locked-preview paywall links to top-ups. The account page shows the renewal date and a Cancel subscription button that calls Clink `POST /subscription/{id}/cancel` with `cancelImmediately: false`; the subscription ID is now recorded on each subscription credit grant. FAQ: cancel anytime, plan stays active to period end, current period not refunded, bought credits never expire.
+- **After:** (paywall → checkout rate and top-up vs subscription share four weeks after release)
+
+---
+
 ## D12 · 2026-12-12 · Rename Analook to AnyRival (www.anyrival.com)
 
 - **Decision (Iris):** "确定改名", then "改名叫 AnyRival了".

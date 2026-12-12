@@ -2405,6 +2405,48 @@ def _persist_report(job_id: str, job: dict):
         ))
 
 
+@app.get("/api/billing/subscription")
+async def billing_subscription(request: Request):
+    """Renewal date and pending cancellation of the signed-in user's Clink subscription."""
+    if (degraded := _service_degraded_response()):
+        return degraded
+    user = await _extract_user(request)
+    if not user:
+        return JSONResponse({"error": "AUTH_REQUIRED"}, status_code=401)
+    from modules.clink_payment import get_subscription, latest_subscription_id
+    sid = await latest_subscription_id(user["id"])
+    if not sid:
+        return {"subscription": None}
+    sub = await get_subscription(sid)
+    return {"subscription": None if sub.get("error") else sub}
+
+
+@app.post("/api/billing/cancel")
+async def billing_cancel(request: Request):
+    """Cancel at the end of the paid period. Access continues until then; the current period is not refunded."""
+    if (degraded := _service_degraded_response()):
+        return degraded
+    user = await _extract_user(request)
+    if not user:
+        return JSONResponse({"error": "AUTH_REQUIRED"}, status_code=401)
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    from modules.clink_payment import cancel_subscription, latest_subscription_id
+    sid = await latest_subscription_id(user["id"])
+    if not sid:
+        return JSONResponse({"error": "No subscription on file. Email wei@gingiris.com and we will cancel it the same day.",
+                             "code": "NO_SUBSCRIPTION"}, status_code=404)
+    sub = await cancel_subscription(sid, str((body or {}).get("reason") or "other_reasons"))
+    if sub.get("error"):
+        return JSONResponse({"error": "Cancellation failed. Email wei@gingiris.com and we will cancel it the same day.",
+                             "code": "CANCEL_FAILED"}, status_code=502)
+    from modules.posthog_track import track_server_event
+    track_server_event(user["id"], "subscription_cancel_requested", {"provider": "clink", "at_period_end": True})
+    return {"subscription": sub}
+
+
 @app.get("/api/me")
 async def get_me(request: Request):
     """返回当前登录用户的 profile（积分余额、套餐类型等）。未登录返回 401。"""

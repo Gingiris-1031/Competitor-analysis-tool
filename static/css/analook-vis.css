@@ -128,6 +128,7 @@ code[class*="bg-[#0"],code[class*="bg-[#1"]{background:#1f1f23!important}
 .pv2-big{font-family:"Josefin Slab",Georgia,serif;font-weight:300;line-height:1;letter-spacing:-.02em}
 .pv2-accent{color:var(--vis-green)}
 .pv2-grid3,.pv2-grid4{display:grid;gap:14px}
+.pv2-topup{margin-top:34px}
 .pv2-grid3{grid-template-columns:repeat(3,1fr)}
 .pv2-grid4{grid-template-columns:repeat(4,1fr)}
 .pv2-card{background:#fff;border:1px solid var(--vis-line-strong);border-radius:var(--vis-r-lg);padding:18px 22px 22px;display:flex;flex-direction:column;color:#000}

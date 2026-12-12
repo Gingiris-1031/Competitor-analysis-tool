@@ -75,13 +75,14 @@ body{margin:0;background:#fff;color:#000;font-family:"Josefin Slab","LXGW WenKai
       <p class="acct-small" id="acct-email"></p>
       <div class="acct-grid" style="margin-top:14px">
         <div><p class="acct-label">Credit balance</p><div class="acct-big" id="acct-balance">—</div></div>
-        <div><p class="acct-label">Plan</p><div class="acct-mid" id="acct-plan">—</div><div class="acct-small" id="acct-quota"></div></div>
+        <div><p class="acct-label">Plan</p><div class="acct-mid" id="acct-plan">—</div><div class="acct-small" id="acct-quota"></div><div class="acct-small" id="acct-renew" hidden></div></div>
       </div>
       <p class="acct-small" id="acct-afford"></p>
       <div class="acct-actions">
         <a class="acct-btn is-dark" href="/pricing.html#topup">Top up credits</a>
         <a class="acct-btn is-green" id="acct-upgrade" href="/pricing.html">Upgrade to Pro — $29/mo</a>
         <a class="acct-btn" href="/docs/mcp.html#key">Create an MCP / API key</a>
+        <button class="acct-btn" id="acct-cancel" type="button" hidden>Cancel subscription</button>
         <button class="acct-btn" id="acct-signout" type="button">Sign out</button>
       </div>
     </section>
