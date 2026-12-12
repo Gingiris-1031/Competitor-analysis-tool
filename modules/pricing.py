@@ -4,7 +4,7 @@ import re
 from urllib.parse import urlparse
 
 import httpx
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Comment
 
 from . import tinyfish
 from .i18n import _T
@@ -26,6 +26,7 @@ _PRICE_AMOUNT_RE = re.compile(
     r'(?:[$€£]\s*\d[\d,]*(?:\.\d{1,2})?|\d[\d,]*\s*(?:USD|EUR|GBP))',
     re.IGNORECASE,
 )
+_PRICE_SYMBOL_RE = re.compile(r'^\s*[$€£]\s*$')
 _FREE_PLAN_NAME_RE = re.compile(
     r'free(?:\s+(?:plan|tier|forever|edition|version|account|starter))?',
     re.IGNORECASE,
@@ -371,10 +372,13 @@ def _find_price_cards(soup: BeautifulSoup) -> list:
     
     # Look for common pricing card patterns
     # Many sites use aria-labels or headings near price elements
-    price_elements = [
-        el for el in soup.find_all(string=_PRICE_RE)
-        if not el.find_parent(["script", "style"])
-    ]
+    price_elements = []
+    for el in soup.find_all(string=True):
+        if isinstance(el, Comment) or el.find_parent(["script", "style"]):
+            continue
+        anchor_text = str(el).strip()
+        if _PRICE_RE.search(anchor_text) or _PRICE_SYMBOL_RE.fullmatch(anchor_text):
+            price_elements.append(el)
     
     for el in price_elements:
         anchor_text = str(el).strip()
