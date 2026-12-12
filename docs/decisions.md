@@ -13,6 +13,15 @@ change, and what happened afterwards. Fill in "After" when the result is in.
 
 ---
 
+## D23 · 2026-12-12 · 「X alternatives & competitors」 page type (5 noindex samples), hot-product pages use the free-preview version, limited paid dofollow links
+
+- **Decision (Iris):** On the page plan, "没啥问题"; hot-product pages: "预览版，约 $0.5 一份"; links: "限量买 dofollow，每批先报价"; Ads: "投放先放放".
+- **Data:** bench2026 Google-keyword overlap measures shared ranking queries, where tutorial and content sites dominate (for example, w3schools for Sentry), not product competition. Alternatives are editor-picked and measured separately with DataForSEO ($0.72 for five samples). Across 180 companies, US monthly searches are "X alternatives" 37,490 versus "X competitors" 12,860, so one page targets both.
+- **Change:** `scripts/build_competitor_pages.py` writes sample pages at `/competitors/{slug}.html` for Canva, Zendesk, Calendly, OpenRouter, and Base44; pages remain noindex until `reviewed_by` is set.
+- **After:** Index in batches after the 12/19 pSEO first-week data; the full 180-page run costs about $10–15, ask first.
+
+---
+
 ## D22 · 2026-12-12 · Paywall: $15 top-up text, hide unaffordable credit unlock, link a full sample plan
 
 - **Decision (Iris):** 「1/3/4/5你直接推进」 (1 = conversion funnel diagnosis).

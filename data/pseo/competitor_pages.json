@@ -1,0 +1,2306 @@
+[
+ {
+  "slug": "canva",
+  "name": "Canva",
+  "domain": "canva.com",
+  "category": "website-builders-design",
+  "collected_at": "2026-12-12",
+  "source": "DataForSEO Labs, Google US (location 2840, en)",
+  "overview": {
+   "etv": 23719323,
+   "keywords": 750263,
+   "pos_1": 116420,
+   "pos_2_3": 146427,
+   "pos_4_10": 211154
+  },
+  "history": [
+   {
+    "month": "2026-11",
+    "etv": 22672994,
+    "keywords": 716901,
+    "pos_1": 102252,
+    "pos_2_3": 135304,
+    "pos_4_10": 199887
+   },
+   {
+    "month": "2026-10",
+    "etv": 22189072,
+    "keywords": 766514,
+    "pos_1": 110303,
+    "pos_2_3": 145631,
+    "pos_4_10": 214436
+   },
+   {
+    "month": "2026-09",
+    "etv": 13411304,
+    "keywords": 808314,
+    "pos_1": 119581,
+    "pos_2_3": 160521,
+    "pos_4_10": 238697
+   },
+   {
+    "month": "2026-08",
+    "etv": 14016860,
+    "keywords": 871805,
+    "pos_1": 116371,
+    "pos_2_3": 153897,
+    "pos_4_10": 240011
+   },
+   {
+    "month": "2026-07",
+    "etv": 15117351,
+    "keywords": 1025288,
+    "pos_1": 122476,
+    "pos_2_3": 154572,
+    "pos_4_10": 262055
+   },
+   {
+    "month": "2026-06",
+    "etv": 17179558,
+    "keywords": 1303902,
+    "pos_1": 148915,
+    "pos_2_3": 178083,
+    "pos_4_10": 316172
+   },
+   {
+    "month": "2026-05",
+    "etv": 17585236,
+    "keywords": 1523437,
+    "pos_1": 154845,
+    "pos_2_3": 181660,
+    "pos_4_10": 351281
+   },
+   {
+    "month": "2026-04",
+    "etv": 17952491,
+    "keywords": 1936925,
+    "pos_1": 156514,
+    "pos_2_3": 185784,
+    "pos_4_10": 359360
+   },
+   {
+    "month": "2026-03",
+    "etv": 15319678,
+    "keywords": 3182878,
+    "pos_1": 142616,
+    "pos_2_3": 176070,
+    "pos_4_10": 369056
+   },
+   {
+    "month": "2026-02",
+    "etv": 15921799,
+    "keywords": 3564169,
+    "pos_1": 145622,
+    "pos_2_3": 178499,
+    "pos_4_10": 390357
+   },
+   {
+    "month": "2026-01",
+    "etv": 16103751,
+    "keywords": 3776525,
+    "pos_1": 148940,
+    "pos_2_3": 178651,
+    "pos_4_10": 395958
+   },
+   {
+    "month": "2025-12",
+    "etv": 16211667,
+    "keywords": 3740079,
+    "pos_1": 159317,
+    "pos_2_3": 175798,
+    "pos_4_10": 376527
+   },
+   {
+    "month": "2025-11",
+    "etv": 14747969,
+    "keywords": 3611973,
+    "pos_1": 156410,
+    "pos_2_3": 167316,
+    "pos_4_10": 351862
+   }
+  ],
+  "top_pages": [
+   {
+    "url": "https://www.canva.com/",
+    "etv": 14099074,
+    "keywords": 26512
+   },
+   {
+    "url": "https://www.canva.com/login/",
+    "etv": 597361,
+    "keywords": 387
+   },
+   {
+    "url": "https://www.canva.com/colors/color-wheel/",
+    "etv": 472390,
+    "keywords": 2282
+   },
+   {
+    "url": "https://www.canva.com/ai-image-generator/",
+    "etv": 444934,
+    "keywords": 3561
+   },
+   {
+    "url": "https://www.canva.com/pdf-editor/",
+    "etv": 221346,
+    "keywords": 2086
+   },
+   {
+    "url": "https://www.canva.com/phone-wallpapers/templates/cute/",
+    "etv": 203170,
+    "keywords": 1042
+   },
+   {
+    "url": "https://www.canva.com/photo-editor/",
+    "etv": 184702,
+    "keywords": 3557
+   },
+   {
+    "url": "https://www.canva.com/features/ai-video-generator/",
+    "etv": 168316,
+    "keywords": 2101
+   }
+  ],
+  "pages_total": 19518,
+  "serp_competitors": [
+   {
+    "domain": "adobe.com",
+    "intersections": 394369,
+    "avg_position": 11.676275265043651,
+    "etv": 25459873
+   },
+   {
+    "domain": "magnific.com",
+    "intersections": 216678,
+    "avg_position": 11.782742133488401,
+    "etv": 8932906
+   },
+   {
+    "domain": "shutterstock.com",
+    "intersections": 195720,
+    "avg_position": 22.518991416309014,
+    "etv": 7976290
+   },
+   {
+    "domain": "vecteezy.com",
+    "intersections": 135480,
+    "avg_position": 16.096767050487156,
+    "etv": 3616075
+   },
+   {
+    "domain": "istockphoto.com",
+    "intersections": 106906,
+    "avg_position": 17.49545395019924,
+    "etv": 9489670
+   },
+   {
+    "domain": "template.net",
+    "intersections": 100555,
+    "avg_position": 21.536601859678782,
+    "etv": 269380
+   },
+   {
+    "domain": "microsoft.com",
+    "intersections": 93739,
+    "avg_position": 17.535934883026275,
+    "etv": 25572893
+   },
+   {
+    "domain": "pexels.com",
+    "intersections": 79927,
+    "avg_position": 19.11452950817621,
+    "etv": 1751908
+   }
+  ],
+  "competitors": [
+   {
+    "name": "Figma",
+    "domain": "figma.com",
+    "how_it_differs": "Figma focuses on collaborative interface design, interactive prototyping, and developer handoff.",
+    "starting_price": "Free plan; paid from $3/mo per Collab seat",
+    "pricing_url": "https://www.figma.com/pricing/",
+    "checked_at": "2026-12-12",
+    "etv": 1284500,
+    "keywords": 182022,
+    "pos_1": 17184,
+    "pos_2_3": 24798,
+    "pos_4_10": 53044,
+    "shared_keywords": 71628,
+    "top_shared": [
+     {
+      "keyword": "qr code code generator",
+      "volume": 823000,
+      "pos_a": 2,
+      "pos_b": 19
+     },
+     {
+      "keyword": "generate qr",
+      "volume": 823000,
+      "pos_a": 5,
+      "pos_b": 15
+     },
+     {
+      "keyword": "qr generator code",
+      "volume": 823000,
+      "pos_a": 12,
+      "pos_b": 24
+     },
+     {
+      "keyword": "generate a qr code",
+      "volume": 823000,
+      "pos_a": 2,
+      "pos_b": 22
+     },
+     {
+      "keyword": "qr-code-generator",
+      "volume": 823000,
+      "pos_a": 6,
+      "pos_b": 23
+     }
+    ],
+    "note": null,
+    "top_pages": null
+   },
+   {
+    "name": "Visme",
+    "domain": "visme.co",
+    "how_it_differs": "Visme combines presentations, reports, interactive data visualizations, and branded business content in one platform.",
+    "starting_price": "Free plan; paid from $12.25/mo per user, billed yearly",
+    "pricing_url": "https://www.visme.co/pricing/",
+    "checked_at": "2026-12-12",
+    "etv": 48051,
+    "keywords": 53380,
+    "pos_1": 462,
+    "pos_2_3": 1373,
+    "pos_4_10": 6607,
+    "shared_keywords": 34145,
+    "top_shared": [
+     {
+      "keyword": "flyer",
+      "volume": 1830000,
+      "pos_a": 1,
+      "pos_b": 31
+     },
+     {
+      "keyword": "animated gifs maker",
+      "volume": 368000,
+      "pos_a": 4,
+      "pos_b": 28
+     },
+     {
+      "keyword": "gifmaker",
+      "volume": 368000,
+      "pos_a": 6,
+      "pos_b": 38
+     },
+     {
+      "keyword": "gif builder",
+      "volume": 368000,
+      "pos_a": 3,
+      "pos_b": 28
+     },
+     {
+      "keyword": "gif maker",
+      "volume": 368000,
+      "pos_a": 6,
+      "pos_b": 35
+     }
+    ],
+    "note": null,
+    "top_pages": null
+   },
+   {
+    "name": "Piktochart",
+    "domain": "piktochart.com",
+    "how_it_differs": "Piktochart focuses on turning complex information into infographics, reports, and presentations.",
+    "starting_price": "Free plan; paid from $10/member/mo, billed annually",
+    "pricing_url": "https://piktochart.com/pricing/",
+    "checked_at": "2026-12-12",
+    "etv": 30956,
+    "keywords": 46135,
+    "pos_1": 140,
+    "pos_2_3": 868,
+    "pos_4_10": 5742,
+    "shared_keywords": 22308,
+    "top_shared": [
+     {
+      "keyword": "flyer",
+      "volume": 1830000,
+      "pos_a": 1,
+      "pos_b": 59
+     },
+     {
+      "keyword": "design graphs",
+      "volume": 246000,
+      "pos_a": 1,
+      "pos_b": 38
+     },
+     {
+      "keyword": "ai photo editing",
+      "volume": 246000,
+      "pos_a": 5,
+      "pos_b": 56
+     },
+     {
+      "keyword": "graph design",
+      "volume": 246000,
+      "pos_a": 1,
+      "pos_b": 39
+     },
+     {
+      "keyword": "a i generator",
+      "volume": 201000,
+      "pos_a": 2,
+      "pos_b": 58
+     }
+    ],
+    "note": null,
+    "top_pages": null
+   },
+   {
+    "name": "Kittl",
+    "domain": "kittl.com",
+    "how_it_differs": "Kittl focuses on typography-led designs, product mockups, photos, and ads for creative merchandise and campaigns.",
+    "starting_price": "Free plan; paid from $14/mo billed annually ($19 monthly)",
+    "pricing_url": "https://get.kittl.com/brand-studio-plans",
+    "checked_at": "2026-12-12",
+    "etv": 43415,
+    "keywords": 31310,
+    "pos_1": 230,
+    "pos_2_3": 669,
+    "pos_4_10": 4165,
+    "shared_keywords": 25139,
+    "top_shared": [
+     {
+      "keyword": "flyer",
+      "volume": 1830000,
+      "pos_a": 1,
+      "pos_b": 25
+     },
+     {
+      "keyword": "colour wheel colours",
+      "volume": 823000,
+      "pos_a": 1,
+      "pos_b": 23
+     },
+     {
+      "keyword": "chromatic wheel",
+      "volume": 823000,
+      "pos_a": 2,
+      "pos_b": 17
+     },
+     {
+      "keyword": "color wheel",
+      "volume": 823000,
+      "pos_a": 1,
+      "pos_b": 19
+     },
+     {
+      "keyword": "color in color wheel",
+      "volume": 823000,
+      "pos_a": 1,
+      "pos_b": 18
+     }
+    ],
+    "note": null,
+    "top_pages": null
+   },
+   {
+    "name": "Venngage",
+    "domain": "venngage.com",
+    "how_it_differs": "Venngage emphasizes infographic templates, AI-assisted visual creation, and accessibility tools for business communications.",
+    "starting_price": "Free plan; paid from $10/mo billed annually ($19 monthly)",
+    "pricing_url": "https://venngage.com/pricing",
+    "checked_at": "2026-12-12",
+    "etv": 55549,
+    "keywords": 79819,
+    "pos_1": 671,
+    "pos_2_3": 2270,
+    "pos_4_10": 13314,
+    "shared_keywords": 50002,
+    "top_shared": [
+     {
+      "keyword": "flyer",
+      "volume": 1830000,
+      "pos_a": 1,
+      "pos_b": 13
+     },
+     {
+      "keyword": "ai image generators",
+      "volume": 823000,
+      "pos_a": 3,
+      "pos_b": 67
+     },
+     {
+      "keyword": "create your resume",
+      "volume": 368000,
+      "pos_a": 3,
+      "pos_b": 50
+     },
+     {
+      "keyword": "graph design",
+      "volume": 246000,
+      "pos_a": 1,
+      "pos_b": 31
+     },
+     {
+      "keyword": "application letter template",
+      "volume": 246000,
+      "pos_a": 4,
+      "pos_b": 12
+     }
+    ],
+    "note": null,
+    "top_pages": null
+   }
+  ]
+ },
+ {
+  "slug": "zendesk",
+  "name": "Zendesk",
+  "domain": "zendesk.com",
+  "category": "sales-support-payments",
+  "collected_at": "2026-12-12",
+  "source": "DataForSEO Labs, Google US (location 2840, en)",
+  "overview": {
+   "etv": 1400153,
+   "keywords": 564988,
+   "pos_1": 8960,
+   "pos_2_3": 28505,
+   "pos_4_10": 116570
+  },
+  "history": [
+   {
+    "month": "2026-11",
+    "etv": 1467058,
+    "keywords": 573961,
+    "pos_1": 8685,
+    "pos_2_3": 28694,
+    "pos_4_10": 117567
+   },
+   {
+    "month": "2026-10",
+    "etv": 1325613,
+    "keywords": 599818,
+    "pos_1": 8919,
+    "pos_2_3": 29707,
+    "pos_4_10": 122594
+   },
+   {
+    "month": "2026-09",
+    "etv": 1457915,
+    "keywords": 700205,
+    "pos_1": 8798,
+    "pos_2_3": 32044,
+    "pos_4_10": 135607
+   },
+   {
+    "month": "2026-08",
+    "etv": 1401224,
+    "keywords": 631659,
+    "pos_1": 7880,
+    "pos_2_3": 28809,
+    "pos_4_10": 122462
+   },
+   {
+    "month": "2026-07",
+    "etv": 1526732,
+    "keywords": 617040,
+    "pos_1": 8222,
+    "pos_2_3": 28046,
+    "pos_4_10": 118575
+   },
+   {
+    "month": "2026-06",
+    "etv": 1525666,
+    "keywords": 645610,
+    "pos_1": 10044,
+    "pos_2_3": 29629,
+    "pos_4_10": 120080
+   },
+   {
+    "month": "2026-05",
+    "etv": 1491676,
+    "keywords": 650456,
+    "pos_1": 10726,
+    "pos_2_3": 28635,
+    "pos_4_10": 113552
+   },
+   {
+    "month": "2026-04",
+    "etv": 1482720,
+    "keywords": 690237,
+    "pos_1": 11315,
+    "pos_2_3": 28222,
+    "pos_4_10": 109363
+   },
+   {
+    "month": "2026-03",
+    "etv": 1266623,
+    "keywords": 788854,
+    "pos_1": 11178,
+    "pos_2_3": 27909,
+    "pos_4_10": 108072
+   },
+   {
+    "month": "2026-02",
+    "etv": 1293128,
+    "keywords": 834461,
+    "pos_1": 10961,
+    "pos_2_3": 27147,
+    "pos_4_10": 106191
+   },
+   {
+    "month": "2026-01",
+    "etv": 1321171,
+    "keywords": 868884,
+    "pos_1": 11560,
+    "pos_2_3": 27679,
+    "pos_4_10": 106204
+   },
+   {
+    "month": "2025-12",
+    "etv": 1469995,
+    "keywords": 863306,
+    "pos_1": 12497,
+    "pos_2_3": 27941,
+    "pos_4_10": 103354
+   },
+   {
+    "month": "2025-11",
+    "etv": 1477946,
+    "keywords": 854881,
+    "pos_1": 12320,
+    "pos_2_3": 27112,
+    "pos_4_10": 101795
+   }
+  ],
+  "top_pages": [
+   {
+    "url": "https://withhugo.zendesk.com/hc/en-us",
+    "etv": 58836,
+    "keywords": 31
+   },
+   {
+    "url": "https://fourth-hs.zendesk.com/hc/en-us/articles/38578301513229-HS-Login-Issues-I-Can-t-Log-in",
+    "etv": 58721,
+    "keywords": 26
+   },
+   {
+    "url": "https://edfinity.zendesk.com/hc/en-us/articles/25823980829069-Viewing-correct-answers-for-assignment-items-in-a-student-s-submission",
+    "etv": 40270,
+    "keywords": 1
+   },
+   {
+    "url": "https://noredink.zendesk.com/hc/en-us/articles/115000651303-How-does-NoRedInk-work",
+    "etv": 24313,
+    "keywords": 23
+   },
+   {
+    "url": "https://loyalfans.zendesk.com/hc/en-us",
+    "etv": 20529,
+    "keywords": 24
+   },
+   {
+    "url": "https://adam4adam.zendesk.com/hc/en-us/articles/360004943194-What-is-Adam4Adam",
+    "etv": 17779,
+    "keywords": 9
+   },
+   {
+    "url": "https://depophelp.zendesk.com/hc/en-gb/requests/new",
+    "etv": 13431,
+    "keywords": 93
+   },
+   {
+    "url": "https://bod.zendesk.com/hc/en-us/articles/10337715017363-Quizlet-Getting-Started",
+    "etv": 12859,
+    "keywords": 9
+   }
+  ],
+  "pages_total": 110699,
+  "serp_competitors": [
+   {
+    "domain": "justanswer.com",
+    "intersections": 100300,
+    "avg_position": 22.424915254237288,
+    "etv": 5311043
+   },
+   {
+    "domain": "apple.com",
+    "intersections": 77611,
+    "avg_position": 13.958060068804679,
+    "etv": 137872784
+   },
+   {
+    "domain": "microsoft.com",
+    "intersections": 54071,
+    "avg_position": 11.59974847885188,
+    "etv": 25572893
+   },
+   {
+    "domain": "x.com",
+    "intersections": 48462,
+    "avg_position": 26.89849779208452,
+    "etv": 123491235
+   },
+   {
+    "domain": "scribd.com",
+    "intersections": 45339,
+    "avg_position": 28.27852400802841,
+    "etv": 10301137
+   },
+   {
+    "domain": "wikihow.com",
+    "intersections": 38874,
+    "avg_position": 28.174049493234552,
+    "etv": 5528307
+   },
+   {
+    "domain": "indeed.com",
+    "intersections": 37092,
+    "avg_position": 19.074975736007765,
+    "etv": 35961227
+   },
+   {
+    "domain": "stackexchange.com",
+    "intersections": 36098,
+    "avg_position": 20.610560141836114,
+    "etv": 7505151
+   }
+  ],
+  "competitors": [
+   {
+    "name": "Intercom",
+    "domain": "intercom.com",
+    "how_it_differs": "Intercom combines its helpdesk with the Fin AI agent and automated customer messaging across channels.",
+    "starting_price": "$19/seat/mo billed annually",
+    "pricing_url": "https://www.intercom.com/pricing",
+    "checked_at": "2026-12-12",
+    "etv": 18322,
+    "keywords": 10153,
+    "pos_1": 282,
+    "pos_2_3": 333,
+    "pos_4_10": 966,
+    "shared_keywords": 2404,
+    "top_shared": [
+     {
+      "keyword": "conversation artificial intelligence",
+      "volume": 201000,
+      "pos_a": 13,
+      "pos_b": 37
+     },
+     {
+      "keyword": "conversational ai chatbot",
+      "volume": 201000,
+      "pos_a": 3,
+      "pos_b": 22
+     },
+     {
+      "keyword": "pricing",
+      "volume": 201000,
+      "pos_a": 47,
+      "pos_b": 16
+     },
+     {
+      "keyword": "crm software customer relationship management",
+      "volume": 201000,
+      "pos_a": 3,
+      "pos_b": 9
+     },
+     {
+      "keyword": "conversation a i",
+      "volume": 201000,
+      "pos_a": 22,
+      "pos_b": 58
+     }
+    ],
+    "note": null,
+    "top_pages": null
+   },
+   {
+    "name": "Help Scout",
+    "domain": "helpscout.com",
+    "how_it_differs": "Help Scout centers support on a shared inbox with Docs, live messaging, and conversation workflows.",
+    "starting_price": "Free plan; paid from $25/user/mo billed annually ($30 monthly)",
+    "pricing_url": "https://www.helpscout.com/pricing/",
+    "checked_at": "2026-12-12",
+    "etv": 6972,
+    "keywords": 7756,
+    "pos_1": 136,
+    "pos_2_3": 263,
+    "pos_4_10": 1014,
+    "shared_keywords": 4463,
+    "top_shared": [
+     {
+      "keyword": "customer and service",
+      "volume": 201000,
+      "pos_a": 7,
+      "pos_b": 45
+     },
+     {
+      "keyword": "customer customer service",
+      "volume": 201000,
+      "pos_a": 5,
+      "pos_b": 35
+     },
+     {
+      "keyword": "customer service customer service",
+      "volume": 201000,
+      "pos_a": 4,
+      "pos_b": 26
+     },
+     {
+      "keyword": "customer service",
+      "volume": 201000,
+      "pos_a": 4,
+      "pos_b": 46
+     },
+     {
+      "keyword": "customer care and service",
+      "volume": 201000,
+      "pos_a": 6,
+      "pos_b": 15
+     }
+    ],
+    "note": null,
+    "top_pages": null
+   },
+   {
+    "name": "Gorgias",
+    "domain": "gorgias.com",
+    "how_it_differs": "Gorgias is built for ecommerce support, combining Shopify order context, a shared inbox, and an AI agent.",
+    "starting_price": "$10/mo for 50 tickets",
+    "pricing_url": "https://www.gorgias.com/blog/gorgias-plan",
+    "checked_at": "2026-12-12",
+    "etv": 5166,
+    "keywords": 3026,
+    "pos_1": 63,
+    "pos_2_3": 111,
+    "pos_4_10": 610,
+    "shared_keywords": 1291,
+    "top_shared": [
+     {
+      "keyword": "customer care and services",
+      "volume": 201000,
+      "pos_a": 5,
+      "pos_b": 53
+     },
+     {
+      "keyword": "helpdesk",
+      "volume": 27100,
+      "pos_a": 19,
+      "pos_b": 8
+     },
+     {
+      "keyword": "closing ticket due to no response sample",
+      "volume": 9900,
+      "pos_a": 24,
+      "pos_b": 63
+     },
+     {
+      "keyword": "thankyou ai",
+      "volume": 8100,
+      "pos_a": 5,
+      "pos_b": 17
+     },
+     {
+      "keyword": "customer service class",
+      "volume": 8100,
+      "pos_a": 7,
+      "pos_b": 35
+     }
+    ],
+    "note": null,
+    "top_pages": null
+   },
+   {
+    "name": "Front",
+    "domain": "front.com",
+    "how_it_differs": "Front combines a collaborative inbox with customer conversations across email, SMS, social, and other channels.",
+    "starting_price": "$25/seat/mo billed annually",
+    "pricing_url": "https://front.com/pricing",
+    "checked_at": "2026-12-12",
+    "etv": 10699,
+    "keywords": 8407,
+    "pos_1": 119,
+    "pos_2_3": 149,
+    "pos_4_10": 907,
+    "shared_keywords": 1918,
+    "top_shared": [
+     {
+      "keyword": "customer service",
+      "volume": 201000,
+      "pos_a": 4,
+      "pos_b": 56
+     },
+     {
+      "keyword": "escalations",
+      "volume": 60500,
+      "pos_a": 6,
+      "pos_b": 49
+     },
+     {
+      "keyword": "live chat live chat",
+      "volume": 49500,
+      "pos_a": 25,
+      "pos_b": 34
+     },
+     {
+      "keyword": "live chat",
+      "volume": 49500,
+      "pos_a": 7,
+      "pos_b": 20
+     },
+     {
+      "keyword": "live live chat",
+      "volume": 49500,
+      "pos_a": 41,
+      "pos_b": 28
+     }
+    ],
+    "note": null,
+    "top_pages": null
+   },
+   {
+    "name": "Kustomer",
+    "domain": "kustomer.com",
+    "how_it_differs": "Kustomer organizes support around a customer-service CRM with interaction history and AI-assisted workflows.",
+    "starting_price": "Not listed",
+    "pricing_url": "https://www.kustomer.com/pricing",
+    "checked_at": "2026-12-12",
+    "etv": 1418,
+    "keywords": 1923,
+    "pos_1": 26,
+    "pos_2_3": 59,
+    "pos_4_10": 289,
+    "shared_keywords": 1258,
+    "top_shared": [
+     {
+      "keyword": "crm customer relationship",
+      "volume": 165000,
+      "pos_a": 16,
+      "pos_b": 53
+     },
+     {
+      "keyword": "crm customer relations",
+      "volume": 165000,
+      "pos_a": 7,
+      "pos_b": 60
+     },
+     {
+      "keyword": "customer management crm",
+      "volume": 165000,
+      "pos_a": 8,
+      "pos_b": 64
+     },
+     {
+      "keyword": "crm customer relationship management system",
+      "volume": 33100,
+      "pos_a": 23,
+      "pos_b": 60
+     },
+     {
+      "keyword": "nps promoter",
+      "volume": 22200,
+      "pos_a": 13,
+      "pos_b": 67
+     }
+    ],
+    "note": null,
+    "top_pages": null
+   }
+  ]
+ },
+ {
+  "slug": "calendly",
+  "name": "Calendly",
+  "domain": "calendly.com",
+  "category": "productivity-collaboration",
+  "collected_at": "2026-12-12",
+  "source": "DataForSEO Labs, Google US (location 2840, en)",
+  "overview": {
+   "etv": 108368,
+   "keywords": 33984,
+   "pos_1": 844,
+   "pos_2_3": 434,
+   "pos_4_10": 2256
+  },
+  "history": [
+   {
+    "month": "2026-11",
+    "etv": 166856,
+    "keywords": 33758,
+    "pos_1": 780,
+    "pos_2_3": 395,
+    "pos_4_10": 2181
+   },
+   {
+    "month": "2026-10",
+    "etv": 164428,
+    "keywords": 34312,
+    "pos_1": 820,
+    "pos_2_3": 420,
+    "pos_4_10": 2281
+   },
+   {
+    "month": "2026-09",
+    "etv": 151436,
+    "keywords": 11758,
+    "pos_1": 875,
+    "pos_2_3": 397,
+    "pos_4_10": 1636
+   },
+   {
+    "month": "2026-08",
+    "etv": 135126,
+    "keywords": 13661,
+    "pos_1": 829,
+    "pos_2_3": 475,
+    "pos_4_10": 1733
+   },
+   {
+    "month": "2026-07",
+    "etv": 158721,
+    "keywords": 16663,
+    "pos_1": 897,
+    "pos_2_3": 581,
+    "pos_4_10": 1928
+   },
+   {
+    "month": "2026-06",
+    "etv": 220258,
+    "keywords": 23107,
+    "pos_1": 1247,
+    "pos_2_3": 824,
+    "pos_4_10": 2455
+   },
+   {
+    "month": "2026-05",
+    "etv": 257442,
+    "keywords": 30661,
+    "pos_1": 1344,
+    "pos_2_3": 995,
+    "pos_4_10": 2755
+   },
+   {
+    "month": "2026-04",
+    "etv": 273249,
+    "keywords": 50421,
+    "pos_1": 1363,
+    "pos_2_3": 1075,
+    "pos_4_10": 2928
+   },
+   {
+    "month": "2026-03",
+    "etv": 248894,
+    "keywords": 93004,
+    "pos_1": 1222,
+    "pos_2_3": 1067,
+    "pos_4_10": 2980
+   },
+   {
+    "month": "2026-02",
+    "etv": 256459,
+    "keywords": 100253,
+    "pos_1": 1118,
+    "pos_2_3": 1045,
+    "pos_4_10": 3142
+   },
+   {
+    "month": "2026-01",
+    "etv": 247114,
+    "keywords": 99116,
+    "pos_1": 1111,
+    "pos_2_3": 1052,
+    "pos_4_10": 3194
+   },
+   {
+    "month": "2025-12",
+    "etv": 278220,
+    "keywords": 82885,
+    "pos_1": 1077,
+    "pos_2_3": 1012,
+    "pos_4_10": 3164
+   },
+   {
+    "month": "2025-11",
+    "etv": 246200,
+    "keywords": 82248,
+    "pos_1": 1053,
+    "pos_2_3": 1001,
+    "pos_4_10": 3128
+   }
+  ],
+  "top_pages": [
+   {
+    "url": "https://calendly.com/",
+    "etv": 67791,
+    "keywords": 1724
+   },
+   {
+    "url": "https://calendly.com/login",
+    "etv": 22478,
+    "keywords": 56
+   },
+   {
+    "url": "https://calendly.com/app/scheduling/meeting_types/user/me",
+    "etv": 4807,
+    "keywords": 24219
+   },
+   {
+    "url": "https://calendly.com/pricing",
+    "etv": 2337,
+    "keywords": 81
+   },
+   {
+    "url": "https://calendly.com/scheduling",
+    "etv": 1371,
+    "keywords": 34
+   },
+   {
+    "url": "https://calendly.com/careers",
+    "etv": 1250,
+    "keywords": 51
+   },
+   {
+    "url": "https://calendly.com/contact-us",
+    "etv": 433,
+    "keywords": 13
+   },
+   {
+    "url": "https://calendly.com/blog/online-calendars",
+    "etv": 399,
+    "keywords": 181
+   }
+  ],
+  "pages_total": 1858,
+  "serp_competitors": [
+   {
+    "domain": "apple.com",
+    "intersections": 11951,
+    "avg_position": 31.47150866036315,
+    "etv": 137872784
+   },
+   {
+    "domain": "nytimes.com",
+    "intersections": 10400,
+    "avg_position": 31.767019230769233,
+    "etv": 42624952
+   },
+   {
+    "domain": "newyorker.com",
+    "intersections": 7244,
+    "avg_position": 49.79030922142463,
+    "etv": 1103184
+   },
+   {
+    "domain": "irs.gov",
+    "intersections": 6645,
+    "avg_position": 19.039277652370203,
+    "etv": 11790478
+   },
+   {
+    "domain": "x.com",
+    "intersections": 6581,
+    "avg_position": 30.24433976599301,
+    "etv": 123491235
+   },
+   {
+    "domain": "goodreads.com",
+    "intersections": 6395,
+    "avg_position": 11.73635652853792,
+    "etv": 9340992
+   },
+   {
+    "domain": "ryanholiday.net",
+    "intersections": 6165,
+    "avg_position": 26.569018653690186,
+    "etv": 15965
+   },
+   {
+    "domain": "aap.org",
+    "intersections": 5922,
+    "avg_position": 22.533434650455927,
+    "etv": 330133
+   }
+  ],
+  "competitors": [
+   {
+    "name": "Cal.com",
+    "domain": "cal.com",
+    "how_it_differs": "Cal.com pairs individual and team scheduling with routing forms, booking analytics, and API integrations.",
+    "starting_price": "Free plan; paid from $12/user/mo billed annually",
+    "pricing_url": "https://cal.com/pricing",
+    "checked_at": "2026-12-12",
+    "etv": 186178,
+    "keywords": 7165,
+    "pos_1": 75,
+    "pos_2_3": 134,
+    "pos_4_10": 864,
+    "shared_keywords": 1404,
+    "top_shared": [
+     {
+      "keyword": "how to share on google calendar",
+      "volume": 40500,
+      "pos_a": 9,
+      "pos_b": 45
+     },
+     {
+      "keyword": "scheduling",
+      "volume": 40500,
+      "pos_a": 3,
+      "pos_b": 16
+     },
+     {
+      "keyword": "how to share calendar google calendar",
+      "volume": 40500,
+      "pos_a": 15,
+      "pos_b": 45
+     },
+     {
+      "keyword": "how to share calendar on google",
+      "volume": 40500,
+      "pos_a": 11,
+      "pos_b": 44
+     },
+     {
+      "keyword": "how to share calendar on google calendar",
+      "volume": 40500,
+      "pos_a": 11,
+      "pos_b": 45
+     }
+    ],
+    "note": null,
+    "top_pages": [
+     {
+      "url": "https://cal.com/",
+      "etv": 172940,
+      "keywords": 528
+     },
+     {
+      "url": "https://cal.com/starbuckspartnerhoursnet",
+      "etv": 2077,
+      "keywords": 122
+     },
+     {
+      "url": "https://website.cal.com/world-clock/time-zones/ist",
+      "etv": 1930,
+      "keywords": 63
+     }
+    ]
+   },
+   {
+    "name": "Acuity Scheduling",
+    "domain": "acuityscheduling.com",
+    "how_it_differs": "Acuity combines appointment booking with client intake forms, payment collection, and calendar management for service businesses.",
+    "starting_price": "$16/mo billed annually ($20 monthly)",
+    "pricing_url": "https://acuityscheduling.com/pricing/",
+    "checked_at": "2026-12-12",
+    "etv": 281424,
+    "keywords": 152679,
+    "pos_1": 1637,
+    "pos_2_3": 4153,
+    "pos_4_10": 18270,
+    "shared_keywords": 640,
+    "top_shared": [
+     {
+      "keyword": "psychic near me",
+      "volume": 74000,
+      "pos_a": 27,
+      "pos_b": 47
+     },
+     {
+      "keyword": "psychics near me",
+      "volume": 74000,
+      "pos_a": 19,
+      "pos_b": 49
+     },
+     {
+      "keyword": "scheduling",
+      "volume": 40500,
+      "pos_a": 3,
+      "pos_b": 1
+     },
+     {
+      "keyword": "scheduling appointment",
+      "volume": 22200,
+      "pos_a": 2,
+      "pos_b": 3
+     },
+     {
+      "keyword": "scheduled appt",
+      "volume": 22200,
+      "pos_a": 11,
+      "pos_b": 6
+     }
+    ],
+    "note": "Part of this traffic lands on customers' public booking pages on app.acuityscheduling.com, not on Acuity's own marketing pages.",
+    "top_pages": [
+     {
+      "url": "https://acuityscheduling.com/",
+      "etv": 24410,
+      "keywords": 605
+     },
+     {
+      "url": "https://acuityscheduling.com/login.php",
+      "etv": 9521,
+      "keywords": 39
+     },
+     {
+      "url": "https://app.acuityscheduling.com/schedule.php?owner=11326201",
+      "etv": 6320,
+      "keywords": 33
+     }
+    ]
+   },
+   {
+    "name": "Doodle",
+    "domain": "doodle.com",
+    "how_it_differs": "Doodle focuses on group polls, booking pages, and sign-up sheets for coordinating meetings.",
+    "starting_price": "Free plan; paid from $11/mo billed annually ($17 monthly)",
+    "pricing_url": "https://help.doodle.com/en/articles/9457366-how-much-does-doodle-cost",
+    "checked_at": "2026-12-12",
+    "etv": 35032,
+    "keywords": 4514,
+    "pos_1": 202,
+    "pos_2_3": 335,
+    "pos_4_10": 808,
+    "shared_keywords": 1001,
+    "top_shared": [
+     {
+      "keyword": "when meet",
+      "volume": 27100,
+      "pos_a": 14,
+      "pos_b": 6
+     },
+     {
+      "keyword": "whento meet",
+      "volume": 27100,
+      "pos_a": 19,
+      "pos_b": 7
+     },
+     {
+      "keyword": "when to meet",
+      "volume": 27100,
+      "pos_a": 7,
+      "pos_b": 4
+     },
+     {
+      "keyword": "meeting application",
+      "volume": 9900,
+      "pos_a": 5,
+      "pos_b": 23
+     },
+     {
+      "keyword": "online calendar online",
+      "volume": 9900,
+      "pos_a": 8,
+      "pos_b": 13
+     }
+    ],
+    "note": null,
+    "top_pages": null
+   },
+   {
+    "name": "SavvyCal",
+    "domain": "savvycal.com",
+    "how_it_differs": "SavvyCal's booking links let invitees overlay their calendars to compare availability before scheduling.",
+    "starting_price": "$10/user/mo billed annually ($12 monthly)",
+    "pricing_url": "https://savvycal.com/pricing",
+    "checked_at": "2026-12-12",
+    "etv": 1574704,
+    "keywords": 34757,
+    "pos_1": 244,
+    "pos_2_3": 3280,
+    "pos_4_10": 17525,
+    "shared_keywords": 705,
+    "top_shared": [
+     {
+      "keyword": "how do you share a google calendar",
+      "volume": 40500,
+      "pos_a": 16,
+      "pos_b": 95
+     },
+     {
+      "keyword": "when meet",
+      "volume": 27100,
+      "pos_a": 14,
+      "pos_b": 11
+     },
+     {
+      "keyword": "whento meet",
+      "volume": 27100,
+      "pos_a": 19,
+      "pos_b": 13
+     },
+     {
+      "keyword": "youcanbookme",
+      "volume": 6600,
+      "pos_a": 43,
+      "pos_b": 20
+     },
+     {
+      "keyword": "best calendar applications",
+      "volume": 4400,
+      "pos_a": 43,
+      "pos_b": 23
+     }
+    ],
+    "note": "Most of this traffic goes to SavvyCal's free world-clock pages on time.savvycal.com (top 6 pages ≈ 787K of 1.57M), not to scheduling pages.",
+    "top_pages": [
+     {
+      "url": "https://time.savvycal.com/worldclock/USA/Hawaii/Honolulu",
+      "etv": 232322,
+      "keywords": 639
+     },
+     {
+      "url": "https://time.savvycal.com/worldclock/Japan/Tokyo",
+      "etv": 210738,
+      "keywords": 599
+     },
+     {
+      "url": "https://time.savvycal.com/worldclock/USA/California/Los_Angeles",
+      "etv": 123034,
+      "keywords": 2361
+     }
+    ]
+   },
+   {
+    "name": "Chili Piper",
+    "domain": "chilipiper.com",
+    "how_it_differs": "Chili Piper combines lead routing and meeting booking for revenue teams, with ChiliCal available for scheduling.",
+    "starting_price": "$1,250/mo for 15 seats",
+    "pricing_url": "https://www.chilipiper.com/pricing",
+    "checked_at": "2026-12-12",
+    "etv": 1989,
+    "keywords": 1288,
+    "pos_1": 42,
+    "pos_2_3": 42,
+    "pos_4_10": 170,
+    "shared_keywords": 308,
+    "top_shared": [
+     {
+      "keyword": "scheduling app",
+      "volume": 9900,
+      "pos_a": 1,
+      "pos_b": 57
+     },
+     {
+      "keyword": "online schedule tools",
+      "volume": 6600,
+      "pos_a": 1,
+      "pos_b": 46
+     },
+     {
+      "keyword": "online appointment program",
+      "volume": 5400,
+      "pos_a": 4,
+      "pos_b": 19
+     },
+     {
+      "keyword": "free booking app",
+      "volume": 4400,
+      "pos_a": 5,
+      "pos_b": 33
+     },
+     {
+      "keyword": "unknown organizer",
+      "volume": 2400,
+      "pos_a": 9,
+      "pos_b": 18
+     }
+    ],
+    "note": null,
+    "top_pages": null
+   }
+  ]
+ },
+ {
+  "slug": "openrouter",
+  "name": "OpenRouter",
+  "domain": "openrouter.ai",
+  "category": "developer-infrastructure",
+  "collected_at": "2026-12-12",
+  "source": "DataForSEO Labs, Google US (location 2840, en)",
+  "overview": {
+   "etv": 117577,
+   "keywords": 7616,
+   "pos_1": 381,
+   "pos_2_3": 914,
+   "pos_4_10": 2777
+  },
+  "history": [
+   {
+    "month": "2026-11",
+    "etv": 61871,
+    "keywords": 7941,
+    "pos_1": 401,
+    "pos_2_3": 986,
+    "pos_4_10": 2900
+   },
+   {
+    "month": "2026-10",
+    "etv": 65000,
+    "keywords": 8206,
+    "pos_1": 407,
+    "pos_2_3": 1021,
+    "pos_4_10": 2998
+   },
+   {
+    "month": "2026-09",
+    "etv": 61000,
+    "keywords": 8541,
+    "pos_1": 417,
+    "pos_2_3": 1124,
+    "pos_4_10": 3160
+   },
+   {
+    "month": "2026-08",
+    "etv": 62038,
+    "keywords": 8604,
+    "pos_1": 336,
+    "pos_2_3": 830,
+    "pos_4_10": 2792
+   },
+   {
+    "month": "2026-07",
+    "etv": 60010,
+    "keywords": 10000,
+    "pos_1": 308,
+    "pos_2_3": 653,
+    "pos_4_10": 2684
+   },
+   {
+    "month": "2026-06",
+    "etv": 79094,
+    "keywords": 12003,
+    "pos_1": 286,
+    "pos_2_3": 618,
+    "pos_4_10": 2669
+   },
+   {
+    "month": "2026-05",
+    "etv": 63599,
+    "keywords": 13183,
+    "pos_1": 261,
+    "pos_2_3": 554,
+    "pos_4_10": 2532
+   },
+   {
+    "month": "2026-04",
+    "etv": 40846,
+    "keywords": 16397,
+    "pos_1": 239,
+    "pos_2_3": 476,
+    "pos_4_10": 2321
+   },
+   {
+    "month": "2026-03",
+    "etv": 44043,
+    "keywords": 27666,
+    "pos_1": 192,
+    "pos_2_3": 310,
+    "pos_4_10": 1898
+   },
+   {
+    "month": "2026-02",
+    "etv": 45777,
+    "keywords": 28233,
+    "pos_1": 175,
+    "pos_2_3": 288,
+    "pos_4_10": 1789
+   },
+   {
+    "month": "2026-01",
+    "etv": 46096,
+    "keywords": 28793,
+    "pos_1": 164,
+    "pos_2_3": 256,
+    "pos_4_10": 1628
+   },
+   {
+    "month": "2025-12",
+    "etv": 40196,
+    "keywords": 23148,
+    "pos_1": 154,
+    "pos_2_3": 219,
+    "pos_4_10": 1293
+   },
+   {
+    "month": "2025-11",
+    "etv": 40512,
+    "keywords": 22108,
+    "pos_1": 129,
+    "pos_2_3": 159,
+    "pos_4_10": 1092
+   }
+  ],
+  "top_pages": [
+   {
+    "url": "https://openrouter.ai/docs/quickstart",
+    "etv": 54842,
+    "keywords": 24
+   },
+   {
+    "url": "https://openrouter.ai/apps/chub-ai",
+    "etv": 18786,
+    "keywords": 22
+   },
+   {
+    "url": "https://openrouter.ai/apps/janitor-ai",
+    "etv": 12416,
+    "keywords": 162
+   },
+   {
+    "url": "https://openrouter.ai/rankings",
+    "etv": 1296,
+    "keywords": 233
+   },
+   {
+    "url": "https://openrouter.ai/docs/cookbook/get-started/free-models-router-playground",
+    "etv": 1153,
+    "keywords": 1
+   },
+   {
+    "url": "https://openrouter.ai/docs/cookbook/coding-agents/claude-code-integration",
+    "etv": 883,
+    "keywords": 22
+   },
+   {
+    "url": "https://openrouter.ai/collections/free-models",
+    "etv": 752,
+    "keywords": 57
+   },
+   {
+    "url": "https://openrouter.ai/bytedance/seedance-2.0",
+    "etv": 746,
+    "keywords": 12
+   }
+  ],
+  "pages_total": 1778,
+  "serp_competitors": [
+   {
+    "domain": "github.com",
+    "intersections": 3832,
+    "avg_position": 11.951200417536535,
+    "etv": 11183458
+   },
+   {
+    "domain": "huggingface.co",
+    "intersections": 3099,
+    "avg_position": 8.249435301710228,
+    "etv": 415498
+   },
+   {
+    "domain": "artificialanalysis.ai",
+    "intersections": 2550,
+    "avg_position": 15.27921568627451,
+    "etv": 42501
+   },
+   {
+    "domain": "x.com",
+    "intersections": 1980,
+    "avg_position": 24.766666666666666,
+    "etv": 123491235
+   },
+   {
+    "domain": "ycombinator.com",
+    "intersections": 1972,
+    "avg_position": 19.86156186612576,
+    "etv": 906183
+   },
+   {
+    "domain": "openai.com",
+    "intersections": 1767,
+    "avg_position": 9.405772495755517,
+    "etv": 1632757
+   },
+   {
+    "domain": "datacamp.com",
+    "intersections": 1753,
+    "avg_position": 24.877923559612093,
+    "etv": 207787
+   },
+   {
+    "domain": "llm-stats.com",
+    "intersections": 1707,
+    "avg_position": 22.012302284710017,
+    "etv": 10528
+   }
+  ],
+  "competitors": [
+   {
+    "name": "Portkey",
+    "domain": "portkey.ai",
+    "how_it_differs": "Portkey provides an AI gateway with request observability, guardrails, prompt management, and enterprise governance.",
+    "starting_price": "Free tier (10,000 requests/mo); paid pricing not listed",
+    "pricing_url": "https://portkey.ai/docs/product/product-feature-comparison",
+    "checked_at": "2026-12-12",
+    "etv": 2432,
+    "keywords": 1663,
+    "pos_1": 29,
+    "pos_2_3": 50,
+    "pos_4_10": 262,
+    "shared_keywords": 322,
+    "top_shared": [
+     {
+      "keyword": "anthropic api key",
+      "volume": 22200,
+      "pos_a": 16,
+      "pos_b": 45
+     },
+     {
+      "keyword": "openrouter.ai",
+      "volume": 12100,
+      "pos_a": 1,
+      "pos_b": 29
+     },
+     {
+      "keyword": "anthropic models",
+      "volume": 5400,
+      "pos_a": 5,
+      "pos_b": 46
+     },
+     {
+      "keyword": "gpt-oss-120b",
+      "volume": 5400,
+      "pos_a": 4,
+      "pos_b": 15
+     },
+     {
+      "keyword": "llm rank",
+      "volume": 4400,
+      "pos_a": 6,
+      "pos_b": 23
+     }
+    ],
+    "note": null,
+    "top_pages": null
+   },
+   {
+    "name": "LiteLLM",
+    "domain": "litellm.ai",
+    "how_it_differs": "LiteLLM offers an open-source, self-hosted gateway with a unified API for routing LLM requests.",
+    "starting_price": "Free self-hosted; Enterprise pricing not listed",
+    "pricing_url": "https://www.litellm.ai/pricing",
+    "checked_at": "2026-12-12",
+    "etv": 10154,
+    "keywords": 1348,
+    "pos_1": 108,
+    "pos_2_3": 55,
+    "pos_4_10": 275,
+    "shared_keywords": 298,
+    "top_shared": [
+     {
+      "keyword": "z.ai",
+      "volume": 22200,
+      "pos_a": 10,
+      "pos_b": 52
+     },
+     {
+      "keyword": "x.ai",
+      "volume": 14800,
+      "pos_a": 22,
+      "pos_b": 45
+     },
+     {
+      "keyword": "openrouter.ai",
+      "volume": 12100,
+      "pos_a": 1,
+      "pos_b": 61
+     },
+     {
+      "keyword": "anthropic models",
+      "volume": 5400,
+      "pos_a": 5,
+      "pos_b": 59
+     },
+     {
+      "keyword": "deepinfra",
+      "volume": 4400,
+      "pos_a": 6,
+      "pos_b": 9
+     }
+    ],
+    "note": null,
+    "top_pages": null
+   },
+   {
+    "name": "Requesty",
+    "domain": "requesty.ai",
+    "how_it_differs": "Requesty routes model requests with caching, fallbacks, spend tracking, and EU data residency.",
+    "starting_price": "Free plan; usage-based at model spend plus 5%, with no monthly minimum",
+    "pricing_url": "https://www.requesty.ai/pricing",
+    "checked_at": "2026-12-12",
+    "etv": 2489,
+    "keywords": 1362,
+    "pos_1": 20,
+    "pos_2_3": 32,
+    "pos_4_10": 238,
+    "shared_keywords": 715,
+    "top_shared": [
+     {
+      "keyword": "deepseek api",
+      "volume": 33100,
+      "pos_a": 7,
+      "pos_b": 42
+     },
+     {
+      "keyword": "z.ai",
+      "volume": 22200,
+      "pos_a": 10,
+      "pos_b": 73
+     },
+     {
+      "keyword": "kimi k2.5",
+      "volume": 18100,
+      "pos_a": 13,
+      "pos_b": 49
+     },
+     {
+      "keyword": "kimi k2 5",
+      "volume": 18100,
+      "pos_a": 13,
+      "pos_b": 50
+     },
+     {
+      "keyword": "openai model",
+      "volume": 8100,
+      "pos_a": 18,
+      "pos_b": 36
+     }
+    ],
+    "note": null,
+    "top_pages": null
+   },
+   {
+    "name": "Eden AI",
+    "domain": "edenai.co",
+    "how_it_differs": "Eden AI unifies access to LLM, OCR, speech, translation, and vision providers through one API.",
+    "starting_price": "No subscription; usage-based provider prices plus a 5.5% credit top-up fee",
+    "pricing_url": "https://www.edenai.co/pricing",
+    "checked_at": "2026-12-12",
+    "etv": 2144,
+    "keywords": 1857,
+    "pos_1": 14,
+    "pos_2_3": 41,
+    "pos_4_10": 197,
+    "shared_keywords": 444,
+    "top_shared": [
+     {
+      "keyword": "openrouter",
+      "volume": 165000,
+      "pos_a": 1,
+      "pos_b": 35
+     },
+     {
+      "keyword": "openrouter ai",
+      "volume": 12100,
+      "pos_a": 1,
+      "pos_b": 11
+     },
+     {
+      "keyword": "sonnet vs opus",
+      "volume": 8100,
+      "pos_a": 13,
+      "pos_b": 31
+     },
+     {
+      "keyword": "claude sonnet vs opus",
+      "volume": 6600,
+      "pos_a": 10,
+      "pos_b": 31
+     },
+     {
+      "keyword": "opus vs sonnet",
+      "volume": 6600,
+      "pos_a": 10,
+      "pos_b": 32
+     }
+    ],
+    "note": null,
+    "top_pages": null
+   },
+   {
+    "name": "Together AI",
+    "domain": "together.ai",
+    "how_it_differs": "Together AI offers serverless model inference and dedicated endpoints billed by per-model usage.",
+    "starting_price": "No fixed monthly plan; usage-based per-model pricing",
+    "pricing_url": "https://www.together.ai/pricing",
+    "checked_at": "2026-12-12",
+    "etv": 7489,
+    "keywords": 5959,
+    "pos_1": 55,
+    "pos_2_3": 63,
+    "pos_4_10": 591,
+    "shared_keywords": 1048,
+    "top_shared": [
+     {
+      "keyword": "sora api",
+      "volume": 301000,
+      "pos_a": 14,
+      "pos_b": 11
+     },
+     {
+      "keyword": "chat.ai",
+      "volume": 165000,
+      "pos_a": 64,
+      "pos_b": 32
+     },
+     {
+      "keyword": "coder 3",
+      "volume": 135000,
+      "pos_a": 14,
+      "pos_b": 10
+     },
+     {
+      "keyword": "gpt-image 2",
+      "volume": 22200,
+      "pos_a": 24,
+      "pos_b": 68
+     },
+     {
+      "keyword": "kimi k2 5",
+      "volume": 18100,
+      "pos_a": 13,
+      "pos_b": 17
+     }
+    ],
+    "note": null,
+    "top_pages": null
+   }
+  ]
+ },
+ {
+  "slug": "base44",
+  "name": "Base44",
+  "domain": "base44.com",
+  "category": "ai-coding-tools",
+  "collected_at": "2026-12-12",
+  "source": "DataForSEO Labs, Google US (location 2840, en)",
+  "overview": {
+   "etv": 65169,
+   "keywords": 6186,
+   "pos_1": 501,
+   "pos_2_3": 528,
+   "pos_4_10": 1646
+  },
+  "history": [
+   {
+    "month": "2026-11",
+    "etv": 111537,
+    "keywords": 3680,
+    "pos_1": 330,
+    "pos_2_3": 458,
+    "pos_4_10": 1120
+   },
+   {
+    "month": "2026-10",
+    "etv": 104946,
+    "keywords": 3787,
+    "pos_1": 339,
+    "pos_2_3": 470,
+    "pos_4_10": 1147
+   },
+   {
+    "month": "2026-09",
+    "etv": 70633,
+    "keywords": 3249,
+    "pos_1": 257,
+    "pos_2_3": 336,
+    "pos_4_10": 879
+   },
+   {
+    "month": "2026-08",
+    "etv": 55002,
+    "keywords": 2758,
+    "pos_1": 149,
+    "pos_2_3": 206,
+    "pos_4_10": 588
+   },
+   {
+    "month": "2026-07",
+    "etv": 35044,
+    "keywords": 2942,
+    "pos_1": 131,
+    "pos_2_3": 190,
+    "pos_4_10": 520
+   },
+   {
+    "month": "2026-06",
+    "etv": 32332,
+    "keywords": 3727,
+    "pos_1": 122,
+    "pos_2_3": 209,
+    "pos_4_10": 659
+   },
+   {
+    "month": "2026-05",
+    "etv": 29602,
+    "keywords": 4360,
+    "pos_1": 122,
+    "pos_2_3": 206,
+    "pos_4_10": 800
+   },
+   {
+    "month": "2026-04",
+    "etv": 25072,
+    "keywords": 6320,
+    "pos_1": 120,
+    "pos_2_3": 193,
+    "pos_4_10": 808
+   },
+   {
+    "month": "2026-03",
+    "etv": 20045,
+    "keywords": 11338,
+    "pos_1": 86,
+    "pos_2_3": 129,
+    "pos_4_10": 730
+   },
+   {
+    "month": "2026-02",
+    "etv": 17558,
+    "keywords": 12417,
+    "pos_1": 66,
+    "pos_2_3": 90,
+    "pos_4_10": 711
+   },
+   {
+    "month": "2026-01",
+    "etv": 11134,
+    "keywords": 11315,
+    "pos_1": 56,
+    "pos_2_3": 70,
+    "pos_4_10": 587
+   },
+   {
+    "month": "2025-12",
+    "etv": 7185,
+    "keywords": 6096,
+    "pos_1": 34,
+    "pos_2_3": 40,
+    "pos_4_10": 292
+   },
+   {
+    "month": "2025-11",
+    "etv": 5217,
+    "keywords": 4764,
+    "pos_1": 22,
+    "pos_2_3": 19,
+    "pos_4_10": 170
+   }
+  ],
+  "top_pages": [
+   {
+    "url": "https://base44.com/",
+    "etv": 18961,
+    "keywords": 155
+   },
+   {
+    "url": "https://app.base44.com/",
+    "etv": 17185,
+    "keywords": 26
+   },
+   {
+    "url": "https://base44.com/ai-app-builder",
+    "etv": 14318,
+    "keywords": 945
+   },
+   {
+    "url": "https://base44.com/ai-website-builder",
+    "etv": 9408,
+    "keywords": 847
+   },
+   {
+    "url": "https://base44.com/website-builder",
+    "etv": 1649,
+    "keywords": 1490
+   },
+   {
+    "url": "https://base44.com/pricing",
+    "etv": 1111,
+    "keywords": 29
+   },
+   {
+    "url": "https://media.base44.com/files/public/6a31bc48d5486b7c4452edfd/990362373_Accessing_Online_Accounts11.pdf",
+    "etv": 248,
+    "keywords": 40
+   },
+   {
+    "url": "https://docs.base44.com/Community-and-support/Contacting-support",
+    "etv": 211,
+    "keywords": 10
+   }
+  ],
+  "pages_total": 540,
+  "serp_competitors": [
+   {
+    "domain": "wix.com",
+    "intersections": 3230,
+    "avg_position": 10.408668730650154,
+    "etv": 790085
+   },
+   {
+    "domain": "zapier.com",
+    "intersections": 2776,
+    "avg_position": 18.40814121037464,
+    "etv": 808513
+   },
+   {
+    "domain": "figma.com",
+    "intersections": 2511,
+    "avg_position": 20.232178414974115,
+    "etv": 1284500
+   },
+   {
+    "domain": "squarespace.com",
+    "intersections": 2408,
+    "avg_position": 10.10921926910299,
+    "etv": 2157700
+   },
+   {
+    "domain": "techradar.com",
+    "intersections": 2383,
+    "avg_position": 39.381871590432226,
+    "etv": 1756499
+   },
+   {
+    "domain": "canva.com",
+    "intersections": 2269,
+    "avg_position": 4.5716174526223,
+    "etv": 23719323
+   },
+   {
+    "domain": "webnode.com",
+    "intersections": 2231,
+    "avg_position": 24.930972658000897,
+    "etv": 3306
+   },
+   {
+    "domain": "godaddy.com",
+    "intersections": 2197,
+    "avg_position": 9.24169321802458,
+    "etv": 885900
+   }
+  ],
+  "competitors": [
+   {
+    "name": "Lovable",
+    "domain": "lovable.dev",
+    "how_it_differs": "Lovable builds full-stack software with connected tools, hosting, backend infrastructure, and credit-based plans.",
+    "starting_price": "Free plan; paid from $25/mo",
+    "pricing_url": "https://lovable.dev/pricing",
+    "checked_at": "2026-12-12",
+    "etv": 27415,
+    "keywords": 7112,
+    "pos_1": 257,
+    "pos_2_3": 280,
+    "pos_4_10": 1150,
+    "shared_keywords": 313,
+    "top_shared": [
+     {
+      "keyword": "ai application builder",
+      "volume": 12100,
+      "pos_a": 3,
+      "pos_b": 36
+     },
+     {
+      "keyword": "ai app builders",
+      "volume": 12100,
+      "pos_a": 3,
+      "pos_b": 34
+     },
+     {
+      "keyword": "creator websites",
+      "volume": 12100,
+      "pos_a": 18,
+      "pos_b": 52
+     },
+     {
+      "keyword": "sites templates",
+      "volume": 8100,
+      "pos_a": 17,
+      "pos_b": 30
+     },
+     {
+      "keyword": "write an app",
+      "volume": 8100,
+      "pos_a": 7,
+      "pos_b": 76
+     }
+    ],
+    "note": null,
+    "top_pages": null
+   },
+   {
+    "name": "Bolt",
+    "domain": "bolt.new",
+    "how_it_differs": "Bolt creates apps, websites, and prototypes through AI chat, with hosting and collaboration options.",
+    "starting_price": "Free plan; paid from $25/mo",
+    "pricing_url": "https://bolt.new/pricing",
+    "checked_at": "2026-12-12",
+    "etv": 9181,
+    "keywords": 1586,
+    "pos_1": 89,
+    "pos_2_3": 40,
+    "pos_4_10": 198,
+    "shared_keywords": 31,
+    "top_shared": [
+     {
+      "keyword": "ai website builder",
+      "volume": 33100,
+      "pos_a": 2,
+      "pos_b": 63
+     },
+     {
+      "keyword": "diy website builder",
+      "volume": 4400,
+      "pos_a": 12,
+      "pos_b": 91
+     },
+     {
+      "keyword": "ai builder",
+      "volume": 2400,
+      "pos_a": 15,
+      "pos_b": 44
+     },
+     {
+      "keyword": "make a game website",
+      "volume": 1300,
+      "pos_a": 48,
+      "pos_b": 53
+     },
+     {
+      "keyword": "make game site",
+      "volume": 1300,
+      "pos_a": 53,
+      "pos_b": 46
+     }
+    ],
+    "note": null,
+    "top_pages": null
+   },
+   {
+    "name": "Replit",
+    "domain": "replit.com",
+    "how_it_differs": "Replit pairs a cloud development environment with AI-assisted building, workspace tools, and app deployment.",
+    "starting_price": "$18/mo billed annually ($20 monthly)",
+    "pricing_url": "https://replit.com/pricing",
+    "checked_at": "2026-12-12",
+    "etv": 42120,
+    "keywords": 6976,
+    "pos_1": 544,
+    "pos_2_3": 536,
+    "pos_4_10": 1873,
+    "shared_keywords": 1725,
+    "top_shared": [
+     {
+      "keyword": "web builder",
+      "volume": 201000,
+      "pos_a": 4,
+      "pos_b": 14
+     },
+     {
+      "keyword": "website builder site",
+      "volume": 201000,
+      "pos_a": 10,
+      "pos_b": 20
+     },
+     {
+      "keyword": "build web free",
+      "volume": 60500,
+      "pos_a": 7,
+      "pos_b": 19
+     },
+     {
+      "keyword": "building websites free",
+      "volume": 60500,
+      "pos_a": 10,
+      "pos_b": 18
+     },
+     {
+      "keyword": "free website builder",
+      "volume": 60500,
+      "pos_a": 8,
+      "pos_b": 36
+     }
+    ],
+    "note": null,
+    "top_pages": null
+   },
+   {
+    "name": "v0",
+    "domain": "v0.app",
+    "how_it_differs": "v0 generates full-stack web apps, supports visual editing and GitHub sync, and deploys through Vercel.",
+    "starting_price": "Free plan; paid from $30/user/mo",
+    "pricing_url": "https://v0.app/pricing",
+    "checked_at": "2026-12-12",
+    "etv": 17545,
+    "keywords": 1960,
+    "pos_1": 133,
+    "pos_2_3": 150,
+    "pos_4_10": 496,
+    "shared_keywords": 1,
+    "top_shared": [
+     {
+      "keyword": "portfolio templates github",
+      "volume": 260,
+      "pos_a": 90,
+      "pos_b": 78
+     }
+    ],
+    "note": "Measured on v0.app only.",
+    "top_pages": null
+   },
+   {
+    "name": "Bubble",
+    "domain": "bubble.io",
+    "how_it_differs": "Bubble uses a visual editor, database, and workflows to build web and mobile apps without code.",
+    "starting_price": "Free plan; paid from $32/mo per project, billed annually ($39 monthly)",
+    "pricing_url": "https://bubble.io/pricing",
+    "checked_at": "2026-12-12",
+    "etv": 17007,
+    "keywords": 15440,
+    "pos_1": 307,
+    "pos_2_3": 574,
+    "pos_4_10": 3105,
+    "shared_keywords": 1029,
+    "top_shared": [
+     {
+      "keyword": "ai app builder",
+      "volume": 12100,
+      "pos_a": 1,
+      "pos_b": 17
+     },
+     {
+      "keyword": "ai application builder",
+      "volume": 12100,
+      "pos_a": 3,
+      "pos_b": 30
+     },
+     {
+      "keyword": "no code app builder",
+      "volume": 9900,
+      "pos_a": 5,
+      "pos_b": 2
+     },
+     {
+      "keyword": "no-code application builder",
+      "volume": 9900,
+      "pos_a": 17,
+      "pos_b": 4
+     },
+     {
+      "keyword": "build app no code",
+      "volume": 9900,
+      "pos_a": 12,
+      "pos_b": 2
+     }
+    ],
+    "note": null,
+    "top_pages": null
+   }
+  ]
+ }
+]
