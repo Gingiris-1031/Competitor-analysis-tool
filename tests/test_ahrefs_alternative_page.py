@@ -32,18 +32,10 @@ class AhrefsAlternativePageTest(unittest.TestCase):
         article = next(doc for doc in documents if doc.get("@type") == "Article")
         self.assertEqual(article["author"]["url"], "https://tools.gingiris.com")
 
-    def test_ctas_have_campaign_and_event_attribution(self):
+    def test_ctas_land_on_workspace_without_internal_utm(self):
         html = _html()
-        self.assertIn("utm_campaign=seo-ahrefs-alternative", html)
-        self.assertIn("surface:'ahrefs_alternatives'", html)
-        for placement in (
-            "quick_verdict",
-            "analook_review",
-            "bottom_primary",
-            "bottom_pricing",
-        ):
-            self.assertIn(f"placement:'{placement}'", html)
-
-
-if __name__ == "__main__":
-    unittest.main()
+        self.assertNotIn("utm_campaign=seo-ahrefs-alternative", html)
+        self.assertIn('data-seo-template="alternatives"', html)
+        self.assertIn("/js/seo-cta.js", html)
+        for placement in ("hero", "inline", "end"):
+            self.assertIn(f'data-placement="{placement}"', html)

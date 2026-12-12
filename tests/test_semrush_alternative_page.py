@@ -39,8 +39,8 @@ class SemrushAlternativePageTest(unittest.TestCase):
             "https://www.semrush.com/kb/1547-seo-toolkit-pricing-and-plans", html
         )
         self.assertIn("https://www.semrush.com/mcp/", html)
-        self.assertIn("seo_cta_click", html)
-        self.assertIn("surface:'semrush_alternatives'", html)
+        self.assertIn("/js/seo-cta.js", html)
+        self.assertIn('data-seo-template="alternatives"', html)
 
         stale_or_unverifiable = [
             "SEMrush has no MCP server",
