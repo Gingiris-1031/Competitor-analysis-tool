@@ -160,11 +160,14 @@ class PseoBuildTest(unittest.TestCase):
         self.assertFalse((self.root / "static/reports/alpha.html").exists())
         self.assertFalse((self.root / "static/sitemap-reports.xml").exists())
 
-    def test_list_page_lede_names_largest_absolute_change(self):
+    def test_list_page_lede_skips_largest_low_confidence_change(self):
         amplitude = self.company("amplitude", "Amplitude")
         umami = self.company("umami", "Umami")
         for company in (amplitude, umami):
             company["category"] = "product-analytics"
+        amplitude["traffic"]["monthly_visits"] = 900
+        umami["traffic"]["monthly_visits"] = 5000
+        umami["traffic"]["confidence"] = "low"
         amplitude["traffic"]["history"] = [
             {"month": "2025-05", "etv": 1000, "keywords": 100},
             {"month": "2026-05", "etv": 740, "keywords": 100},
@@ -181,7 +184,39 @@ class PseoBuildTest(unittest.TestCase):
 
         lede_start = doc.index('<p class="lede">')
         lede = doc[lede_start:doc.index("</p>", lede_start)]
-        self.assertIn("Umami changed the most over 12 months (-96%).", lede)
+        self.assertIn("Among companies without low traffic confidence, Amplitude gets the most", lede)
+        self.assertIn(
+            "Among companies without low traffic confidence, Amplitude changed the most over 12 months (-26%).",
+            lede,
+        )
+        self.assertNotIn("Umami changed the most", lede)
+
+    def test_all_low_confidence_list_leads_are_marked(self):
+        amplitude = self.company("amplitude", "Amplitude")
+        umami = self.company("umami", "Umami")
+        for company in (amplitude, umami):
+            company["category"] = "product-analytics"
+            company["traffic"]["confidence"] = "low"
+        amplitude["traffic"]["monthly_visits"] = 900
+        umami["traffic"]["monthly_visits"] = 1200
+        amplitude["traffic"]["history"] = [
+            {"month": "2025-05", "etv": 1000, "keywords": 100},
+            {"month": "2026-05", "etv": 740, "keywords": 100},
+        ]
+        umami["traffic"]["history"] = [
+            {"month": "2025-05", "etv": 1000, "keywords": 100},
+            {"month": "2026-05", "etv": 40, "keywords": 100},
+        ]
+
+        with patch.object(build_pseo, "CATEGORIES", {
+            "product-analytics": ("Product analytics tools", "analytics tools"),
+        }):
+            doc = build_pseo.list_page("product-analytics", [amplitude, umami])
+
+        lede_start = doc.index('<p class="lede">')
+        lede = doc[lede_start:doc.index("</p>", lede_start)]
+        self.assertIn("Umami gets the most US organic search visits (about 1,200 a month) (low confidence).", lede)
+        self.assertIn("Umami changed the most over 12 months (-96%) (low confidence).", lede)
 
     def test_homepage_share_copy_attributes_top_pages_snapshot(self):
         company = self.company("alpha", "Alpha")

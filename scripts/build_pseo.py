@@ -468,16 +468,39 @@ def list_page(cat_slug, companies) -> str:
     date = max(c["collected_at"] for c in rows_c)
     trends = {c["slug"]: trend(c)[0] for c in rows_c}
     growers = [c for c in rows_c if trends[c["slug"]] is not None]
-    fastest = max(growers, key=lambda c: abs(trends[c["slug"]])) if growers else None
-    leader = rows_c[0]
+
+    def low_confidence(c):
+        return (c["traffic"].get("confidence") or "").lower() == "low"
+
+    non_low_rows = [c for c in rows_c if not low_confidence(c)]
+    non_low_growers = [c for c in growers if not low_confidence(c)]
+    fastest_pool = non_low_growers or growers
+    fastest = max(fastest_pool, key=lambda c: abs(trends[c["slug"]])) if fastest_pool else None
+    leader_pool = non_low_rows or rows_c
+    leader = max(leader_pool, key=lambda c: c["traffic"].get("monthly_visits") or 0)
+    low_rows = [c for c in rows_c if low_confidence(c)]
+    low_growers = [c for c in growers if low_confidence(c)]
     names = by_name(companies)
     b = [f'<nav class="bc" aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/reports/">Reports</a> / <span aria-current="page">{e(cat)}</span></nav>',
          f'<p class="eyebrow">Category comparison</p>',
          f"<h1>{e(cat)}: {len(rows_c)} companies compared by traffic and growth</h1>"]
-    lede = (f"We compared {len(rows_c)} {e(cat_desc)} on US search traffic, Product Hunt launches, GitHub stars and entry price. "
-            f"{e(leader['name'])} gets the most US organic search visits (about {fmt(leader['traffic'].get('monthly_visits'))} a month). ")
+    lede = f"We compared {len(rows_c)} {e(cat_desc)} on US search traffic, Product Hunt launches, GitHub stars and entry price. "
+    if non_low_rows:
+        scope = ("Among companies without low traffic confidence, "
+                 if any((c["traffic"].get("monthly_visits") or 0) >
+                        (leader["traffic"].get("monthly_visits") or 0) for c in low_rows) else "")
+        lede += (f"{scope}{e(leader['name'])} gets the most US organic search visits "
+                 f"(about {fmt(leader['traffic'].get('monthly_visits'))} a month). ")
+    else:
+        lede += (f"{e(leader['name'])} gets the most US organic search visits "
+                 f"(about {fmt(leader['traffic'].get('monthly_visits'))} a month) (low confidence). ")
     if fastest:
-        lede += f"{e(fastest['name'])} changed the most over 12 months ({signed(trends[fastest['slug']])}). "
+        marker = " (low confidence)" if low_confidence(fastest) else ""
+        scope = ("Among companies without low traffic confidence, "
+                 if non_low_growers and any(
+                     abs(trends[c["slug"]]) > abs(trends[fastest["slug"]]) for c in low_growers
+                 ) else "")
+        lede += f"{scope}{e(fastest['name'])} changed the most over 12 months ({signed(trends[fastest['slug']])}){marker}. "
     b.append(f'<p class="lede">{lede}</p><p class="meta">Data collected {date} · Sources under the table</p>')
     b.append(cta_form("hero", "Enter any company in this category to get its traffic sources, launches and a growth plan you can act on.",
                       "Get the free verdict", f'Free · no card · 30 credits on signup · <a href="{SAMPLE}">See a full growth plan: Lovable vs Bolt →</a>'))
