@@ -10,7 +10,7 @@ import os
 import re
 import time
 import uuid
-from urllib.parse import urlparse
+from urllib.parse import unquote_plus, urlparse
 
 from traceroot import observe, update_current_trace
 
@@ -86,7 +86,19 @@ def _entity(url: str, name: str | None = None) -> dict | None:
     if parsed.scheme not in ("http", "https") or "." not in parsed.netloc:
         return None
     host = parsed.netloc.lower().removeprefix("www.")
-    return {"name": (name or "").strip() or host.split(".")[0].capitalize(), "url": f"{parsed.scheme}://{parsed.netloc}"}
+    url = f"{parsed.scheme}://{parsed.netloc}"
+    ent = {"name": (name or "").strip() or host.split(".")[0].capitalize(), "url": url}
+    path = parsed.path.rstrip("/")
+    if path:
+        query = []
+        for parameter in parsed.query.split("&"):
+            if not parameter:
+                continue
+            key = unquote_plus(parameter.partition("=")[0]).lower()
+            if not key.startswith("utm_") and key not in {"ref", "gclid", "fbclid"}:
+                query.append(parameter)
+        ent["page"] = url + path + (f"?{'&'.join(query)}" if query else "")
+    return ent
 
 
 _GENERIC_DOMAINS = {
@@ -645,15 +657,19 @@ def _norm_url(url: str | None) -> str:
     return (url or "").strip().rstrip("/").lower()
 
 
+def _target(ent: dict) -> str:
+    return _norm_url(ent.get("page") or ent.get("url"))
+
+
 def unlockable(view: dict | None, spec: dict) -> bool:
     """A locked, not yet converted preview of exactly this growth plan."""
     if not view or view.get("status") != "locked" or not view.get("preview") or view.get("converted"):
         return False
     product = view.get("product") or {}
     return (view.get("lang") == spec["lang"] and (view.get("kind") or "plan") == (spec.get("kind") or "plan")
-            and _norm_url(product.get("url")) == _norm_url(spec["brand"].get("url"))
-            and sorted(_norm_url(c.get("url")) for c in view.get("competitors") or [])
-            == sorted(_norm_url(c.get("url")) for c in spec["competitors"]))
+            and _target(product) == _target(spec["brand"])
+            and sorted(_target(c) for c in view.get("competitors") or [])
+            == sorted(_target(c) for c in spec["competitors"]))
 
 
 OWNED_KINDS = ("plan", "audit", "oss")
@@ -690,10 +706,10 @@ def same_report(view: dict, spec: dict) -> bool:
         view.get("sellable") and view.get("markdown")
         and (view.get("kind") or "plan") == (spec.get("kind") or "plan")
         and view.get("lang") == spec["lang"]
-        and _norm_url(product.get("url")) == _norm_url(spec["brand"].get("url"))
+        and _target(product) == _target(spec["brand"])
         and (product.get("name") or "").strip().lower() == (spec["brand"].get("name") or "").strip().lower()
-        and (auto_benchmarks or sorted(_norm_url(c.get("url")) for c in view.get("competitors") or [])
-             == sorted(_norm_url(c.get("url")) for c in spec["competitors"])))
+        and (auto_benchmarks or sorted(_target(c) for c in view.get("competitors") or [])
+             == sorted(_target(c) for c in spec["competitors"])))
 
 
 def cache_owners(user_id=None) -> list[str]:

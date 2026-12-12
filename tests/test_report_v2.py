@@ -173,7 +173,7 @@ class PriceCardTests(unittest.TestCase):
 
     def test_semrush_database_follows_the_country_with_the_most_data(self):
         import asyncio
-        from modules.report_v2.collect import _seo, semrush_dbs
+        from modules.report_v2.collect import _seo, best_semrush_db, semrush_dbs
         from modules.report_v2.evidence import Registry
 
         self.assertEqual(semrush_dbs("shop.in")[:2], ["in", "us"])
@@ -182,7 +182,9 @@ class PriceCardTests(unittest.TestCase):
 
         class Client:
             calls = []
+            overview_calls = []
             async def seo_overview(self, dom, db):
+                self.overview_calls.append((dom, db))
                 data = {"in": {"Organic Keywords": "22", "Organic Traffic": "24"},
                         "us": {"Organic Keywords": "1", "Organic Traffic": "0"}}
                 return data.get(db), (None if db in data else "empty")
@@ -192,11 +194,19 @@ class PriceCardTests(unittest.TestCase):
             async def organic_competitors(self, dom, db):
                 return [], None
 
+        db, overview, _ = asyncio.run(best_semrush_db(Client(), "shop.in"))
+        self.assertEqual(db, "in")
+        self.assertEqual(overview["Organic Keywords"], "22")
+        Client.calls.clear()
+        Client.overview_calls.clear()
+
         reg = Registry("2026-12-10")
-        asyncio.run(_seo(reg, {"name": "AP", "url": "https://www.shop.in"}, Client(), None))
-        self.assertEqual(Client.calls, ["in"])
-        self.assertTrue(all("IN 库" in i["source"] for i in reg.items))
-        self.assertIn("在 IN 库数据最多", reg.items[0]["claim"])
+        asyncio.run(_seo(reg, {"name": "AP", "url": "https://www.shop.in", "role": "competitor"},
+                         Client(), "us", brand_name="Brand"))
+        self.assertEqual(Client.calls, ["us"])
+        self.assertEqual(Client.overview_calls, [("shop.in", "us")])
+        self.assertTrue(all("US 库" in i["source"] for i in reg.items))
+        self.assertIn("与Brand使用同一个 US 库，数字可直接对比", reg.items[0]["claim"])
         self.assertFalse(reg.gaps)
 
     def test_semrush_gap_never_reads_as_zero_traffic(self):
@@ -210,15 +220,20 @@ class PriceCardTests(unittest.TestCase):
                 return None, "empty"
 
         reg = Registry("2026-12-10")
-        asyncio.run(_seo(reg, {"name": "B", "url": "https://b.com"}, Empty(), None))
+        asyncio.run(_seo(reg, {"name": "B", "url": "https://b.com", "role": "competitor"},
+                         Empty(), "us", brand_name="Brand"))
         self.assertFalse(reg.items)
-        self.assertIn("不代表没有搜索流量", reg.gaps[0]["reason"])
+        self.assertIn("Semrush US 库没有收录 b.com 的自然搜索词", reg.gaps[0]["reason"])
+        self.assertIn("没有换用其他国家库", reg.gaps[0]["reason"])
+        self.assertEqual("该竞品的 SEO 只能用官网和网页搜索推断，不能写成「没有搜索数据」或「0 流量」",
+                         reg.gaps[0]["impact"])
         class Failing:
             async def seo_overview(self, dom, db):
                 return None, "report_data_budget_reached"
 
         reg = Registry("2026-12-10")
-        asyncio.run(_seo(reg, {"name": "B", "url": "https://b.com"}, Failing(), None))
+        asyncio.run(_seo(reg, {"name": "B", "url": "https://b.com", "role": "competitor"},
+                         Failing(), "us", brand_name="Brand"))
         self.assertIn("没有完成", reg.gaps[0]["reason"])
         self.assertNotIn("没有收录", reg.gaps[0]["reason"])
         self.assertTrue(_GAP_AS_FACT.search("B has no search data in Semrush"))
