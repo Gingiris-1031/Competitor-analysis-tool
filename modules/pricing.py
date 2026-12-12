@@ -401,7 +401,7 @@ def _find_price_cards(soup: BeautifulSoup) -> list:
                 break
         
         card_text = card.get_text(separator="\n", strip=True)
-        if len(card_text) > 3000:
+        if len(card_text) < 20 or len(card_text) > 3000:
             continue
         
         # Extract price from card.  Do not turn generic "try for free"

@@ -14,6 +14,7 @@ class WixPricingExtractionTests(unittest.TestCase):
             <article><h2>Free</h2><p>No credit card required</p>
               <div><span>$</span><span>0</span></div>
               <button>Start for Free</button>
+              <ul><li>Reliable web hosting</li><li>AI creation tools</li><li>24/7 customer care</li></ul>
             </article>
             <article><h2>Light</h2><p>$17/mo</p><p>Free domain for 1 year</p></article>
             <article><h2>Core</h2><p>$29/mo</p></article>
@@ -87,6 +88,14 @@ class WixPricingExtractionTests(unittest.TestCase):
             [(tier["name"], tier["price_monthly"]) for tier in result["tiers"]],
             [("Free Edition", 0.0), ("Pro", 20.0)],
         )
+
+    def test_compact_setup_fee_is_not_a_monthly_plan(self):
+        html = "<article><h3>Setup fee</h3><p>$49</p></article>"
+        soup = BeautifulSoup(html, "html.parser")
+        result = _extract_pricing(soup, "Setup fee\n$49", "https://example.test/plans", "Example")
+
+        self.assertFalse(result["found"])
+        self.assertEqual(result["tiers"], [])
 
 
 if __name__ == "__main__":
