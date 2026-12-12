@@ -181,10 +181,14 @@ async def migration_status(request: Request):
 
 @app.middleware("http")
 async def persisted_report_privacy(request: Request, call_next):
+    import re
     from modules.report_access import report_id_for_path, owner_can_read
     from modules.supabase_client import separate_data_backend, get_supabase
     from modules.migration_guard import maintenance_enabled
     report_id = report_id_for_path(request.url.path)
+    if report_id and re.fullmatch(r"/(?:zh/)?report/(?:gp|qs|oa)-[a-z0-9]+", request.url.path):
+        # These aliases only redirect to the v2 shared view, which enforces its own share toggle.
+        report_id = None
     if report_id and separate_data_backend() and not maintenance_enabled():
         try:
             def read_access():
@@ -3235,6 +3239,20 @@ async def shared_report_page(job_id: str, request: Request):
         from starlette.responses import RedirectResponse
         qs = ("?" + request.url.query) if request.url.query else ""
         return RedirectResponse(url=f"/share/audit/{job_id}{qs}", status_code=302)
+    import re
+    if re.fullmatch(r"(gp|qs|oa)-[a-z0-9]+", job_id):
+        from urllib.parse import urlencode
+        from starlette.responses import RedirectResponse
+        zh = request.query_params.get("lang", "") == "zh"
+        path = "/zh/growth-plan.html" if zh else "/growth-plan.html"
+        params = [("job", job_id), ("shared", "1")]
+        if zh:
+            params.append(("lang", "zh"))
+        params.extend(
+            (key, value) for key, value in request.query_params.multi_items()
+            if key not in {"job", "shared", "lang"}
+        )
+        return RedirectResponse(url=f"{path}?{urlencode(params)}", status_code=302)
     # Serve zh/index.html for ?lang=zh or Referer from /zh/
     lang = request.query_params.get("lang", "")
     referer = request.headers.get("referer", "")
@@ -3256,6 +3274,18 @@ async def shared_report_page_zh(job_id: str, request: Request):
         from starlette.responses import RedirectResponse
         qs = ("?" + request.url.query) if request.url.query else ""
         return RedirectResponse(url=f"/share/audit/{job_id}{qs}", status_code=302)
+    import re
+    if re.fullmatch(r"(gp|qs|oa)-[a-z0-9]+", job_id):
+        from urllib.parse import urlencode
+        from starlette.responses import RedirectResponse
+        params = [("job", job_id), ("shared", "1"), ("lang", "zh")]
+        params.extend(
+            (key, value) for key, value in request.query_params.multi_items()
+            if key not in {"job", "shared", "lang"}
+        )
+        return RedirectResponse(
+            url=f"/zh/growth-plan.html?{urlencode(params)}", status_code=302
+        )
     return await _serve_report_shell("static/zh/workspace.html", job_id, zh=True)
 
 
@@ -3302,9 +3332,10 @@ async def _legacy_unlock_redirect():
     return RedirectResponse(url="/pricing.html", status_code=308)
 
 @app.get("/go/{code}", include_in_schema=False)
-async def _short_link(code: str):
+async def _short_link(code: str, request: Request):
     from modules.short_links import resolve
-    target = resolve(code.lower())
+    target = resolve(code.lower(), report=request.query_params.get("r"),
+                     tag=request.query_params.get("u"))
     # 302 so a code can be repointed later without browsers caching the old target.
     return RedirectResponse(url=target or "/", status_code=302,
                             headers={"X-Robots-Tag": "noindex", "Cache-Control": "no-store"})
