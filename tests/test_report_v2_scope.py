@@ -512,3 +512,29 @@ def test_all_empty_archive_timeline_reports_no_usable_history(monkeypatch):
     assert not any(item["kind"] == "site_history" and "存档：" in item["claim"] for item in reg.items)
     assert any(gap["kind"] == "site_history" and "没有可用的历史存档" in gap["reason"]
                for gap in reg.gaps)
+
+
+def test_suggest_competitors_reads_overlap_from_the_winning_host(monkeypatch):
+    from modules.report_v2 import aisa
+
+    client = FakeAisaClient({
+        ("wix.com", "us"): ({**_overview(20, 91), "Domain": "wix.com"}, None),
+        ("www.wix.com", "us"): ({**_overview(250434, 1755845), "Domain": "www.wix.com"}, None),
+    })
+
+    async def no_summary(url):
+        return ""
+
+    async def competitors(dom, db, limit=8):
+        client.competitor_calls.append((dom, db))
+        return [], None
+
+    client.organic_competitors = competitors
+    monkeypatch.setattr(aisa, "AisaClient", lambda **kwargs: client)
+    monkeypatch.setattr(service, "_homepage_summary", no_summary)
+    monkeypatch.setattr(collect_mod, "SEMRUSH_DBS", ("us",))
+    service._suggest_cache.pop("wix.com", None)
+
+    asyncio.run(service.suggest_competitors("https://wix.com"))
+
+    assert client.competitor_calls == [("www.wix.com", "us")]
