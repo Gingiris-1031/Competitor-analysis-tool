@@ -2173,8 +2173,11 @@ async def admin_growth_audit_metrics(request: Request):
     }
 
 
-async def _list_auth_users() -> list[dict]:
-    """Every auth account as {id, email, created_at} (ISO string)."""
+async def _list_auth_users(strict: bool = False) -> list[dict]:
+    """Every auth account as {id, email, created_at} (ISO string).
+
+    strict: return [] instead of a partial list when the full REST read fails.
+    """
     users = []
     try:
         import httpx as _httpx
@@ -2182,6 +2185,8 @@ async def _list_auth_users() -> list[dict]:
         _sb_key = (os.environ.get("SUPABASE_SERVICE_KEY")
                    or os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
                    or "").strip()
+        if strict and not (_sb_url and _sb_key):
+            return []
         if _sb_url and _sb_key:
             _hdrs = {"apikey": _sb_key, "Authorization": f"Bearer {_sb_key}"}
             async with _httpx.AsyncClient(timeout=20) as _c:
@@ -2195,6 +2200,8 @@ async def _list_auth_users() -> list[dict]:
                     if _r.status_code != 200:
                         log.warning("auth list_users HTTP %s on page %s: %s",
                                     _r.status_code, _page, _r.text[:200])
+                        if strict:
+                            return []
                         break
                     _batch = (_r.json() or {}).get("users") or []
                     if not _batch:
@@ -2209,6 +2216,8 @@ async def _list_auth_users() -> list[dict]:
                         break
     except Exception as e:
         log.warning("user-metrics list_users via REST failed: %s — falling back to supabase-py", e)
+        if strict:
+            return []
         from modules.supabase_client import get_auth_supabase
         for u in (get_auth_supabase().auth.admin.list_users() or []):
             users.append({
@@ -2252,7 +2261,7 @@ async def admin_widget_stats(request: Request):
     from modules.supabase_client import get_supabase
     sb = get_supabase()
     purchases = await list_credit_events(widget_stats.PURCHASE_REASONS)
-    users = await _list_auth_users() if sb and purchases is not None else []
+    users = await _list_auth_users(strict=True) if sb and purchases is not None else []
     if not users:
         return JSONResponse({"error": "data source unavailable"}, status_code=503)
     plans = sb.table("profiles").select("id,plan_type").neq("plan_type", "free").execute().data or []
