@@ -4,7 +4,7 @@ Add a row per channel/creative. Codes are lowercase letters, digits and
 hyphens; targets must be site-relative so /go/ can never become an open redirect.
 """
 import re
-from urllib.parse import urlencode
+from urllib.parse import parse_qsl, urlencode, urlsplit
 
 _CODE = re.compile(r"^[a-z0-9-]{1,40}$")
 
@@ -33,10 +33,37 @@ LINKS: dict[str, str] = {
 }
 
 
-def resolve(code: str) -> str | None:
+def resolve(code: str, report: str | None = None, tag: str | None = None) -> str | None:
     if not _CODE.match(code or ""):
         return None
     target = LINKS.get(code)
-    if not target or not target.startswith("/") or target.startswith("//"):
+    if not target:
         return None
-    return target
+    parsed = urlsplit(target)
+    if (parsed.scheme or parsed.netloc or not parsed.path.startswith("/")
+            or parsed.path.startswith("//")):
+        return None
+    if not report and not tag:
+        return target
+
+    query = parse_qsl(parsed.query, keep_blank_values=True)
+    normalized_tag = (tag or "").lower()
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,39}", normalized_tag):
+        normalized_tag = ""
+
+    path = parsed.path
+    normalized_report = (report or "").lower()
+    if re.fullmatch(r"(gp|qs|oa|ga)-[a-z0-9]{6,32}", normalized_report):
+        if normalized_report.startswith("ga-"):
+            path = f"/share/audit/{normalized_report}"
+        else:
+            zh = parsed.path.startswith("/zh/")
+            path = "/zh/growth-plan.html" if zh else "/growth-plan.html"
+            report_query = [("job", normalized_report), ("shared", "1")]
+            if zh:
+                report_query.append(("lang", "zh"))
+            query = report_query + query
+    if normalized_tag:
+        query.append(("utm_term", normalized_tag))
+
+    return f"{path}?{urlencode(query)}" if query else path
