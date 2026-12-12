@@ -23,6 +23,7 @@ DATA = ROOT / "data/pseo/companies.json"
 ANALYSIS = ROOT / "data/pseo/analysis.json"
 SITE = "https://www.anyrival.com"
 TEARDOWN_SLUGS = ("cursor", "linear", "vercel")
+LEGACY_TEARDOWN_SLUGS = ("cursor",)
 SAMPLE = "/growth-plan.html?job=gp-a349d6d2a7&amp;shared=1"
 CATEGORIES = {
     "ai-coding-tools": ("AI coding tools", "AI app builders and coding assistants"),
@@ -187,6 +188,15 @@ body{background:var(--bg);color:var(--ink)}
 
 def page(rel: str, title: str, desc: str, canonical: str, body: str, schemas: list, tpl: str, indexable: bool) -> str:
     robots = "index,follow" if indexable else "noindex,follow"
+    footer = site_chrome.footer(False)
+    if tpl in ("reports", "lists"):
+        for slug in LEGACY_TEARDOWN_SLUGS:
+            footer = re.sub(
+                rf'<a\b[^>]*\bhref="/reports/{re.escape(slug)}\.html"[^>]*>(.*?)</a>',
+                r"\1",
+                footer,
+                flags=re.S,
+            )
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -222,7 +232,7 @@ def page(rel: str, title: str, desc: str, canonical: str, body: str, schemas: li
 <main data-seo-template="{tpl}" class="pseo">
 {body.replace("{tpl}", tpl)}
 </main>
-{site_chrome.footer(False)}
+{footer}
 <script src="/js/seo-cta.js?v=20261212" defer></script>
 </body>
 </html>
@@ -255,7 +265,17 @@ def category_companies(category, companies):
 
 def category_is_indexable(category, companies):
     rows = category_companies(category, companies)
-    return bool(rows) and all(c.get("reviewed_by") for c in rows)
+    return bool(rows) and all(
+        c.get("reviewed_by") or c["slug"] in TEARDOWN_SLUGS for c in rows
+    )
+
+
+def report_link(company, label=None, css_class=None):
+    label = company["name"] if label is None else label
+    if company["slug"] in LEGACY_TEARDOWN_SLUGS:
+        return e(label)
+    class_attr = f' class="{e(css_class)}"' if css_class else ""
+    return f'<a href="/reports/{e(company["slug"])}.html"{class_attr}>{e(label)}</a>'
 
 
 def comp_domain(name: str, names: dict) -> str | None:
@@ -414,7 +434,7 @@ def company_page(c, companies, analysis=None, keyword_shift=None) -> str:
     rows = []
     for x in c["competitors"]:
         cd = comp_domain(x["name"], names)
-        name_cell = (f'<a href="/reports/{names[x["name"]]["slug"]}.html">{e(x["name"])}</a>' if x["name"] in names else e(x["name"]))
+        name_cell = report_link(names[x["name"]], x["name"]) if x["name"] in names else e(x["name"])
         action = analyze_link(cd, f"Analyze {x['name']} →", "{tpl}", "table") if cd else ""
         rows.append(f"<tr><td>{name_cell}</td><td>{e(x['difference'])}</td><td>{action}</td></tr>")
     b.append(f"<table><thead><tr><th>Competitor</th><th>How it differs</th><th></th></tr></thead><tbody>{''.join(rows)}</tbody></table>")
@@ -444,7 +464,9 @@ def company_page(c, companies, analysis=None, keyword_shift=None) -> str:
     b.append(f"<h2>More {e(cat.lower())}</h2>")
     b.append(f'<p>Compare {n} with the rest of the category in <a href="/lists/{c["category"]}.html">{e(cat)}: traffic and growth compared</a>, '
              f'or browse all <a href="/reports/">sample reports</a>.</p>')
-    b.append('<ul class="related">' + "".join(f'<li><a href="/reports/{x["slug"]}.html">{e(x["name"])} growth analysis</a></li>' for x in peers) + "</ul>")
+    b.append('<ul class="related">' + "".join(
+        f'<li>{report_link(x, x["name"] + " growth analysis")}</li>' for x in peers
+    ) + "</ul>")
     b.append("<h2>Sources</h2>")
     b.append(f"<p>All figures were collected on {date} from the sources under each section. Missing data is left out, not guessed.</p>")
     b.append(cta_form("end", f"Run the same analysis on any website: enter a competitor and get its traffic sources, launches, pricing and a growth plan you can act on.",
@@ -536,7 +558,7 @@ def list_page(cat_slug, companies) -> str:
     rows = []
     for c in rows_c:
         best, gh = best_ph(c), c.get("github")
-        rows.append(f'<tr><td><a href="/reports/{c["slug"]}.html">{e(c["name"])}</a></td>'
+        rows.append(f'<tr><td>{report_link(c)}</td>'
                     f'<td class="num">{fmt(c["traffic"].get("monthly_visits"))}</td><td class="num">{signed(trends[c["slug"]])}</td>'
                     f'<td class="num">{("#" + str(best["rank"])) if best else "n/a"}</td><td class="num">{fmt(gh["stars"]) if gh else "n/a"}</td>'
                     f'<td>{e(c["pricing"]["from"] or "n/a")}</td><td>{analyze_link(domain(c["url"]), "Analyze →", "{tpl}", "table")}</td></tr>')
@@ -562,7 +584,10 @@ def list_page(cat_slug, companies) -> str:
         if c['pricing'].get('from'):
             p += f"Pricing starts at {e(c['pricing']['from'])}. "
         p += f"Compared with {e(comp['name'])}: {e(comp['difference'][0].lower() + comp['difference'][1:])}. "
-        b.append(f'<h3><a href="/reports/{c["slug"]}.html">{e(c["name"])}</a></h3><p>{p}<a href="/reports/{c["slug"]}.html">Full {e(c["name"])} analysis →</a></p>')
+        if c["slug"] in LEGACY_TEARDOWN_SLUGS:
+            b.append(f'<h3>{e(c["name"])}</h3><p>{p}</p>')
+        else:
+            b.append(f'<h3>{report_link(c)}</h3><p>{p}<a href="/reports/{c["slug"]}.html">Full {e(c["name"])} analysis →</a></p>')
     others = [k for k in CATEGORIES if k != cat_slug]
     b.append("<h2>Other categories</h2><ul class=\"related\">" + "".join(f'<li><a href="/lists/{k}.html">{e(CATEGORIES[k][0])}</a></li>' for k in others) + "</ul>")
     b.append(cta_form("end", "Run the same analysis on any competitor: traffic sources, launches, pricing and what to do next.",
@@ -572,7 +597,10 @@ def list_page(cat_slug, companies) -> str:
     desc = f"{cat} compared: US organic traffic, 12-month change, Product Hunt rank, GitHub stars and entry price for {', '.join(c['name'] for c in rows_c)}. Collected {date}."[:300]
     schemas = [
         {"@context": "https://schema.org", "@type": "ItemList", "name": title, "itemListElement": [
-            {"@type": "ListItem", "position": i + 1, "name": c["name"], "url": f"{SITE}/reports/{c['slug']}.html"} for i, c in enumerate(rows_c)]},
+            {"@type": "ListItem", "position": i + 1, "name": c["name"],
+             **({"url": f"{SITE}/reports/{c['slug']}.html"}
+                if c["slug"] not in LEGACY_TEARDOWN_SLUGS else {})}
+            for i, c in enumerate(rows_c)]},
         {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
             {"@type": "ListItem", "position": 1, "name": "Home", "item": SITE + "/"},
             {"@type": "ListItem", "position": 2, "name": "Reports", "item": SITE + "/reports/"},
@@ -658,7 +686,7 @@ def render_pseo_hub_block(companies, skipped):
         for company in category_companies(category, reviewed):
             rows.append(
                 '          <li class="flex flex-wrap items-baseline justify-between gap-x-3">'
-                f'<a href="/reports/{e(company["slug"])}.html" class="text-sm text-[color:var(--ink)] hover:underline">{e(company["name"])}</a>'
+                f'{report_link(company, css_class="text-sm text-[color:var(--ink)] hover:underline")}'
                 f'<small class="text-xs font-mono text-[color:var(--ink-muted)]">{e(domain(company["url"]))}</small>'
                 '</li>'
             )
