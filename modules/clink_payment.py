@@ -634,4 +634,3 @@ async def cancel_subscription(subscription_id: str, reason_code: str = "other_re
     return await _subscription_call("POST", f"/subscription/{subscription_id}/cancel",
                                     {"cancelReasonCode": code, "reason": code.replace("_", " "),
                                      "cancelImmediately": False})
-
