@@ -277,6 +277,41 @@ async def set_internal_cache(cache_key: str, value: dict, ttl_seconds: int) -> b
         return False
 
 
+async def claim_internal_cache(cache_key: str, value: dict, ttl_seconds: int) -> bool:
+    """Insert-only write: True for exactly one caller per key, False if the key exists or storage failed."""
+    if not enabled() or not cache_key or not isinstance(value, dict):
+        return False
+    expires_at = (datetime.now(timezone.utc) + timedelta(seconds=ttl_seconds)).isoformat()
+    try:
+        async with httpx.AsyncClient(timeout=_TIMEOUT) as c:
+            resp = await c.post(_records_url(INTERNAL_CACHE_TABLE),
+                                json=[{"cache_key": cache_key, "value": value, "expires_at": expires_at}],
+                                headers=_headers(write=True))
+            return resp.status_code < 300
+    except Exception as e:
+        log.debug("InsForge internal-cache claim failed: %s", e)
+        return False
+
+
+async def list_locked_previews(created_from: str, created_to: str, limit: int = 100) -> list[dict]:
+    """Growth-plan previews still waiting to be unlocked, created in [created_from, created_to], oldest first."""
+    if not enabled():
+        return []
+    try:
+        async with httpx.AsyncClient(timeout=_TIMEOUT) as c:
+            resp = await c.get(
+                _records_url(REPORTS_TABLE),
+                params={"report->report_v2->>status": "eq.locked", "report->report_v2->>preview": "eq.true",
+                        "and": f"(created_at.gte.{created_from},created_at.lte.{created_to})",
+                        "select": "id,user_id,created_at,report", "order": "created_at.asc", "limit": limit},
+                headers=_headers(),
+            )
+            return (resp.json() or []) if resp.status_code < 300 else []
+    except Exception as e:
+        log.error("locked preview list exception: %s", e)
+        return []
+
+
 async def save_scorecard(card_hash, user_id, domain, category,
                          inputs, result, competitors=None,
                          is_public=True, unlocked=False) -> bool:

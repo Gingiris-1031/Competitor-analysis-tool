@@ -104,8 +104,7 @@ class VisibleBrand(unittest.TestCase):
         self.assertEqual(server["name"], "io.github.Gingiris-1031/analook")
         self.assertEqual(server["websiteUrl"], "https://www.anyrival.com")
         self.assertIn("auth.analook.com", (ROOT / "static/js/auth.js").read_text(encoding="utf-8"))
-        self.assertIn("mail.analook.com", (ROOT / "modules/growth_audit_email.py").read_text(encoding="utf-8"))
-        self.assertIn('"Iris from AnyRival <', (ROOT / "modules/autopilot_worker.py").read_text(encoding="utf-8"))
+        self.assertIn('"Iris at AnyRival <notify@mail.anyrival.com>"', (ROOT / "modules/email_brand.py").read_text(encoding="utf-8"))
         self.assertIn("https://www.anyrival.com/?payment=success", (ROOT / "modules/clink_payment.py").read_text(encoding="utf-8"))
 
 

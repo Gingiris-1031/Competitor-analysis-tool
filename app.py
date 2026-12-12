@@ -9,7 +9,7 @@ import time
 log = logging.getLogger(__name__)
 from fastapi import FastAPI, Request, Response
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse, PlainTextResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel
 from traceroot import observe
 from typing import Optional
@@ -67,6 +67,8 @@ async def _analook_lifespan(app_):
     _init_tracing()
     from modules import insforge_client as _ic
     _sweeper = asyncio.create_task(_report_v2_sweeper()) if _ic.enabled() else None
+    from modules import preview_reminder as _pr
+    _reminders = asyncio.create_task(_pr.loop()) if _ic.enabled() and _pr.enabled() else None
     try:
         from modules.mcp_app import mcp as _mcp
         async with _mcp.session_manager.run():
@@ -81,6 +83,8 @@ async def _analook_lifespan(app_):
     finally:
         if _sweeper:
             _sweeper.cancel()
+        if _reminders:
+            _reminders.cancel()
         try:
             from modules.report_v2 import service as _report_v2
             await _report_v2.refund_unfinished()
@@ -1348,6 +1352,40 @@ def _mark_preview(job_id: str, found: dict, converted: bool):
     else:
         found["view"] = {**found["view"], "converted": converted}
         _write_report_v2(job_id, found["user_id"], found["view"], charge_id=found.get("charge_id"))
+
+
+_UNSUB_PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>AnyRival</title></head>
+<body style="margin:0;font-family:-apple-system,Arial,'PingFang SC',sans-serif;color:#000;background:#fff">
+<main style="max-width:520px;margin:64px auto;padding:32px;border:1px solid #000;border-radius:24px">
+<div style="height:4px;background:#C0D696;border-radius:2px;margin:0 0 20px"></div>
+<p style="font:700 26px Georgia,serif;margin:0 0 18px">AnyRival</p>
+<p style="line-height:1.7;margin:0 0 10px">{en}</p><p style="line-height:1.7;margin:0">{zh}</p>
+<p style="margin:22px 0 0"><a href="https://www.anyrival.com/" style="color:#000">www.anyrival.com</a></p></main></body></html>"""
+
+
+@app.api_route("/api/email/unsubscribe", methods=["GET", "POST"])
+async def email_unsubscribe(request: Request, t: str = ""):
+    """Footer link (GET) shows a confirm button; that button and Gmail/Yahoo one-click (POST) opt out at once."""
+    from modules import posthog_track, preview_reminder
+
+    user_id = preview_reminder.verify_token(t)
+    if not user_id:
+        return HTMLResponse(_UNSUB_PAGE.format(en="This unsubscribe link is not valid. Reply to any of our emails and we will remove you.",
+                                               zh="这个退订链接无效。回复任意一封我们的邮件，我们会帮你退订。"), status_code=400)
+    if request.method == "GET":
+        # Mail scanners prefetch links, so the footer link only confirms; the button (and one-click) POST.
+        form = (f'<form method="post" action="/api/email/unsubscribe?t={_html.escape(t, quote=True)}" style="margin:18px 0 0">'
+                '<button type="submit" style="background:#000;color:#fff;border:0;border-radius:999px;padding:12px 22px;'
+                'font-size:15px;font-weight:700;cursor:pointer">Unsubscribe · 退订</button></form>')
+        return HTMLResponse(_UNSUB_PAGE.format(en="Stop reminder emails from AnyRival?", zh="不再接收 AnyRival 的提醒邮件？" + form))
+    if not await preview_reminder.opt_out(user_id):
+        return HTMLResponse(_UNSUB_PAGE.format(en="We could not save this right now. Please try again in a minute.",
+                                               zh="暂时没能保存，请过一分钟再试。"), status_code=503)
+    posthog_track.track_server_event(user_id, "email_unsubscribed", {"campaign": preview_reminder.CAMPAIGN},
+                                     event_id=f"email_unsubscribed:{user_id}")
+    return HTMLResponse(_UNSUB_PAGE.format(en="You are unsubscribed. We will not send you reminder emails again.",
+                                           zh="已退订，我们不会再给你发提醒邮件。"))
 
 
 @app.post("/api/v2/growth-plan")
