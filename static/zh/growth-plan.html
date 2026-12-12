@@ -341,7 +341,7 @@
   }
 
   function start(jobId) {
-    history.replaceState(null, '', '?job=' + encodeURIComponent(jobId) + (SHARED ? '&shared=1' : '') + location.hash);
+    history.replaceState(null, '', '?' + new URLSearchParams([['job', jobId], ...(SHARED ? [['shared', '1']] : []), ...[...new URLSearchParams(location.search)].filter(([k]) => /^(utm_|lang$)/.test(k))]) + location.hash);
     $('gp-form').classList.add('gp-hidden');
     setStatus('已开始，正在采集公开数据');
     poll(jobId); timer = setInterval(() => poll(jobId), 5000);
