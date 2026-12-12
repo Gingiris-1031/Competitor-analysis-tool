@@ -554,14 +554,17 @@ _REPORT_LIST_FIELDS = (
 
 async def list_reports_for_user(user_id: str, limit: int = 50, *, offset: int = 0,
                                 all_statuses: bool = False) -> list[dict]:
-    """Newest first. ``all_statuses`` adds running and failed jobs plus the v2 type and status (account page)."""
+    """Newest first. ``all_statuses`` adds running and failed jobs plus the v2 type and status (account page).
+
+    Pages are 50 rows; callers ask for 51 to learn whether another page exists.
+    """
     if not enabled() or not user_id:
         return []
     params = {
         "user_id": f"eq.{user_id}",
         "status": "in.(completed,running,failed)" if all_statuses else "eq.completed",
         "select": _REPORT_LIST_FIELDS if all_statuses else "id,url,product_name,created_at,status",
-        "order": "created_at.desc", "limit": min(max(int(limit), 1), 50), "offset": max(int(offset), 0),
+        "order": "created_at.desc", "limit": min(max(int(limit), 1), 51), "offset": max(int(offset), 0),
     }
     try:
         async with httpx.AsyncClient(timeout=_TIMEOUT) as c:

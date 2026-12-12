@@ -175,3 +175,27 @@ class PagesTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class InsforgeReportPageSize(unittest.IsolatedAsyncioTestCase):
+    async def test_lookahead_row_is_not_capped_away(self):
+        from modules import insforge_client
+        seen = {}
+
+        class Resp:
+            status_code = 200
+            def json(self):
+                return []
+
+        class Client:
+            def __init__(self, *a, **k): pass
+            async def __aenter__(self): return self
+            async def __aexit__(self, *a): return False
+            async def get(self, url, params=None, headers=None):
+                seen.update(params)
+                return Resp()
+
+        with patch.object(insforge_client, "enabled", return_value=True), \
+             patch.object(insforge_client.httpx, "AsyncClient", Client):
+            await insforge_client.list_reports_for_user("u1", 51, all_statuses=True)
+        self.assertEqual(51, seen["limit"])
