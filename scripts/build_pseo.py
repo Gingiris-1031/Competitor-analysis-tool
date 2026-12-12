@@ -467,7 +467,7 @@ def list_page(cat_slug, companies) -> str:
     date = max(c["collected_at"] for c in rows_c)
     trends = {c["slug"]: trend(c)[0] for c in rows_c}
     growers = [c for c in rows_c if trends[c["slug"]] is not None]
-    fastest = max(growers, key=lambda c: trends[c["slug"]]) if growers else None
+    fastest = max(growers, key=lambda c: abs(trends[c["slug"]])) if growers else None
     leader = rows_c[0]
     names = by_name(companies)
     b = [f'<nav class="bc" aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/reports/">Reports</a> / <span aria-current="page">{e(cat)}</span></nav>',

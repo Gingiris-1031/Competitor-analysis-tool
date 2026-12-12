@@ -156,6 +156,29 @@ class PseoBuildTest(unittest.TestCase):
         self.assertFalse((self.root / "static/reports/alpha.html").exists())
         self.assertFalse((self.root / "static/sitemap-reports.xml").exists())
 
+    def test_list_page_lede_names_largest_absolute_change(self):
+        amplitude = self.company("amplitude", "Amplitude")
+        umami = self.company("umami", "Umami")
+        for company in (amplitude, umami):
+            company["category"] = "product-analytics"
+        amplitude["traffic"]["history"] = [
+            {"month": "2025-05", "etv": 1000, "keywords": 100},
+            {"month": "2026-05", "etv": 740, "keywords": 100},
+        ]
+        umami["traffic"]["history"] = [
+            {"month": "2025-05", "etv": 1000, "keywords": 100},
+            {"month": "2026-05", "etv": 40, "keywords": 100},
+        ]
+
+        with patch.object(build_pseo, "CATEGORIES", {
+            "product-analytics": ("Product analytics tools", "analytics tools"),
+        }):
+            doc = build_pseo.list_page("product-analytics", [amplitude, umami])
+
+        lede_start = doc.index('<p class="lede">')
+        lede = doc[lede_start:doc.index("</p>", lede_start)]
+        self.assertIn("Umami changed the most over 12 months (-96%).", lede)
+
     def test_current_teardown_slugs_are_skipped_without_json_files(self):
         companies = [self.company("cursor", "Cursor"), *self.companies[:2]]
         self.data.write_text(json.dumps(companies), encoding="utf-8")
