@@ -95,6 +95,8 @@ _CLAIM_EN = [
     (re.compile(r"最近 (\d+) 条帖子"), r"Last \1 posts"),
     (re.compile(r"Wayback 显示域名最早 (\S+)，但有 (\S+) 年快照空档,当前运营可能从 (\S+) 起,不是 (\S+)"),
      r"Wayback shows the domain first seen at \1, but with a \2-year snapshot gap; current operation likely started around \3, not \4"),
+    (re.compile(r"免费版：定价页未列出"), "Free plan: not listed on pricing page"),
+    (re.compile(r"试用：定价页未提及"), "Trial: not mentioned on pricing page"),
     (re.compile(r"(免费版|试用)：(有|无|True|False)"), lambda m: ("Free plan: " if m.group(1) == "免费版" else "Trial: ")
      + ("yes" if m.group(2) in ("有", "True") else "no")),
 ] + [(re.compile(re.escape(zh)), en) for zh, en in (

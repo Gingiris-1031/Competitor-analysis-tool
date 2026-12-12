@@ -352,10 +352,35 @@ class CollectWordingTests(unittest.TestCase):
         self.assertIn("首屏主张：Packaging you can trust", claim)
         self.assertFalse(any(i["kind"] == "site_history" and "Wayback" in i["claim"] for i in reg.items))
 
+    def test_pricing_page_absence_is_not_recorded_as_a_negative_fact(self):
+        from modules.report_v2 import chapters, collect
+        from modules import pricing
+
+        data = {
+            "found": True,
+            "model": "subscription",
+            "free_plan": False,
+            "free_trial": False,
+            "tiers": [{"name": "Basic", "price_monthly": "$17"}],
+            "source_url": "https://wix.com/pricing",
+        }
+        reg = Registry("2026-12-10")
+        with mock.patch.object(pricing, "analyze_pricing", mock.AsyncMock(return_value=data)):
+            asyncio.run(collect._pricing(reg, {"name": "Wix", "url": "https://wix.com"}))
+
+        claim = reg.items[0]["claim"]
+        self.assertIn("免费版：定价页未列出", claim)
+        self.assertIn("试用：定价页未提及", claim)
+        self.assertNotIn("免费版：无", claim)
+        a1 = next(chapter[4] for chapter in chapters.A_CHAPTERS if chapter[0] == "A1")
+        self.assertIn("定价页未列出免费档", a1)
+
     def test_english_evidence_has_no_chinese_labels(self):
         from modules.report_v2.quick import claim_label
         out = claim_label("收费模式：subscription｜免费版：无｜试用：有｜Basic: 月付 9.99，年付折合 8.99", "en")
         self.assertEqual(out, "Pricing model: subscription | Free plan: no | Trial: yes | Basic: monthly 9.99, billed annually per month 8.99")
+        self.assertEqual(claim_label("免费版：定价页未列出", "en"), "Free plan: not listed on pricing page")
+        self.assertEqual(claim_label("试用：定价页未提及", "en"), "Trial: not mentioned on pricing page")
         out = claim_label("2007-03-29 存档：标题：notion.com｜结构：导航栏: Home / Pricing, 💰 定价页面, 🏢 企业 Logo 墙, 📝 用户案例/评价", "en")
         self.assertEqual(out, "2007-03-29 snapshot: Title: notion.com | Structure: Nav: Home / Pricing, 💰 Pricing page, 🏢 Customer logo wall, 📝 Case studies / testimonials")
         out = claim_label("客户未提供自己的项目：我方的技术栈、许可证、语言版本、功能和上手步骤都未知，草稿用方括号占位符，不能借用对标项目的属性", "en")

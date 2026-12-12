@@ -166,10 +166,11 @@ async def _pricing(reg: Registry, ent: dict):
                 continue
             annual = f"，年付折合 {t.get('price_annual_monthly')}" if t.get("price_annual_monthly") else ""
             tiers.append(f"{t.get('name')}: 月付 {t.get('price_monthly')}{annual}")
-    yes_no = lambda v: "有" if v else "无"
+    free_plan = "有" if data.get("free_plan") else "定价页未列出"
+    free_trial = "有" if data.get("free_trial") else "定价页未提及"
     prefix = _scope_prefix(ent) if scoped and not page_specific else ""
     source_url = data.get("source_url") or (ent["page"] if page_specific else ent["url"])
-    reg.add(ent["name"], "pricing", prefix + f"收费模式：{data.get('model')}｜免费版：{yes_no(data.get('free_plan'))}｜试用：{yes_no(data.get('free_trial'))}｜"
+    reg.add(ent["name"], "pricing", prefix + f"收费模式：{data.get('model')}｜免费版：{free_plan}｜试用：{free_trial}｜"
             + "；".join(tiers[:6]), source_url, source="定价页实抓")
 
 
