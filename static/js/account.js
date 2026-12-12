@@ -156,6 +156,7 @@
         ? t(num(quota) + ' credits each month', '每月 ' + num(quota) + ' 积分')
         : t('Pay as you go', '按需充值');
       $('acct-upgrade').hidden = me.plan_type === 'pro' || me.plan_type === 'team';
+      if (me.plan_type === 'pro' || me.plan_type === 'team') loadSubscription(token);
       $('acct-afford').textContent = afford(bal, results[2].tasks);
       $('acct-usage').innerHTML = usage.length
         ? usage.map(row).join('')
@@ -164,6 +165,49 @@
     } catch (e) {
       show('acct-signed-out');
     }
+  }
+
+  function day(ms) {
+    return new Date(Number(ms)).toLocaleDateString(zh ? 'zh-CN' : 'en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+  }
+
+  function showSubscription(sub) {
+    var renew = $('acct-renew'), cancel = $('acct-cancel');
+    if (!sub) {
+      renew.textContent = t('To cancel your subscription, email iris.wei@gingiris.com and we will cancel it the same day.',
+        '要取消订阅，请发邮件到 iris.wei@gingiris.com，我们当天处理。');
+      renew.hidden = false; cancel.hidden = true; return;
+    }
+    if (!sub.current_period_end) { renew.hidden = true; cancel.hidden = false; return; }
+    var end = day(sub.current_period_end);
+    renew.textContent = sub.cancel_at_period_end
+      ? t('Cancelled. Your plan stays active until ' + end + ' and will not renew. Credits you already have stay in your balance.',
+          '已取消。套餐用到 ' + end + '，之后不再续费；已有的积分留在余额里。')
+      : t('Renews on ' + end + '.', '下次续费：' + end + '。');
+    renew.hidden = false;
+    cancel.hidden = !!sub.cancel_at_period_end;
+  }
+
+  async function loadSubscription(token) {
+    try { showSubscription((await get('/api/billing/subscription', token)).subscription); } catch (e) { showSubscription(null); }
+  }
+
+  async function cancelSubscription() {
+    var token = window._analookAuth && window._analookAuth.getToken && window._analookAuth.getToken();
+    if (!token) return;
+    var ok = confirm(t('Cancel your subscription? You keep your plan and monthly credits until the end of the period you paid for. After that it will not renew. The current period is not refunded, and credits already in your balance never expire.',
+      '确定取消订阅？本期已付费的套餐和积分照常用到期末，之后不再续费。本期费用不退，余额里已有的积分永不过期。'));
+    if (!ok) return;
+    var btn = $('acct-cancel'); btn.disabled = true;
+    try {
+      var r = await fetch('/api/billing/cancel', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ reason: 'other_reasons' }) });
+      var j = await r.json().catch(function () { return {}; });
+      if (!r.ok) throw new Error(j.error);
+      showSubscription(j.subscription);
+      window.analookTrack && window.analookTrack('subscription_cancel_clicked', { result: 'ok' });
+    } catch (e) {
+      alert(t('Cancellation did not go through. Email iris.wei@gingiris.com and we will cancel it the same day.', '取消没有成功。请发邮件到 iris.wei@gingiris.com，我们当天处理。'));
+    } finally { btn.disabled = false; }
   }
 
   var current = null;
@@ -176,6 +220,7 @@
   document.addEventListener('DOMContentLoaded', function () {
     $('acct-signin').addEventListener('click', function () { window._analookAuth && window._analookAuth.showModal(); });
     $('acct-signout').addEventListener('click', async function () { await window._analookAuth.logout(); location.href = P + '/'; });
+    $('acct-cancel').addEventListener('click', cancelSubscription);
     $('acct-reports-more').addEventListener('click', function () { if (reportsToken) loadReports(reportsToken, true); });
     var redeem = $('acct-redeem');
     if (redeem) redeem.addEventListener('click', function () { var b = document.getElementById('redeem-code-btn'); if (b) b.click(); });

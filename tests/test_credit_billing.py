@@ -422,6 +422,40 @@ class ClinkWebhookTests(unittest.IsolatedAsyncioTestCase):
         await self.cp.handle_webhook_event(self.ev("order.succeeded", plan="pro", sessionId="s2", invoiceId="i2"))
         self.assertEqual(700, self.balance["u1"])
 
+    async def test_subscription_grant_records_the_subscription_from_its_invoice(self):
+        # order.succeeded as Clink documents it: invoiceId and customerId, no subscriptionId.
+        order = {"orderId": "o9", "type": "recurring", "invoiceId": "i9", "customerId": "cus_1",
+                 "customerEmail": "a@b.c", "productId": "prod_pro", "priceId": "price_pro", "status": "SUCCEEDED",
+                 "metadata": {"user_id": "u1", "product_key": "pro"}}
+        seen, urls = [], []
+        real = __import__("modules.insforge_client", fromlist=["x"]).insert_account_credit_event
+
+        async def capture(profile, delta, reason, *, source_event_id=None, metadata=None):
+            seen.append((reason, metadata))
+            return await real(profile, delta, reason, source_event_id=source_event_id, metadata=metadata)
+
+        class Resp:
+            status_code = 200
+            content = b"x"
+            def json(self):
+                return {"code": 200, "data": {"invoiceId": "i9", "subscriptionId": "sub_9", "customerId": "cus_1"}}
+
+        class Client:
+            def __init__(self, *a, **k): pass
+            async def __aenter__(self): return self
+            async def __aexit__(self, *a): return False
+            async def get(self, url, headers=None):
+                urls.append(url)
+                return Resp()
+
+        with patch("modules.insforge_client.insert_account_credit_event", capture), \
+             patch.object(self.cp, "_get_api_key", return_value="k"), \
+             patch.object(self.cp, "_headers", return_value={}), \
+             patch.object(self.cp.httpx, "AsyncClient", Client):
+            await self.cp.handle_webhook_event({"id": "evt_o9", "type": "order.succeeded", "data": {"object": order}})
+        self.assertTrue(urls[0].endswith("/subscription/invoice/i9"))
+        self.assertEqual(("subscription_credit_grant", "sub_9"), (seen[0][0], seen[0][1].get("subscription_id")))
+
     async def test_cancel_keeps_balance(self):
         self.balance["u1"] = 120
         await self.cp.handle_webhook_event(self.ev("subscription.cancelled", plan="pro"))

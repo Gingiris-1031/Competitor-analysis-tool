@@ -20,6 +20,15 @@ change, and what happened afterwards. Fill in "After" when the result is in.
 - **Change:** `modules/email_brand.py` is the shared look (green rule, text wordmark, one bordered card, black button, no images, no web fonts, plain-text part) and sender `Iris at AnyRival <notify@mail.anyrival.com>`, Reply-To iris.wei@gingiris.com. Growth Audit ready, Autopilot weekly and Autopilot no-credit emails use it; the partner and ops alerts move to mail.anyrival.com. `modules/preview_reminder.py` checks every 5 minutes and emails a registered user about 30 minutes after a growth-plan preview if it is still locked: at most one per preview and one per user per 7 days; skipped after unlock, refund, opt-out, or when the user already owns that full plan; no countdown, discount or "(AD)". Links: open the preview (`src=preview_reminder`), the Lovable vs Bolt sample, a P.S. partner link, unsubscribe (GET and one-click POST). Resend open and click tracking stay off; events are `preview_reminder_sent`, `email_link_clicked`, `email_unsubscribed`. It stays off until `PREVIEW_REMINDER_SINCE` and `EMAIL_POSTAL_ADDRESS` are set.
 - **After:** (clicks, unlocks, payments, unsubscribes and complaints four weeks after launch)
 
+## D13 · 2026-12-12 · Credit top-ups first; subscriptions cancel at period end
+
+- **Decision (Iris):** "我估计咱们大部分用户应该都会直接充值credit 我建议可以把充值credit这个部分强调一下", then "可以的" to: top-ups first on pricing, top-up as the main paywall action, and the industry cancellation rule.
+- **Data:** PostHog, last 30 days: 12 paywall views by 5 people, 1 checkout started, 0 purchases. Ahrefs, Semrush, Similarweb and SpyFu all let users cancel anytime; the plan runs to the end of the paid period and the current period is not refunded (SpyFu refunds within 30 days, Semrush within 7 days of first purchase).
+- **Change:** The pricing hero shows the four top-up packs ("Buy credits, no subscription", never expire); subscriptions move below as "Use it every month? Subscribe and save". The locked-preview paywall links to top-ups. The account page shows the renewal date and a Cancel subscription button that calls Clink `POST /subscription/{id}/cancel` with `cancelImmediately: false`; the subscription ID is now recorded on each subscription credit grant. FAQ: cancel anytime, plan stays active to period end, current period not refunded, bought credits never expire.
+- **After:** (paywall → checkout rate and top-up vs subscription share four weeks after release)
+
+---
+
 ## D12 · 2026-12-12 · Rename Analook to AnyRival (www.anyrival.com)
 
 - **Decision (Iris):** "确定改名", then "改名叫 AnyRival了".
