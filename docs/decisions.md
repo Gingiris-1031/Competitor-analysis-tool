@@ -13,6 +13,14 @@ change, and what happened afterwards. Fill in "After" when the result is in.
 
 ---
 
+## D17 · 2026-12-12 · Shareable v2 reports and per-product short links
+
+- **Decision (Iris):** "把 /report/qs-xxx 开放成公开页（或加个分享开关），再让 /go/ 短链支持 query 透传（/go/x-zh?u=notion-1212）。这样每个产品一条独立短链，既能看到报告，又能按内容追踪"
+- **Change:** `/report/` routes for v2 growth-plan IDs redirect to the shared growth-plan view; the existing `ga-` audit redirect stays unchanged. On `/go/`, `u` becomes `utm_term` because PostHog drops non-`utm_*` query parameters; `r` lands on that report's shared page. Sharing remains opt-in through the existing Pro share toggle; reports are not public by default.
+- **After:** (measure visits and report views by short-link content tag)
+
+---
+
 ## D16 · 2026-12-12 · MCP can create no-login share links
 
 - **Decision (Iris):** 「这个你搞一下」, answering: the share endpoint only accepted a web sign-in, not an MCP key, which broke the "recipient opens the report without signing in" DM flow.
