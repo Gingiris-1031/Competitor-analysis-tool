@@ -187,15 +187,12 @@ def test_brand_without_url_uses_market_database_or_us(monkeypatch):
 
 def test_english_claim_labels_translate_report_scope_and_database_text():
     claim = (
-        "【github.com 整站数据：包含该域名下所有产品，不只是 https://github.com/features/copilot 这个产品页】"
+        "【github.com 整站数据，不只是 /features/copilot】 "
         "自然关键词 10 个；本报告所有竞品都用 US 库对比；与Atlassian使用同一个 US 库，数字可直接对比"
     )
     translated = claim_label(claim, "en")
 
-    assert (
-        "github.com whole-site data: includes all products on this domain, not only the product page "
-        "https://github.com/features/copilot"
-    ) in translated
+    assert "[github.com whole-site data, not only /features/copilot] " in translated
     assert "all competitors in this report use the US database for comparison" in translated
     assert "uses the same US database as Atlassian, so the figures can be compared directly" in translated
     assert not any("\u4e00" <= char <= "\u9fff" for char in translated)
@@ -253,11 +250,14 @@ def test_scoped_entity_fetches_product_page_and_marks_parent_domain_data(monkeyp
     assert page in fetched
     assert result["entities"][1]["page"] == page
     jira_items = [item for item in result["registry"].items if item["entity"] == "Atlassian (incl. Jira)"]
-    prefix = f"【atlassian.com 整站数据：包含该域名下所有产品，不只是 {page} 这个产品页】"
+    prefix = "【atlassian.com 整站数据，不只是 /software/jira】"
     scoped_items = [item for item in jira_items if item["kind"] in
                     {"seo", "keywords", "seo_competitors", "channels"}]
     assert {"seo", "keywords", "seo_competitors", "channels"} <= {item["kind"] for item in scoped_items}
     assert all(item["claim"].startswith(prefix) for item in scoped_items)
+    seo_row = next(item for item in scoped_items if item["kind"] == "seo")
+    appendix_claim = claim_label(seo_row["claim"], "en")[:140]
+    assert "organic keywords 5" in appendix_claim
     site_item = next(item for item in jira_items if item["kind"] == "site_current")
     assert site_item["url"] == page
     assert not any(item["kind"] == "site_history" for item in jira_items)
@@ -323,7 +323,7 @@ def test_scoped_social_evidence_is_marked_as_parent_wide(monkeypatch):
     site = asyncio.run(_site(reg, ent))
     asyncio.run(_social(reg, ent, FakeSocialClient(), site))
 
-    prefix = f"【github.com 整站数据：包含该域名下所有产品，不只是 {page} 这个产品页】"
+    prefix = "【github.com 整站数据，不只是 /features/copilot】"
     social_items = [item for item in reg.items if item["kind"] in {"social_links", "social_x", "posts"}]
     assert {item["kind"] for item in social_items} == {"social_links", "social_x", "posts"}
     assert all(item["claim"].startswith(prefix) for item in social_items)

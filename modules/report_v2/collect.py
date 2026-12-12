@@ -17,7 +17,8 @@ def domain_of(url: str) -> str:
 def _scope_prefix(ent: dict) -> str:
     if not ent.get("page"):
         return ""
-    return f"【{domain_of(ent['url'])} 整站数据：包含该域名下所有产品，不只是 {ent['page']} 这个产品页】 "
+    path = urlparse(ent["page"]).path.rstrip("/") or "/"
+    return f"【{domain_of(ent['url'])} 整站数据，不只是 {path}】 "
 
 
 def _handle(value) -> str:
