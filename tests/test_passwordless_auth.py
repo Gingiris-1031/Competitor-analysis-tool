@@ -19,6 +19,16 @@ class PasswordlessAuthTests(unittest.TestCase):
     def test_google_login_kept(self):
         self.assertIn("provider: 'google'", AUTH_JS)
 
+    def test_handoff_opens_after_auth_module_initializes(self):
+        code_email = AUTH_JS.index("let _codeEmail = '';")
+        first_open_call = AUTH_JS.index("_openModal();")
+        handoff_open = AUTH_JS.index("if (_handoffNoSession && !session?.user)")
+        bind_events = AUTH_JS.index("_bindEvents();")
+
+        self.assertLess(code_email, first_open_call)
+        self.assertLess(code_email, handoff_open)
+        self.assertGreater(handoff_open, bind_events)
+
     def test_workspace_pages_use_shared_modal(self):
         for page in ("static/workspace.html", "static/zh/workspace.html"):
             html = (ROOT / page).read_text(encoding="utf-8")

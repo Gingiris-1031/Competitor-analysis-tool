@@ -116,16 +116,38 @@ function _savePendingPlan() {
     } catch (_) {}
 }
 function _restorePendingPlan() {
+    let raw;
     try {
-        const p = JSON.parse(localStorage.getItem(_PENDING_PLAN_KEY) || 'null');
-        localStorage.removeItem(_PENDING_PLAN_KEY);
-        if (!p || Date.now() - p.at > 30 * 60 * 1000) return false;
-        const urlInput = document.getElementById('url-input');
-        const compInput = document.getElementById('competitor-input');
-        if (urlInput && p.url && !urlInput.value.trim()) { urlInput.value = p.url; _syncUrlPrefix(); }
-        if (compInput && p.competitors) compInput.value = p.competitors;
-        return !!(p.url && p.competitors);
+        raw = localStorage.getItem(_PENDING_PLAN_KEY);
     } catch (_) { return false; }
+    if (!raw) return false;
+
+    let p;
+    try {
+        p = JSON.parse(raw);
+    } catch (_) {
+        try { localStorage.removeItem(_PENDING_PLAN_KEY); } catch (_) {}
+        return false;
+    }
+    if (!p || typeof p !== 'object' || Array.isArray(p) || !Number.isFinite(p.at)) {
+        try { localStorage.removeItem(_PENDING_PLAN_KEY); } catch (_) {}
+        return false;
+    }
+    if (Date.now() - p.at > 30 * 60 * 1000) {
+        try { localStorage.removeItem(_PENDING_PLAN_KEY); } catch (_) {}
+        return false;
+    }
+
+    const urlInput = document.getElementById('url-input');
+    const compInput = document.getElementById('competitor-input');
+    if (!urlInput || !compInput || !p.url || !p.competitors) return false;
+
+    const currentUrl = urlInput.value.trim();
+    const savedUrl = normalizeUrl(p.url);
+    if (!savedUrl || (currentUrl && normalizeUrl(currentUrl) !== savedUrl)) return false;
+    if (!currentUrl) { urlInput.value = p.url; _syncUrlPrefix(); }
+    compInput.value = p.competitors;
+    return true;
 }
 
 // The visible `https://` prefix is helpful when someone types a domain, but
@@ -331,6 +353,8 @@ async function startAnalysis() {
         window._analookAuth.showModal();
         return;
     }
+
+    try { localStorage.removeItem(_PENDING_PLAN_KEY); } catch (_) {}
 
     const rawUrl = document.getElementById('url-input').value.trim();
     const normalized = isOssAttributionMode() ? normalizeGithubRepo(rawUrl) : normalizeUrl(rawUrl);
