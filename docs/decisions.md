@@ -13,6 +13,15 @@ change, and what happened afterwards. Fill in "After" when the result is in.
 
 ---
 
+## D19 · 2026-12-12 · v2 统一竞品 Semrush 国家库并标注整站产品范围
+
+- **Decision (Iris):** 「同一份对比里，所有竞品都用被分析产品所在国家的库（这里是美国），然后重跑 Vercel 这份。这是引擎的问题，以后别的报告也会碰到。」；「竞品名写成「GitHub（含 Copilot）」，标明流量是 github.com 整站的」
+- **Data:** Per-domain Semrush selection can mix country-database baselines within one comparison; a product page's domain-wide traffic and SEO evidence is not product-specific, and older domain archives can predate the product.
+- **Change:** Resolve one Semrush database from the brand and use it for every entity; retain product pages alongside parent-domain URLs, label whole-domain evidence, and exclude unrelated or pre-product archives from product history.
+- **After:** (verify on the next approved report; no real report was run for this fix)
+
+---
+
 ## D17 · 2026-12-12 · Shareable v2 reports and per-product short links
 
 - **Decision (Iris):** "把 /report/qs-xxx 开放成公开页（或加个分享开关），再让 /go/ 短链支持 query 透传（/go/x-zh?u=notion-1212）。这样每个产品一条独立短链，既能看到报告，又能按内容追踪"

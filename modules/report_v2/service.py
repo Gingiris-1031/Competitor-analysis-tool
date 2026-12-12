@@ -86,7 +86,12 @@ def _entity(url: str, name: str | None = None) -> dict | None:
     if parsed.scheme not in ("http", "https") or "." not in parsed.netloc:
         return None
     host = parsed.netloc.lower().removeprefix("www.")
-    return {"name": (name or "").strip() or host.split(".")[0].capitalize(), "url": f"{parsed.scheme}://{parsed.netloc}"}
+    url = f"{parsed.scheme}://{parsed.netloc}"
+    ent = {"name": (name or "").strip() or host.split(".")[0].capitalize(), "url": url}
+    path = parsed.path.rstrip("/")
+    if path:
+        ent["page"] = url + path + (f"?{parsed.query}" if parsed.query else "")
+    return ent
 
 
 _GENERIC_DOMAINS = {

@@ -14,6 +14,12 @@ def domain_of(url: str) -> str:
     return host.lower().removeprefix("www.")
 
 
+def _scope_prefix(ent: dict) -> str:
+    if not ent.get("page"):
+        return ""
+    return f"【{domain_of(ent['url'])} 整站数据：包含该域名下所有产品，不是{ent['name']}单个产品的数据】 "
+
+
 def _handle(value) -> str:
     url = value.get("url") if isinstance(value, dict) else str(value or "")
     m = re.search(r"(?:twitter|x)\.com/([A-Za-z0-9_]{1,15})", url or "")
@@ -36,7 +42,16 @@ async def _timed(coro, seconds):
 async def _site(reg: Registry, ent: dict):
     from modules.website import analyze_website
     name, url = ent["name"], ent["url"]
-    data, err = await _timed(analyze_website(url), 70)
+    page = ent.get("page")
+    scoped = bool(page)
+    dom = domain_of(url)
+    if scoped:
+        reg.gap(name, "scope", f"{name} 的官网是 {page}，流量、关键词、SEO 数据只能按 {dom} 整站取得",
+                f"正文写这些数据时必须写成「{dom} 整站」，不能写成{name}的优势或规模")
+        reg.gap(name, "site_history", f"{name} 是 {dom} 下的一个产品页，域名历史存档属于 {dom} 整站，不作为{name}的历史",
+                f"A3 版本对比只能用当前页面；不能把 {dom} 早年的转型或打法写成{name}的")
+    fetch_url = page or url
+    data, err = await _timed(analyze_website(fetch_url), 70)
     if err or not isinstance(data, dict):
         reg.gap(name, "site_current", f"我方抓取官网失败（{err}），不代表网站打不开", "A1/A3 置信度下降")
         return {}
@@ -52,26 +67,65 @@ async def _site(reg: Registry, ent: dict):
                  ("区块数", cur.get("section_count")), ("结构", ", ".join(map(str, (cur.get("structure_summary") or [])[:10]))),
                  ("导航", ", ".join(map(str, nav))), ("页面具备", ", ".join(feats))]
         # A field we could not read is left out, so it is never reported as missing from the site.
-        reg.add(name, "site_current", "｜".join(f"{k}：{v}" for k, v in parts if _known(v)), url, source="官网实抓")
+        reg.add(name, "site_current", "｜".join(f"{k}：{v}" for k, v in parts if _known(v)), fetch_url, source="官网实抓")
     social = cur.get("social_links") or {}
     if social:
         links = {p: (v.get("url") if isinstance(v, dict) else v) for p, v in social.items()}
         reg.add(name, "social_links", "官网挂出的官方账号：" + "；".join(f"{p}: {u}" for p, u in links.items()),
-                url, source="官网页脚/导航链接")
-    kept = 0
-    for snap in data.get("deep_timeline") or []:
-        if blocked_reason(snap.get("title"), snap.get("slogan"), snap.get("meta_description")):
-            continue
-        kept += 1
+                fetch_url, source="官网页脚/导航链接")
+    if scoped:
+        return {"social": social}
+
+    snapshots = data.get("deep_timeline") or []
+
+    def date_key(value):
+        return re.sub(r"\D", "", str(value or "")[:10])
+
+    owner_key = date_key(data.get("current_owner_since"))
+    owner_filtered = [
+        snap for snap in snapshots
+        if date_key(snap.get("date"))
+        and (not owner_key or date_key(snap.get("date")) >= owner_key)
+    ]
+    tokens = {
+        token for text in (name, dom.split(".", 1)[0])
+        for token in re.findall(r"[a-z0-9]+", text.lower()) if len(token) >= 3
+    }
+    matching = []
+    for snap in owner_filtered:
+        text = " ".join(str(snap.get(field) or "") for field in ("title", "slogan", "meta_description")).lower()
+        if any(token in text for token in tokens):
+            matching.append(snap)
+    if matching:
+        earliest_match = min(date_key(snap.get("date")) for snap in matching)
+        kept = [
+            snap for snap in owner_filtered
+            if date_key(snap.get("date")) >= earliest_match
+            and not blocked_reason(snap.get("title"), snap.get("slogan"), snap.get("meta_description"))
+        ]
+        dropped = sum(
+            1 for snap in snapshots
+            if not date_key(snap.get("date"))
+            or (owner_key and date_key(snap.get("date")) < owner_key)
+            or date_key(snap.get("date")) < earliest_match
+        )
+    else:
+        kept = []
+        dropped = len(snapshots)
+    if dropped:
+        reg.gap(name, "site_history", f"{dropped} 份更早的 {dom} 存档内容与{name}无关（可能属于域名前任所有者），已排除",
+                f"不能把这些年份写成{name}的历史")
+    for snap in kept:
         reg.add(name, "site_history",
                 f"{snap.get('date')} 存档：标题：{snap.get('title')}｜首屏主张：{snap.get('slogan')}｜"
                 f"区块数：{snap.get('section_count')}｜结构：{', '.join(map(str, (snap.get('structure_summary') or [])[:8]))}",
                 snap.get("archive_url") or "", date=str(snap.get("date") or "")[:10], source="Wayback 存档")
     if not kept:
         reg.gap(name, "site_history", "没有可用的历史存档（或存档均为验证页/停放页）", "A3 版本对比只能用当前版本")
-    if _known(data.get("first_seen")) and str(data["first_seen"])[:10] < reg.audit_date:
-        reg.add(name, "site_history", f"Wayback 最早有效存档：{data.get('first_seen')}（不等于上线日期）"
-                + (f"；{data.get('ownership_note')}" if data.get("ownership_note") else ""),
+    if kept:
+        earliest = min(kept, key=lambda snap: date_key(snap.get("date")))
+        first_kept_date = str(earliest.get("date") or "")[:10]
+        reg.add(name, "site_history", f"Wayback 最早有效存档：{first_kept_date}（不等于上线日期）",
                 f"https://web.archive.org/web/*/{domain_of(url)}", source="Wayback 索引", confidence="medium")
     return {"social": social}
 
@@ -112,7 +166,7 @@ async def _traffic(reg: Registry, ent: dict, client: aisa.AisaClient):
         return
     src = "Similarweb（经 AIsa，全球，第三方估算）"
     total = sum(r["visits"] for r in rows)
-    reg.add(ent["name"], "channels", f"{month} 全渠道月访问估算 {round(total):,}；渠道占比：" + "；".join(
+    reg.add(ent["name"], "channels", _scope_prefix(ent) + f"{month} 全渠道月访问估算 {round(total):,}；渠道占比：" + "；".join(
         f"{r['channel']} {r['share']:.1%}（{round(r['visits']):,}）" for r in rows),
         f"https://www.similarweb.com/website/{dom}/#traffic-sources", date=month, source=src, confidence="medium")
 
@@ -151,29 +205,56 @@ async def best_semrush_db(client: aisa.AisaClient, dom: str, market_db: str | No
     return db, ov, answered
 
 
-async def _seo(reg: Registry, ent: dict, client: aisa.AisaClient, market_db: str | None):
+async def _seo(reg: Registry, ent: dict, client: aisa.AisaClient, report_db: str, *,
+               probe: tuple | None = None, brand_name: str = ""):
     dom = domain_of(ent["url"])
-    db, ov, dbs = await best_semrush_db(client, dom, market_db)
-    if not db and not dbs:
-        reg.gap(ent["name"], "seo", "Semrush 查询没有完成，不知道这个域名有没有被收录",
-                "SEO 现状只能用官网和网页搜索推断，不能写成「没有搜索数据」或「0 流量」")
-        return
-    if not db:
-        reg.gap(ent["name"], "seo", f"Semrush {len(dbs)} 个国家库（{'、'.join(d.upper() for d in dbs[:3])} 等）都没有收录这个域名的自然搜索词，"
-                "只说明体量低于第三方收录门槛，不代表没有搜索流量", "SEO 现状只能用官网和网页搜索推断，不能写成「没有搜索数据」或「0 流量」")
-        return
+    if probe is not None:
+        db, ov, dbs = probe
+        if not db and not dbs:
+            reg.gap(ent["name"], "seo", "Semrush 查询没有完成，不知道这个域名有没有被收录",
+                    "SEO 现状只能用官网和网页搜索推断，不能写成「没有搜索数据」或「0 流量」")
+            return
+        if not db:
+            reg.gap(ent["name"], "seo", f"Semrush {len(dbs)} 个国家库（{'、'.join(d.upper() for d in dbs[:3])} 等）都没有收录这个域名的自然搜索词，"
+                    "只说明体量低于第三方收录门槛，不代表没有搜索流量",
+                    "SEO 现状只能用官网和网页搜索推断，不能写成「没有搜索数据」或「0 流量」")
+            return
+    else:
+        db = report_db
+        ov, err = await client.seo_overview(dom, db)
+        if err and err != "empty":
+            reg.gap(ent["name"], "seo", "Semrush 查询没有完成，不知道这个域名有没有被收录",
+                    "SEO 现状只能用官网和网页搜索推断，不能写成「没有搜索数据」或「0 流量」")
+            return
+        if err == "empty" or not ov or _num(ov.get("Organic Keywords")) <= 0:
+            if ent.get("role") == "competitor":
+                reg.gap(ent["name"], "seo",
+                        f"Semrush {db.upper()} 库没有收录 {dom} 的自然搜索词；为了和{brand_name}可比，没有换用其他国家库",
+                        "该竞品的 SEO 只能用官网和网页搜索推断，不能写成「没有搜索数据」或「0 流量」")
+            else:
+                reg.gap(ent["name"], "seo", f"Semrush {db.upper()} 库没有收录这个域名的自然搜索词",
+                        "SEO 现状只能用官网和网页搜索推断，不能写成「没有搜索数据」或「0 流量」")
+            return
+        dbs = []
+
     src = f"Semrush（经 AIsa，{db.upper()} 库，第三方估算）"
     link = f"https://www.semrush.com/analytics/overview/?q={dom}&db={db}"
-    reg.add(ent["name"], "seo", f"自然关键词 {ov.get('Organic Keywords')} 个；自然流量估算 {ov.get('Organic Traffic')}/月；"
+    if ent.get("role") == "brand":
+        comparison = (f"按 {len(dbs)} 个国家库比较，这个域名在 {db.upper()} 库数据最多；"
+                      f"本报告所有竞品都用 {db.upper()} 库对比")
+    else:
+        comparison = f"与{brand_name}使用同一个 {db.upper()} 库，数字可直接对比"
+    prefix = _scope_prefix(ent)
+    reg.add(ent["name"], "seo", prefix + f"自然关键词 {ov.get('Organic Keywords')} 个；自然流量估算 {ov.get('Organic Traffic')}/月；"
             f"流量价值 ${ov.get('Organic Cost')}；付费关键词 {ov.get('Adwords Keywords')} 个；Semrush 排名 {ov.get('Rank')}；"
-            f"按 {len(dbs)} 个国家库比较，这个域名在 {db.upper()} 库数据最多", link, source=src, confidence="medium")
+            + comparison, link, source=src, confidence="medium")
     (kw, _), (comp, _) = await asyncio.gather(client.organic_keywords(dom, db), client.organic_competitors(dom, db))
     if kw:
-        reg.add(ent["name"], "keywords", "排名关键词（词｜排名｜月搜索量｜CPC｜落地页）：" + "；".join(
+        reg.add(ent["name"], "keywords", prefix + "排名关键词（词｜排名｜月搜索量｜CPC｜落地页）：" + "；".join(
             f"{k.get('Keyword')}｜{k.get('Position')}｜{k.get('Search Volume')}｜${k.get('CPC')}｜{k.get('Url')}" for k in kw),
             link, source=src, confidence="medium")
     if comp:
-        reg.add(ent["name"], "seo_competitors", "Semrush 自然搜索竞争域名（域名｜相关度｜共同词）：" + "；".join(
+        reg.add(ent["name"], "seo_competitors", prefix + "Semrush 自然搜索竞争域名（域名｜相关度｜共同词）：" + "；".join(
             f"{c.get('Domain')}｜{c.get('Competitor Relevance')}｜{c.get('Common Keywords')}" for c in comp),
             link, source=src, confidence="medium")
 
@@ -251,6 +332,14 @@ async def collect(brand: dict, competitors: list[dict], *, market_db: str | None
     reg = Registry(audit_date)
     client = aisa.AisaClient(budget_usd=data_budget_usd)
     entities = [dict(brand, role="brand")] + [dict(c, role="competitor") for c in competitors]
+    has_aisa = aisa.available()
+    brand_probe = None
+    if has_aisa and brand.get("url"):
+        brand_probe = await best_semrush_db(client, domain_of(brand["url"]), market_db)
+        report_db = (brand_probe[0] or market_db or
+                     (semrush_dbs(domain_of(brand["url"])) or ["us"])[0] or "us")
+    else:
+        report_db = market_db or "us"
 
     async def one(ent):
         if not ent.get("url"):
@@ -260,7 +349,10 @@ async def collect(brand: dict, competitors: list[dict], *, market_db: str | None
             return
         site_task = asyncio.create_task(_site(reg, ent))
         others = [asyncio.create_task(_pricing(reg, ent)),
-                  asyncio.create_task(_seo(reg, ent, client, market_db)), asyncio.create_task(_mentions(reg, ent, client))]
+                  asyncio.create_task(_seo(reg, ent, client, report_db,
+                                           probe=brand_probe if ent["role"] == "brand" else None,
+                                           brand_name=brand["name"])),
+                  asyncio.create_task(_mentions(reg, ent, client))]
         site = await site_task
         if use_similarweb is True or (use_similarweb == "brand" and ent["role"] == "brand"):
             others.append(asyncio.create_task(_traffic(reg, ent, client)))
@@ -269,7 +361,7 @@ async def collect(brand: dict, competitors: list[dict], *, market_db: str | None
                     "最有效渠道的判断置信度最高为中")
         await asyncio.gather(_social(reg, ent, client, site), *others)
 
-    if not aisa.available():
+    if not has_aisa:
         reg.gap("全部", "traffic", "AISA_API_KEY 未配置：流量、SEO、社媒、口碑数据均未采集", "A4–A8 置信度大幅下降")
         live = [e for e in entities if e.get("url")]
         await asyncio.gather(*[_site(reg, e) for e in live], *[_pricing(reg, e) for e in live])
