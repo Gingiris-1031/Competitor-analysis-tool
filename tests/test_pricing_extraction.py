@@ -16,10 +16,10 @@ class WixPricingExtractionTests(unittest.TestCase):
               <button>Start for Free</button>
               <ul><li>Reliable web hosting</li><li>AI creation tools</li><li>24/7 customer care</li></ul>
             </article>
-            <article><h2>Light</h2><p><span>$</span><span>17</span><span>/mo</span></p><p>Free domain for 1 year</p></article>
-            <article><h2>Core</h2><p><span>$</span><span>29</span><span>/mo</span></p></article>
-            <article><h2>Business</h2><p><span>$</span><span>39</span><span>/mo</span></p></article>
-            <article><h2>Business Elite</h2><p><span>$</span><span>159</span><span>/mo</span></p></article>
+            <article><h2>Light</h2><p><span>$</span><span>17</span><span>/mo</span></p><p>Custom domain and 2 GB storage space</p></article>
+            <article><h2>Core</h2><p><span>$</span><span>29</span><span>/mo</span></p><p>Multiple collaborators and site analytics</p></article>
+            <article><h2>Business</h2><p><span>$</span><span>39</span><span>/mo</span></p><p>Advanced marketing and ecommerce tools</p></article>
+            <article><h2>Business Elite</h2><p><span>$</span><span>159</span><span>/mo</span></p><p>Priority support and enterprise-scale operations</p></article>
           </section>
         </main>
         """
