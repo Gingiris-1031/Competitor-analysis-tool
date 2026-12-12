@@ -32,3 +32,22 @@ def test_v2_report_routes_redirect_to_shared_growth_plan():
     response = client.get("/report/ga-abc", follow_redirects=False)
     assert response.status_code == 302
     assert response.headers["location"] == "/share/audit/ga-abc"
+
+
+def test_v2_alias_redirects_even_when_split_backend_marks_row_private(monkeypatch):
+    from modules import supabase_client
+
+    class Query:
+        def __getattr__(self, name):
+            return lambda *a, **k: self
+
+        def execute(self):
+            return type("R", (), {"data": [{"user_id": "owner", "is_public": False}]})()
+
+    monkeypatch.setattr(supabase_client, "separate_data_backend", lambda: True)
+    monkeypatch.setattr(supabase_client, "get_supabase", lambda: Query())
+    client = TestClient(app_module.app)
+    response = client.get("/report/qs-abc123", follow_redirects=False)
+    assert response.status_code == 302
+    assert response.headers["location"] == "/growth-plan.html?job=qs-abc123&shared=1"
+    assert client.get("/api/report/qs-abc123").status_code == 403

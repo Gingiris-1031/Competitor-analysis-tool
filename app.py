@@ -181,10 +181,14 @@ async def migration_status(request: Request):
 
 @app.middleware("http")
 async def persisted_report_privacy(request: Request, call_next):
+    import re
     from modules.report_access import report_id_for_path, owner_can_read
     from modules.supabase_client import separate_data_backend, get_supabase
     from modules.migration_guard import maintenance_enabled
     report_id = report_id_for_path(request.url.path)
+    if report_id and re.fullmatch(r"/(?:zh/)?report/(?:gp|qs|oa)-[a-z0-9]+", request.url.path):
+        # These aliases only redirect to the v2 shared view, which enforces its own share toggle.
+        report_id = None
     if report_id and separate_data_backend() and not maintenance_enabled():
         try:
             def read_access():
