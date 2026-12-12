@@ -34,8 +34,8 @@ class SimilarwebAlternativePageTest(unittest.TestCase):
         self.assertIn("https://account.similarweb.com/packages/marketing", html)
         self.assertIn("https://support.similarweb.com/hc/en-us/articles/33816102143133-Using-AI-Studio", html)
         self.assertIn("https://ahrefs.com/big-data", html)
-        self.assertIn("seo_cta_click", html)
-        self.assertIn("surface:'similarweb_alternatives'", html)
+        self.assertIn("/js/seo-cta.js", html)
+        self.assertIn('data-seo-template="alternatives"', html)
 
         stale_or_unverifiable = [
             "Business plan starts at $125/month",
