@@ -2924,9 +2924,10 @@ async def _public_reports_data():
 
 
 @app.get("/api/public-reports")
-async def public_reports():
-    """List public completed reports for the /reports/ gallery (JSON API)."""
-    return {"reports": (await _public_reports_data())[:_GALLERY_LIMIT]}
+async def public_reports(lang: str = "en"):
+    """Reports for the /reports/ gallery: current-engine reports only (modules/featured_reports.py)."""
+    from modules.featured_reports import gallery_items
+    return {"reports": gallery_items(lang == "zh")}
 
 
 @app.post("/api/report/{job_id}/translate")
@@ -3257,6 +3258,20 @@ def _report_seo(product_name: str, domain: str, zh: bool):
     return title, desc
 
 
+def _legacy_report_notice(zh: bool) -> str:
+    """/report/{id} pages all come from the pre-December-2026 engine; say so above the report."""
+    if zh:
+        text, link, href = ("这份报告由旧版 AnyRival（2026 年 12 月以前）生成，没有来源编号，也没有经过质量检查。",
+                            "看一份现在的完整方案 →", "/zh/growth-plan.html?job=gp-a349d6d2a7&shared=1&lang=zh")
+    else:
+        text, link, href = ("This report was made by an earlier version of AnyRival (before December 2026). "
+                            "It has no source IDs and did not go through our quality check.",
+                            "See a current full plan →", "/growth-plan.html?job=gp-a349d6d2a7&shared=1")
+    return ('<div id="legacy-report-notice" style="background:#F3F5EC;border-bottom:1px solid #C0D696;padding:10px 16px;'
+            'text-align:center;font:14px/1.6 -apple-system,Arial,\'PingFang SC\',sans-serif;color:#000">'
+            f'{text} <a href="{href}" style="color:#000;font-weight:700">{link}</a></div>')
+
+
 async def _serve_report_shell(shell_path: str, job_id: str, zh: bool):
     """Serve the SPA shell with per-report SEO head injected.
 
@@ -3356,6 +3371,7 @@ async def _serve_report_shell(shell_path: str, job_id: str, zh: bool):
             f'<link rel="alternate" hreflang="x-default" href="{alt_en}">\n'
         )
         htmldoc = htmldoc.replace("</head>", inject + "</head>", 1)
+        htmldoc = htmldoc.replace('<body class="min-h-screen">', '<body class="min-h-screen">' + _legacy_report_notice(zh), 1)
         return HTMLResponse(content=htmldoc)
     except Exception as ex:
         log.warning("_serve_report_shell inject failed for %s: %s", job_id, ex)
@@ -3367,16 +3383,12 @@ def _render_gallery_cards(reports: list, zh: bool) -> str:
     e = _html.escape
     out = []
     for r in reports:
-        rid = r["id"]
-        name = r.get("product_name") or r.get("domain") or rid
+        name = r.get("title") or r.get("product_name") or r.get("domain") or r["id"]
         domain = r.get("domain") or ""
         cat = r.get("category") or "SaaS / Other"
-        if str(rid).startswith("ga-"):
-            href = f"/share/audit/{rid}"
-        else:
-            href = f"/zh/report/{rid}" if zh else f"/report/{rid}"
-        label = (f"{e(name)} 竞品分析 — {e(cat)}" if zh
-                 else f"{e(name)} competitor analysis — {e(cat)}")
+        href = e(r["href"])
+        label = (f"{e(name)} 完整增长方案 — {e(cat)}" if zh
+                 else f"{e(name)} full growth plan — {e(cat)}")
         out.append(f'<a href="{href}" data-cat="{e(cat)}" class="report-card-ssr">'
                    f'<strong>{e(name)}</strong> <span>{e(domain)}</span> '
                    f'<em>{label}</em></a>')
@@ -3387,7 +3399,8 @@ async def _serve_gallery(shell_path: str, zh: bool):
     """Serve the reports gallery with SSR cards + a real ItemList schema."""
     from starlette.responses import HTMLResponse
     try:
-        reports = (await _public_reports_data())[:_GALLERY_LIMIT]
+        from modules.featured_reports import gallery_items
+        reports = gallery_items(zh)
         with open(shell_path, "r", encoding="utf-8") as f:
             htmldoc = f.read()
         cards = _render_gallery_cards(reports, zh)
@@ -3401,14 +3414,8 @@ async def _serve_gallery(shell_path: str, zh: bool):
         base = "https://www.anyrival.com"
         items = []
         for i, r in enumerate(reports, 1):
-            rid = r["id"]
-            if str(rid).startswith("ga-"):
-                u = f"{base}/share/audit/{rid}"
-            else:
-                u = f"{base}/zh/report/{rid}" if zh else f"{base}/report/{rid}"
-            items.append({"@type": "ListItem", "position": i,
-                          "name": f'{r.get("product_name") or r.get("domain")} Analysis',
-                          "url": u})
+            items.append({"@type": "ListItem", "position": i, "name": f'{r["title"]} growth plan',
+                          "url": base + r["href"]})
         itemlist = {"@context": "https://schema.org", "@type": "ItemList",
                     "name": "AnyRival Competitor Intelligence Reports",
                     "numberOfItems": len(items), "itemListElement": items}
