@@ -92,6 +92,13 @@ class SitemapReportLanguageTest(unittest.TestCase):
         self.assertNotIn("ga-x", xml)
         self.assertIn('xmlns:xhtml="http://www.w3.org/1999/xhtml"', xml)
 
+    def test_failed_language_lookup_is_retried(self):
+        lookup = AsyncMock(side_effect=[None, {"lang": "zh"}])
+        with patch.object(app_module, "_lookup_report_meta", lookup):
+            import asyncio
+            self.assertEqual("", asyncio.run(app_module._sitemap_report_lang("zh2")))
+            self.assertEqual("zh", asyncio.run(app_module._sitemap_report_lang("zh2")))
+
 
 if __name__ == "__main__":
     unittest.main()

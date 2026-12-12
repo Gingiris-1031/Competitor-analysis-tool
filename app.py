@@ -3351,7 +3351,9 @@ async def _sitemap_report_lang(job_id: str) -> str:
             meta = await asyncio.wait_for(_lookup_report_meta(job_id), timeout=5)
         except Exception:
             return ""
-        _sitemap_lang_cache[job_id] = str((meta or {}).get("lang") or "")
+        if not meta:
+            return ""  # lookup failed or report not found yet: retry on the next sitemap request
+        _sitemap_lang_cache[job_id] = str(meta.get("lang") or "")
     return _sitemap_lang_cache[job_id]
 
 
