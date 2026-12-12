@@ -1304,7 +1304,8 @@ async def _start_report_v2(request: Request, kind: str):
             # Already bought: offer the stored report before charging for a fresh run.
             return JSONResponse({"error": _msg("You already have this report.", "这份报告你已经有了。"),
                                  "code": "ALREADY_OWNED", "required_credits": required, **owned}, status_code=409)
-    cached = await report_v2.find_cached(spec, user.get("id"))
+    # "Run again" means fresh data: never answer it with a cached copy.
+    cached = None if body.get("rerun") else await report_v2.find_cached(spec, user.get("id"))
     charged = await credit_service.charge(user, required, reason=f"{task}_debit", surface="web")
     if not charged["ok"] and preview:
         _mark_preview(preview_id, preview, False)

@@ -661,13 +661,16 @@ OWNED_KINDS = ("plan", "audit", "oss")
 
 async def find_owned(spec: dict, user_id) -> dict | None:
     """The requester's own delivered report (or locked preview) for this exact spec, any age: offered before a re-run."""
-    if (spec.get("kind") or "plan") not in OWNED_KINDS or not user_id or not spec["brand"].get("url"):
+    kind = spec.get("kind") or "plan"
+    # A repo-only open-source diagnosis has no baseline URL; its report is stored under an empty URL.
+    url = spec["brand"].get("url") or ("" if kind == "oss" else None)
+    if kind not in OWNED_KINDS or not user_id or url is None:
         return None
     from modules import insforge_client
 
     try:
         rows = await asyncio.wait_for(
-            insforge_client.find_report_v2(spec["brand"]["url"], "2026-01-01T00:00:00", [str(user_id)]), timeout=5)
+            insforge_client.find_report_v2(url, "2026-01-01T00:00:00", [str(user_id)]), timeout=5)
     except Exception:
         return None
     for row in rows:

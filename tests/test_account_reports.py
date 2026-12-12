@@ -39,6 +39,12 @@ class ReportListApiTest(unittest.TestCase):
         lst.assert_awaited_once_with("u1", limit=50, offset=0, all_statuses=False)
 
 
+class RerunSkipsCacheTest(unittest.TestCase):
+    def test_rerun_never_serves_a_cached_copy(self):
+        src = Path(app_module.__file__).read_text()
+        self.assertIn('cached = None if body.get("rerun") else await report_v2.find_cached', src)
+
+
 class FindOwnedTest(unittest.TestCase):
     def _run(self, rows, spec=SPEC):
         with patch("modules.insforge_client.find_report_v2", AsyncMock(return_value=rows)):
@@ -57,6 +63,16 @@ class FindOwnedTest(unittest.TestCase):
                 {"id": "b", "report": {"report_v2": _view(lang="zh")}},
                 {"id": "c", "report": {"report_v2": _view(competitors=[{"url": "https://other.com"}])}}]
         self.assertIsNone(self._run(rows))
+
+    def test_repo_only_oss_diagnosis_is_offered(self):
+        spec = {"kind": "oss", "lang": "en", "repo": "acme/acme", "brand": {"name": "Your project", "url": ""},
+                "competitors": [{"name": "acme/acme", "url": "https://github.com/acme/acme"}]}
+        view = _view(kind="oss", product={"name": "Your project", "url": ""},
+                     competitors=[{"name": "acme/acme", "url": "https://github.com/acme/acme"}])
+        with patch("modules.insforge_client.find_report_v2", AsyncMock(return_value=[{"id": "oa-1", "report": {"report_v2": view}}])) as f:
+            got = asyncio.run(service.find_owned(spec, "u1"))
+        self.assertEqual(got["job_id"], "oa-1")
+        self.assertEqual(f.await_args.args[0], "")
 
     def test_quick_scans_are_never_blocked(self):
         self.assertIsNone(self._run([{"id": "x", "report": {"report_v2": _view()}}], {**SPEC, "kind": "scan"}))
