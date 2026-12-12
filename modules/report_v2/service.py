@@ -55,7 +55,7 @@ snapshot_hook = None
 SNAPSHOT_EVERY_S = 10
 CACHE_DAYS = int(os.getenv("ANALOOK_REPORT_V2_CACHE_DAYS", "30"))
 # Reports before this read only the US Semrush database; never serve them as copies.
-CACHE_NOT_BEFORE = "2026-12-12T00:00:00"
+CACHE_NOT_BEFORE = "2026-12-13T00:00:00"
 CACHED_KINDS = ("plan", "audit")
 MAX_RESUMES = 2
 
@@ -172,8 +172,9 @@ async def suggest_competitors(url: str, limit: int = 3) -> list[str]:
     if hit and time.time() - hit[0] < 86400:
         return hit[1][:limit]
     client = aisa.AisaClient(budget_usd=0.2)
-    summary, (db, _, _) = await asyncio.gather(_homepage_summary(ent["url"]), best_semrush_db(client, own))
-    rows, _ = await client.organic_competitors(own, db, limit=15) if db else ([], None)
+    summary, (db, ov, _) = await asyncio.gather(_homepage_summary(ent["url"]), best_semrush_db(client, own))
+    host = (ov or {}).get("Domain") or own
+    rows, _ = await client.organic_competitors(host, db, limit=15) if db else ([], None)
     overlap = [str(r.get("Domain") or "").lower().removeprefix("www.") for r in rows]
     overlap = [d for d in overlap if d and d != own and d not in _GENERIC_DOMAINS]
     prompt = (f"Product domain: {own}\nHomepage: {summary or 'unavailable'}\n"

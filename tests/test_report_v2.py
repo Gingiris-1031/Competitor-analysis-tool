@@ -187,7 +187,7 @@ class PriceCardTests(unittest.TestCase):
                 self.overview_calls.append((dom, db))
                 data = {"in": {"Organic Keywords": "22", "Organic Traffic": "24"},
                         "us": {"Organic Keywords": "1", "Organic Traffic": "0"}}
-                return data.get(db), (None if db in data else "empty")
+                return ({**data[db], "Domain": dom}, None) if db in data else (None, "empty")
             async def organic_keywords(self, dom, db):
                 self.calls.append(db)
                 return [{"Keyword": "boxes", "Position": "3"}], None
@@ -204,7 +204,7 @@ class PriceCardTests(unittest.TestCase):
         asyncio.run(_seo(reg, {"name": "AP", "url": "https://www.shop.in", "role": "competitor"},
                          Client(), "us", brand_name="Brand"))
         self.assertEqual(Client.calls, ["us"])
-        self.assertEqual(Client.overview_calls, [("shop.in", "us")])
+        self.assertEqual(Client.overview_calls, [("shop.in", "us"), ("www.shop.in", "us")])
         self.assertTrue(all("US 库" in i["source"] for i in reg.items))
         self.assertIn("与Brand使用同一个 US 库，数字可直接对比", reg.items[0]["claim"])
         self.assertFalse(reg.gaps)
@@ -260,6 +260,60 @@ class PriceCardTests(unittest.TestCase):
         tiers = _regex_extract_tiers("Basic\n$9.99/month\nPro\nBilled $299.88 Annually\nBusiness\n$49.99/month")
         self.assertEqual([(t["name"], t["price_monthly"]) for t in tiers], [("Basic", 9.99), ("Business", 49.99)])
 
+    def test_sane_tiers_filter_implausible_free_enterprise_and_duplicate_prices(self):
+        from modules.pricing import _sane_tiers
+
+        framer = [
+            {"name": "Free", "price_monthly": 0},
+            {"name": "Basic", "price_monthly": 10},
+            {"name": "Pro", "price_monthly": 30},
+            {"name": "Enterprise", "price_monthly": 20},
+            {"name": "Free", "price_monthly": 20},
+        ]
+        wix = [
+            {"name": "Scale your business", "price_monthly": 159},
+            {"name": "Business", "price_monthly": 39},
+            {"name": "Free domain for 1 year", "price_monthly": 29},
+            {"name": "Basic", "price_monthly": 17},
+            {"name": "Business Elite", "price_monthly": 159},
+        ]
+        variants = [{"name": "Pro", "price_monthly": 10}, {"name": "Pro", "price_monthly": 20}]
+
+        self.assertEqual([(t["name"], t["price_monthly"]) for t in _sane_tiers(framer)],
+                         [("Free", 0), ("Basic", 10), ("Pro", 30)])
+        self.assertEqual([(t["name"], t["price_monthly"]) for t in _sane_tiers(wix)],
+                         [("Business", 39), ("Basic", 17), ("Business Elite", 159)])
+        self.assertEqual(_sane_tiers(variants), variants)
+        freelancer = [{"name": "Freelancer", "price_monthly": 15}, {"name": "Agency", "price_monthly": 49}]
+        self.assertEqual(_sane_tiers(freelancer), freelancer)
+
+    def test_extract_pricing_marks_empty_sane_card_and_regex_results_not_found(self):
+        from bs4 import BeautifulSoup
+        from modules import pricing
+
+        invalid = [{"name": "Free domain for 1 year", "price_monthly": 29}]
+        soup = BeautifulSoup("<p>Pricing plans</p>", "html.parser")
+        for cards, regex_tiers in ((invalid, []), ([], invalid)):
+            with self.subTest(cards=bool(cards)), \
+                 mock.patch.object(pricing, "_find_price_cards", return_value=cards), \
+                 mock.patch.object(pricing, "_regex_extract_tiers", return_value=regex_tiers):
+                result = pricing._extract_pricing(soup, "Pricing plans", "https://x.test/pricing", "X")
+            self.assertFalse(result["found"])
+            self.assertEqual(result["tiers"], [])
+
+    def test_extract_pricing_falls_back_to_text_when_every_card_is_rejected(self):
+        from bs4 import BeautifulSoup
+        from modules import pricing
+
+        cards = [{"name": "Free domain for 1 year", "price_monthly": 29, "features": []}]
+        text = [{"name": "Pro", "price_monthly": 30, "price_annual_monthly": None, "features": []}]
+        soup = BeautifulSoup("<p>Pricing plans</p>", "html.parser")
+        with mock.patch.object(pricing, "_find_price_cards", return_value=cards), \
+             mock.patch.object(pricing, "_regex_extract_tiers", return_value=text):
+            result = pricing._extract_pricing(soup, "Pricing plans", "https://x.test/pricing", "X")
+        self.assertTrue(result["found"])
+        self.assertEqual([t["name"] for t in result["tiers"]], ["Pro"])
+
 
 class CurrentSiteFetchTests(unittest.TestCase):
     def _run(self, rendered, raw):
@@ -298,10 +352,37 @@ class CollectWordingTests(unittest.TestCase):
         self.assertIn("首屏主张：Packaging you can trust", claim)
         self.assertFalse(any(i["kind"] == "site_history" and "Wayback" in i["claim"] for i in reg.items))
 
+    def test_pricing_page_absence_is_not_recorded_as_a_negative_fact(self):
+        from modules.report_v2 import chapters, collect
+        from modules import pricing
+
+        data = {
+            "found": True,
+            "model": "subscription",
+            "free_plan": False,
+            "free_trial": False,
+            "tiers": [{"name": "Basic", "price_monthly": "$17"}],
+            "source_url": "https://wix.com/pricing",
+        }
+        reg = Registry("2026-12-10")
+        with mock.patch.object(pricing, "analyze_pricing", mock.AsyncMock(return_value=data)):
+            asyncio.run(collect._pricing(reg, {"name": "Wix", "url": "https://wix.com"}))
+
+        claim = reg.items[0]["claim"]
+        self.assertIn("免费版：定价页未列出", claim)
+        self.assertIn("试用：未检测到", claim)
+        self.assertNotIn("免费版：无", claim)
+        self.assertNotIn("试用：定价页未提及", claim)
+        a1 = next(chapter[4] for chapter in chapters.A_CHAPTERS if chapter[0] == "A1")
+        self.assertIn("定价页未列出免费档", a1)
+        self.assertIn("未检测到试用信息", a1)
+
     def test_english_evidence_has_no_chinese_labels(self):
         from modules.report_v2.quick import claim_label
         out = claim_label("收费模式：subscription｜免费版：无｜试用：有｜Basic: 月付 9.99，年付折合 8.99", "en")
         self.assertEqual(out, "Pricing model: subscription | Free plan: no | Trial: yes | Basic: monthly 9.99, billed annually per month 8.99")
+        self.assertEqual(claim_label("免费版：定价页未列出", "en"), "Free plan: unlisted")
+        self.assertEqual(claim_label("试用：未检测到", "en"), "Trial: not detected")
         out = claim_label("2007-03-29 存档：标题：notion.com｜结构：导航栏: Home / Pricing, 💰 定价页面, 🏢 企业 Logo 墙, 📝 用户案例/评价", "en")
         self.assertEqual(out, "2007-03-29 snapshot: Title: notion.com | Structure: Nav: Home / Pricing, 💰 Pricing page, 🏢 Customer logo wall, 📝 Case studies / testimonials")
         out = claim_label("客户未提供自己的项目：我方的技术栈、许可证、语言版本、功能和上手步骤都未知，草稿用方括号占位符，不能借用对标项目的属性", "en")

@@ -139,6 +139,48 @@ def _parse_price(s: str) -> float:
     return float(s.replace(',', ''))
 
 
+def _sane_tiers(tiers: list) -> list:
+    def monthly_price(tier):
+        value = tier.get("price_monthly")
+        try:
+            return float(value) if value is not None else None
+        except (TypeError, ValueError):
+            return None
+
+    clean = []
+    for tier in tiers:
+        name = str(tier.get("name") or "")
+        price = monthly_price(tier)
+        if re.search(r"\bfree\b", name, re.I) and price is not None and price > 0:
+            continue
+        clean.append(tier)
+
+    ordered = []
+    for tier in clean:
+        name = str(tier.get("name") or "")
+        price = monthly_price(tier)
+        if re.search(r"enterprise|custom", name, re.I) and price is not None:
+            previous = [monthly_price(item) for item in ordered]
+            previous = [value for value in previous if value is not None]
+            if previous and price < max(previous):
+                continue
+        ordered.append(tier)
+
+    by_price = {}
+    for index, tier in enumerate(ordered):
+        price = monthly_price(tier)
+        if price is not None:
+            by_price.setdefault(price, []).append((index, tier))
+
+    drop = set()
+    for same_price in by_price.values():
+        short = any(len(str(tier.get("name") or "").split()) < 3 for _, tier in same_price)
+        if short:
+            drop.update(index for index, tier in same_price
+                        if len(str(tier.get("name") or "").split()) >= 3)
+    return [tier for index, tier in enumerate(ordered) if index not in drop]
+
+
 async def analyze_pricing(url: str, product_name: str) -> dict:
     """抓取定价页，提取定价结构"""
     base = url.rstrip("/")
@@ -216,13 +258,11 @@ def _extract_pricing(soup: BeautifulSoup, plain: str, source_url: str, product_n
     
     # Strategy 1: find price cards / plan sections
     # Look for elements that contain a price amount
-    price_cards = _find_price_cards(soup)
-    if price_cards:
-        tiers = price_cards
+    tiers = _sane_tiers(_find_price_cards(soup))
 
     # Strategy 2: regex scan the full text for price patterns
     if not tiers:
-        tiers = _regex_extract_tiers(plain)
+        tiers = _sane_tiers(_regex_extract_tiers(plain))
 
     # Determine pricing model
     lower = plain.lower()
