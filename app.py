@@ -745,8 +745,8 @@ async def api_v1_list_reports(request: Request):
         limit, offset = min(max(int(q.get("limit") or 50), 1), 50), max(int(q.get("offset") or 0), 0)
     except ValueError:
         return JSONResponse({"error": "limit and offset must be integers", "code": "INVALID_ARGUMENT"}, status_code=400)
-    rows = await list_user_reports(user["id"], limit=limit, offset=offset, all_statuses=q.get("all") == "1")
-    return {"reports": rows, "offset": offset, "has_more": len(rows) == limit}
+    rows = await list_user_reports(user["id"], limit=limit + 1, offset=offset, all_statuses=q.get("all") == "1")
+    return {"reports": rows[:limit], "offset": offset, "has_more": len(rows) > limit}
 
 
 # =========================================================================
@@ -1448,10 +1448,12 @@ def _v2_live_in_lang(job_id: str, view: dict, lang: str | None) -> dict:
             continue
         sig = _json.dumps(src, sort_keys=True, ensure_ascii=False)
         entry = _v2_live_tr.get((job_id, lang, part))
-        if not entry or entry["sig"] != sig:
+        failed = bool(entry) and entry["task"].done() and (entry["task"].cancelled() or entry["task"].exception())
+        if not entry or entry["sig"] != sig or (failed and entry["tries"] < 3):
             if len(_v2_live_tr) > 300:
                 _v2_live_tr.clear()
-            entry = {"sig": sig, "task": asyncio.create_task(_translate_live_part(part, src, lang))}
+            tries = entry["tries"] + 1 if failed and entry["sig"] == sig else 1
+            entry = {"sig": sig, "tries": tries, "task": asyncio.create_task(_translate_live_part(part, src, lang))}
             _v2_live_tr[(job_id, lang, part)] = entry
         task = entry["task"]
         if not task.done():

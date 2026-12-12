@@ -23,20 +23,27 @@ def _view(**kw):
 
 class ReportListApiTest(unittest.TestCase):
     def test_account_list_passes_all_statuses_and_paging(self):
-        rows = [{"id": "gp-0123456789"}] * 50
+        rows = [{"id": "gp-0123456789"}] * 51
         with patch.object(app_module, "_extract_user", AsyncMock(return_value={"id": "u1"})), \
              patch.object(app_module, "list_user_reports", AsyncMock(return_value=rows)) as lst:
             r = TestClient(app_module.app).get("/api/v1/reports?all=1&offset=50&limit=50",
                                                headers={"Authorization": "Bearer t"})
         self.assertEqual(r.status_code, 200)
         self.assertTrue(r.json()["has_more"])
-        lst.assert_awaited_once_with("u1", limit=50, offset=50, all_statuses=True)
+        self.assertEqual(len(r.json()["reports"]), 50)
+        lst.assert_awaited_once_with("u1", limit=51, offset=50, all_statuses=True)
+
+    def test_exactly_one_page_has_no_more(self):
+        with patch.object(app_module, "_extract_user", AsyncMock(return_value={"id": "u1"})), \
+             patch.object(app_module, "list_user_reports", AsyncMock(return_value=[{"id": "gp-0123456789"}] * 50)):
+            r = TestClient(app_module.app).get("/api/v1/reports?all=1", headers={"Authorization": "Bearer t"})
+        self.assertFalse(r.json()["has_more"])
 
     def test_workspace_list_stays_completed_only(self):
         with patch.object(app_module, "_extract_user", AsyncMock(return_value={"id": "u1"})), \
              patch.object(app_module, "list_user_reports", AsyncMock(return_value=[])) as lst:
             TestClient(app_module.app).get("/api/v1/reports", headers={"Authorization": "Bearer t"})
-        lst.assert_awaited_once_with("u1", limit=50, offset=0, all_statuses=False)
+        lst.assert_awaited_once_with("u1", limit=51, offset=0, all_statuses=False)
 
 
 class RerunSkipsCacheTest(unittest.TestCase):
@@ -120,6 +127,21 @@ class LiveTranslationTest(unittest.TestCase):
         self.assertTrue(first["live_translating"])
         self.assertEqual(first["quick"]["headline"], "hi")
         self.assertEqual((second["quick"]["headline"], second["shown_lang"]), ("你好", "zh"))
+
+    def test_failed_translation_is_retried(self):
+        view = {"status": "running", "lang": "en", "quick": {"headline": "hi", "points": [{"text": "a"}]}}
+        tr = AsyncMock(side_effect=[RuntimeError("llm"), {"headline": "你好", "points": [{"text": "甲"}]}])
+
+        async def go():
+            with patch.object(app_module, "_translate_live_part", tr):
+                app_module._v2_live_in_lang("gp-3", view, "zh")
+                await asyncio.sleep(0)
+                app_module._v2_live_in_lang("gp-3", view, "zh")
+                await asyncio.sleep(0)
+                return app_module._v2_live_in_lang("gp-3", view, "zh")
+
+        self.assertEqual(asyncio.run(go())["quick"]["headline"], "你好")
+        self.assertEqual(tr.await_count, 2)
 
     def test_same_language_is_untouched(self):
         view = {"status": "running", "lang": "zh", "quick": {"points": [{"text": "a"}]}}
