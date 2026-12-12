@@ -142,6 +142,20 @@ class PseoBuildTest(unittest.TestCase):
         self.assertNotIn("/reports/beta.html", sitemap)
         self.assertNotIn("/reports/gamma.html", sitemap)
 
+    def test_build_does_not_write_pages_or_sitemaps_when_validation_fails(self):
+        self.companies[0]["observations"][0]["source"] = ""
+        self.data.write_text(json.dumps(self.companies), encoding="utf-8")
+        self.analysis_path.write_text(json.dumps({
+            company["slug"]: self.analysis() for company in self.companies
+        }), encoding="utf-8")
+
+        result = build_pseo.build(write=True)
+
+        self.assertTrue(self.companies[0]["reviewed_by"])
+        self.assertIn("alpha: observation without source", result["problems"])
+        self.assertFalse((self.root / "static/reports/alpha.html").exists())
+        self.assertFalse((self.root / "static/sitemap-reports.xml").exists())
+
     def test_current_teardown_slugs_are_skipped_without_json_files(self):
         companies = [self.company("cursor", "Cursor"), *self.companies[:2]]
         self.data.write_text(json.dumps(companies), encoding="utf-8")

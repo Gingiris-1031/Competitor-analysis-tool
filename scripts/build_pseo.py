@@ -611,7 +611,7 @@ def build(write: bool = True) -> dict:
                 worst = (s, a, b)
             if s > MAX_SIMILARITY:
                 problems.append(f"{a} vs {b}: similarity {s:.2f} > {MAX_SIMILARITY}")
-    if write:
+    if write and not problems:
         for rel, doc in {**pages, **lists}.items():
             (ROOT / "static" / rel).write_text(doc)
         write_sitemaps(companies, skipped)
