@@ -333,7 +333,8 @@
 
 
     <!-- Auth JS (shared with main site — handles login modal, session, credits) -->
-    <script src="/js/auth.js?v=20261212b"></script>
+    <script src="/js/rerun-guard.js?v=20261212"></script>
+<script src="/js/auth.js?v=20261212b"></script>
     <script src="/js/referral-modal.js?v=20261207b" defer></script>
 
     <script>
@@ -386,10 +387,14 @@
             const resp = await fetch('/api/v2/growth-audit', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-                body: JSON.stringify({ own_url: urlInput, own_name: nameInput || '', lang: 'zh' }),
+                body: JSON.stringify({ own_url: urlInput, own_name: nameInput || '', lang: 'zh', rerun: !!(window.AnyRivalRerun && window.AnyRivalRerun.take()), }),
             });
             const data = await resp.json().catch(() => ({}));
             if (resp.status === 401) { window._analookAuth?.showModal?.(); return; }
+            if (resp.status === 409 && data.code === 'ALREADY_OWNED' && window.AnyRivalRerun) {
+                if (!(await window.AnyRivalRerun.handle(data))) { btn.disabled = false; return startAudit(0); }
+                return;
+            }
             if (resp.status === 402) {
                 const need = data.required_credits || 110;
                 if (tries > 0) {

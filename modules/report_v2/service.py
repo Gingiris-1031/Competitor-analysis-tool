@@ -656,6 +656,31 @@ def unlockable(view: dict | None, spec: dict) -> bool:
             == sorted(_norm_url(c.get("url")) for c in spec["competitors"]))
 
 
+OWNED_KINDS = ("plan", "audit", "oss")
+
+
+async def find_owned(spec: dict, user_id) -> dict | None:
+    """The requester's own delivered report (or locked preview) for this exact spec, any age: offered before a re-run."""
+    kind = spec.get("kind") or "plan"
+    # A repo-only open-source diagnosis has no baseline URL; its report is stored under an empty URL.
+    url = spec["brand"].get("url") or ("" if kind == "oss" else None)
+    if kind not in OWNED_KINDS or not user_id or url is None:
+        return None
+    from modules import insforge_client
+
+    try:
+        rows = await asyncio.wait_for(
+            insforge_client.find_report_v2(url, "2026-01-01T00:00:00", [str(user_id)]), timeout=5)
+    except Exception:
+        return None
+    for row in rows:
+        view = (row.get("report") or {}).get("report_v2") or {}
+        if same_report(view, spec) or unlockable(view, spec):
+            return {"job_id": row.get("id"), "created_at": row.get("created_at"), "status": view.get("status"),
+                    "score": view.get("score"), "kind": view.get("kind") or "plan"}
+    return None
+
+
 def same_report(view: dict, spec: dict) -> bool:
     """A stored sellable report answers this spec: same kind, language, product (URL and name) and competitor set.
     An audit asked without benchmarks matches whatever benchmarks the engine picked last time."""

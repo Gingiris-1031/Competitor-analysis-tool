@@ -110,6 +110,40 @@ async def translate_card(llm, card: dict, target: str = "en") -> dict:
     raise RuntimeError("card_translation_failed")
 
 
+QUICK_SYSTEM = """Translate every string value in this JSON into {target}. It is a first take on a competitor-research job.
+Keep the structure, evidence IDs (E1, E23 …), numbers, URLs and product names unchanged. Do not add, drop, soften or
+strengthen any claim. Output only valid JSON; never put an ASCII double quote inside a string value."""
+
+
+async def translate_quick(llm, quick: dict, target: str) -> dict:
+    """Translate a running job's first take (headline and points) for the other page language; sources stay as collected."""
+    points = quick.get("points") or []
+    src = {"headline": quick.get("headline") or "",
+           "points": [{"text": p.get("text") or "", "so_what": p.get("so_what") or ""} for p in points]}
+    zh = target == "zh"
+    for _ in range(2):
+        raw = await llm.chat(QUICK_SYSTEM.format(target="Simplified Chinese" if zh else "English"),
+                             json.dumps(src, ensure_ascii=False), max_tokens=2000, temperature=0.1)
+        raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw.strip())
+        try:
+            out = json.loads(raw)
+        except ValueError:
+            continue
+        got = out.get("points") if isinstance(out, dict) else None
+        if not isinstance(got, list) or len(got) != len(points) or not all(isinstance(p, dict) for p in got):
+            continue
+        texts = [str(p.get("text") or "") for p in got]
+        if any(set(ID.findall(a["text"])) != set(ID.findall(b)) or not b.strip() for a, b in zip(src["points"], texts)):
+            continue
+        joined = " ".join(texts)
+        if bool(CJK.search(joined)) != zh:
+            continue
+        return {**quick, "headline": str(out.get("headline") or ""),
+                "points": [{**p, "text": t, "so_what": str(g.get("so_what") or "") if p.get("so_what") else ""}
+                           for p, t, g in zip(points, texts, got)]}
+    raise RuntimeError("quick_translation_failed")
+
+
 APPENDIX = "## Appendix: Evidence table"
 
 

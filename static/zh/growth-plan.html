@@ -46,6 +46,7 @@
 .gp-quick ol { margin:0; padding-left:20px; display:grid; gap:10px; }
 .gp-quick .gp-quick-src { display:block; color:#555; font-size:12px; margin-top:2px; }
 .gp-quick .gp-quick-src a { color:#355446; }
+.gp-quick .gp-quick-lang { float:right; margin-left:12px; font-size:14px; line-height:1.4; color:#111; border:1px solid #111; border-radius:999px; padding:3px 12px; text-decoration:none; background:#fff; }
 .gp-progress { margin:28px 0 12px; padding:20px 22px; border:1px solid #111; border-radius:24px; background:#fff; }
   .gp-progress-top { display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin-bottom:10px; }
   .gp-progress-top strong { font-family:"Josefin Slab","LXGW WenKai",serif; font-weight:400; font-size:22px; }
@@ -136,6 +137,7 @@
   <div id="gp-card" class="gp-card gp-hidden"></div>
   <article id="gp-report" class="gp-report gp-hidden"></article>
 </div>
+<script src="/js/rerun-guard.js?v=20261212"></script>
 <script src="/js/auth.js?v=20261212b"></script>
 <script>
 (function () {
@@ -191,11 +193,13 @@
   }
   function setStatus(text) { const s = $('gp-status'); s.textContent = text; s.classList.remove('gp-hidden'); }
 
-  function renderQuick(q) {
+  function renderQuick(q, d) {
     const box = $('gp-quick');
     if (!q || !q.points || !q.points.length) { box.classList.add('gp-hidden'); return; }
     box.replaceChildren(); box.classList.remove('gp-hidden');
+    const sw = el('a', 'EN', 'gp-quick-lang'); sw.href = '/growth-plan.html' + location.search + location.hash; sw.hreflang = 'en'; box.appendChild(sw);
     box.appendChild(el('h2', '初步判断'));
+    if (d && d.live_translating) box.appendChild(el('p', '正在翻译成中文…', 'gp-quick-tag'));
     box.appendChild(el('p', '初步 · 基于刚采集的数据，完整报告出来后以完整报告为准', 'gp-quick-tag'));
     if (q.headline) box.appendChild(el('p', q.headline, 'gp-quick-head'));
     const ol = el('ol');
@@ -317,11 +321,11 @@
     const d = await r.json();
     setKind(d);
     if (d.card && d.card.verdict) renderCard(d.card);
-    if (d.status === 'running') { renderQuick(d.quick); renderProgress(d); renderOutline(d); return; }
+    if (d.status === 'running') { renderQuick(d.quick, d); renderProgress(d); renderOutline(d); return; }
     $('gp-lock').classList.add('gp-hidden');
     if (d.status === 'locked') {
       hideProgress(); clearInterval(timer); $('gp-status').classList.add('gp-hidden');
-      renderQuick(d.markdown ? null : d.quick);
+      renderQuick(d.markdown ? null : d.quick, d);
       if (d.markdown) { const rep = $('gp-report'); rep.classList.remove('gp-hidden'); rep.innerHTML = DOMPurify.sanitize(marked.parse(d.markdown)); }
       renderLocked(d); return;
     }
@@ -349,9 +353,13 @@
     try {
       const r = await fetch('/api/v2/growth-plan', {
         method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() },
-        body: JSON.stringify({ own_url: $('gp-own').value, own_name: $('gp-name').value, competitor_urls: $('gp-comps').value, lang: 'zh' }),
+        body: JSON.stringify({ own_url: $('gp-own').value, own_name: $('gp-name').value, competitor_urls: $('gp-comps').value, lang: 'zh', rerun: !!(window.AnyRivalRerun && window.AnyRivalRerun.take()), }),
       });
       const d = await r.json().catch(() => ({}));
+      if (r.status === 409 && d.code === 'ALREADY_OWNED' && window.AnyRivalRerun) {
+        if (!(await window.AnyRivalRerun.handle(d))) { $('gp-submit').disabled = false; $('gp-form').requestSubmit(); }
+        return;
+      }
       if (!r.ok) {
         $('gp-err').textContent = d.error || ('请求失败（' + r.status + '）');
         if (r.status === 402 && d.upgrade_url) { const a = el('a', ' 去充值'); a.href = '/zh/pricing.html'; $('gp-err').appendChild(a); }

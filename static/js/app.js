@@ -240,7 +240,9 @@ function renderHistory() {
             </div>
             <span class="history-ago text-xs flex-shrink-0 ml-4">${ago}</span>
         </div>`;
-    }).join('');
+    }).join('') + (_serverHistory !== null
+        ? `<a class="history-url text-sm px-1 underline" href="${_LANG_ZH ? '/zh' : ''}/account.html#reports">${_t('See all reports and where your credits went →', '查看全部报告和积分去向 →')}</a>`
+        : '');
 }
 
 function formatAgo(ts) {
@@ -272,11 +274,16 @@ async function startGrowthPlan(ownUrl) {
                 own_name: document.getElementById('name-input')?.value.trim() || '',
                 competitor_urls: competitors,
                 lang: _LANG_ZH ? 'zh' : 'en',
+                rerun: !!(window.AnyRivalRerun && window.AnyRivalRerun.take()),
             }),
         });
         const data = await resp.json().catch(() => ({}));
         if (resp.status === 401) { window._analookAuth?.showModal(); return; }
         if (resp.status === 402) { showUpgradeModal(); return; }
+        if (resp.status === 409 && data.code === 'ALREADY_OWNED' && window.AnyRivalRerun) {
+            if (!(await window.AnyRivalRerun.handle(data))) { btn.disabled = false; return startGrowthPlan(ownUrl); }
+            return;
+        }
         if (!resp.ok) { showError(data.error || data.detail || _t(`Server error ${resp.status}`, `服务器错误 ${resp.status}`)); return; }
         window.analookTrack?.('report_generation_started', { surface: 'growth_plan', report_lang: window._ANALOOK_LANG || 'en' });
         window.location.href = (_LANG_ZH ? '/zh/growth-plan.html' : '/growth-plan.html') + '?job=' + encodeURIComponent(data.job_id);
@@ -297,11 +304,16 @@ async function startOssAttribution(repo) {
                 repo,
                 my_url: document.getElementById('competitor-input')?.value.trim() || '',
                 lang: _LANG_ZH ? 'zh' : 'en',
+                rerun: !!(window.AnyRivalRerun && window.AnyRivalRerun.take()),
             }),
         });
         const data = await resp.json().catch(() => ({}));
         if (resp.status === 401) { window._analookAuth?.showModal(); return; }
         if (resp.status === 402) { showUpgradeModal(); return; }
+        if (resp.status === 409 && data.code === 'ALREADY_OWNED' && window.AnyRivalRerun) {
+            if (!(await window.AnyRivalRerun.handle(data))) { btn.disabled = false; return startOssAttribution(repo); }
+            return;
+        }
         if (!resp.ok) { showError(data.error || data.detail || _t(`Server error ${resp.status}`, `服务器错误 ${resp.status}`)); return; }
         window.analookTrack?.('report_generation_started', { surface: 'oss_attribution', report_lang: window._ANALOOK_LANG || 'en' });
         window.location.href = (_LANG_ZH ? '/zh/growth-plan.html' : '/growth-plan.html') + '?job=' + encodeURIComponent(data.job_id);
