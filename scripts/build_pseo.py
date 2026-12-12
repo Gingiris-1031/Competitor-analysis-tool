@@ -170,6 +170,7 @@ body{background:var(--bg);color:var(--ink)}
 .pseo th{background:#e9efdc;font-weight:600}
 .pseo td.num{text-align:right;font-variant-numeric:tabular-nums}
 .pseo .src{font-size:13px;color:var(--ink-muted);margin:4px 0 0}
+.pseo .seo-cta-inline{margin:20px 0 40px}
 .pseo .src a,.pseo a{color:#000;text-decoration:underline}
 .pseo .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:0 0 28px}
 .pseo .fact{background:#fff;border:1px solid var(--border);border-radius:14px;padding:12px 14px}
