@@ -6,7 +6,6 @@ from datetime import datetime, timedelta, timezone
 from .posthog_track import is_internal_email
 
 OWNER_EMAILS = {"iris103195@gmail.com", "gingiris1031@gmail.com", "iris.wei@gingiris.com"}
-PAID_PLANS = {"pro", "team", "autopilot", "autopilot_team"}
 PURCHASE_REASONS = ("purchase_single_report", "purchase_topup", "subscription_credit_grant")
 BEIJING = timezone(timedelta(hours=8))
 
@@ -30,8 +29,8 @@ def summarize(users: list[dict], plan_by_user: dict[str, str], purchases: list[d
               now: datetime | None = None) -> dict:
     """users: auth accounts {id, email, created_at}; purchases: ledger rows {legacy_user_id, created_at}.
 
-    A paying user has at least one paid Clink checkout in the ledger, or a paid plan
-    from before the ledger existed. "Today" is the Beijing calendar day.
+    A paying user has at least one paid Clink checkout in the ledger, or any non-free plan
+    (Polar-era subscriptions and Growth Audit purchases predate the ledger). "Today" is the Beijing calendar day.
     """
     now = now or datetime.now(timezone.utc)
     today = now.astimezone(BEIJING).replace(hour=0, minute=0, second=0, microsecond=0)
@@ -48,7 +47,7 @@ def summarize(users: list[dict], plan_by_user: dict[str, str], purchases: list[d
         if uid not in first_paid or ts < first_paid[uid]:
             first_paid[uid] = ts
         last_paid = ts if last_paid is None or ts > last_paid else last_paid
-    paid = set(first_paid) | {uid for uid in external if plan_by_user.get(uid) in PAID_PLANS}
+    paid = set(first_paid) | {uid for uid in external if (plan_by_user.get(uid) or "free") != "free"}
 
     return {
         "checked_at": now.isoformat(),

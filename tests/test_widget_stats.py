@@ -24,11 +24,11 @@ PURCHASES = [
 
 class SummarizeTest(unittest.TestCase):
     def test_counts_external_accounts_and_paying_users(self):
-        s = widget_stats.summarize(USERS, {"d": "pro", "b": "free"}, PURCHASES, now=NOW)
+        s = widget_stats.summarize(USERS, {"d": "growth_audit", "b": "free"}, PURCHASES, now=NOW)
         self.assertEqual(s["signups"], 4)
         self.assertEqual(s["signups_today"], 1)
         self.assertEqual(s["signups_7d"], 2)
-        self.assertEqual(s["paid_users"], 3)  # a and c bought, d is on a paid plan
+        self.assertEqual(s["paid_users"], 3)  # a and c bought, d bought before the ledger existed
         self.assertEqual(s["paid_today"], 1)
         self.assertEqual(s["paid_7d"], 1)
         self.assertEqual(s["last_paid_at"], "2026-12-12T03:00:00+00:00")
