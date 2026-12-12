@@ -30,6 +30,10 @@ _RECURRING_RE = re.compile(
     r'\$\s*\d[\d,]*(?:\.\d{1,2})?\s*(?:/|per\s+|a\s+)\s*(?:mo\b|month|user|seat|member)',
     re.IGNORECASE,
 )
+_FREE_TRIAL_RE = re.compile(
+    r'free\s+trial|try\s+(?:it\s+)?free\s+for|\d+[- ]day\s+(?:free\s+)?trial|\d+\s+days?\s+free\b',
+    re.IGNORECASE,
+)
 
 
 _SAVINGS_WORDS = ("save", "saving", "compared", "lose", "cost you", "instead of")
@@ -268,7 +272,9 @@ def _extract_pricing(soup: BeautifulSoup, plain: str, source_url: str, product_n
     lower = plain.lower()
     if "open source" in lower or "self-host" in lower or "self host" in lower:
         model = "open-source"
-    elif "usage" in lower and ("credit" in lower or "token" in lower or "api call" in lower):
+    elif "usage" in lower and (
+        re.search(r"\bcredits?\b(?!\s*card)", lower) or "token" in lower or "api call" in lower
+    ):
         model = "usage-based"
     elif any(t.get("price_monthly") == 0 for t in tiers) and len(tiers) > 1:
         model = "freemium"
@@ -281,9 +287,7 @@ def _extract_pricing(soup: BeautifulSoup, plain: str, source_url: str, product_n
         t.get("price_monthly") == 0 or "free" in t.get("name", "").lower()
         for t in tiers
     )
-    free_trial = any(
-        kw in plain.lower() for kw in ["free trial", "try free", "14-day", "30-day", "day free"]
-    )
+    free_trial = bool(_FREE_TRIAL_RE.search(plain))
 
     # Extract annual discount if present
     annual_discount = None
@@ -359,9 +363,12 @@ def _find_price_cards(soup: BeautifulSoup) -> list:
     
     # Look for common pricing card patterns
     # Many sites use aria-labels or headings near price elements
-    price_elements = soup.find_all(string=_PRICE_RE)
+    price_elements = [
+        el for el in soup.find_all(string=_PRICE_RE)
+        if not el.find_parent(["script", "style"])
+    ]
     
-    for el in price_elements[:20]:
+    for el in price_elements:
         parent = el.parent
         if not parent:
             continue
@@ -374,13 +381,13 @@ def _find_price_cards(soup: BeautifulSoup) -> list:
                 card_text = card.get_text(separator=" ", strip=True)
                 # Card should have a plan name-ish heading
                 headings = card.find_all(["h1", "h2", "h3", "h4", "h5", "strong", "b"])
-                if headings:
+                if headings and _card_prices(card_text):
                     break
             else:
                 break
         
         card_text = card.get_text(separator="\n", strip=True)
-        if len(card_text) < 20 or len(card_text) > 3000:
+        if len(card_text) > 3000:
             continue
         
         # Extract price from card.  Do not turn generic "try for free"
@@ -472,6 +479,8 @@ def _regex_extract_tiers(plain: str) -> list:
 
     def is_plan(line: str) -> bool:
         line_lower = line.lower().strip()
+        if line_lower.startswith("free ") and not re.match(r"free\s+(?:plan|tier|forever)\b", line_lower):
+            return False
         return bool(line_lower) and len(line_lower) <= 80 and any(
             kw == line_lower or line_lower.startswith(kw) for kw in plan_keywords)
 

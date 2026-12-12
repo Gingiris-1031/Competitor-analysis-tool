@@ -1,0 +1,69 @@
+import unittest
+
+from bs4 import BeautifulSoup
+
+from modules.pricing import _extract_pricing, _regex_extract_tiers
+
+
+class WixPricingExtractionTests(unittest.TestCase):
+    def test_split_free_price_and_paid_cards_extract_expected_wix_plans(self):
+        html = """
+        <main>
+          <p>All plans include a 14-day money-back guarantee.</p>
+          <section>
+            <article><h2>Free</h2><p>No credit card required</p>
+              <div><span>$</span><span>0</span></div>
+              <button>Start for Free</button>
+            </article>
+            <article><h2>Light</h2><p>$17/mo</p><p>Free domain for 1 year</p></article>
+            <article><h2>Core</h2><p>$29/mo</p></article>
+            <article><h2>Business</h2><p>$39/mo</p></article>
+            <article><h2>Business Elite</h2><p>$159/mo</p></article>
+          </section>
+        </main>
+        """
+        soup = BeautifulSoup(html, "html.parser")
+        result = _extract_pricing(soup, soup.get_text(" ", strip=True), "https://www.wix.com/plans", "Wix")
+
+        self.assertEqual(result["model"], "freemium")
+        self.assertTrue(result["free_plan"])
+        self.assertFalse(result["free_trial"])
+        self.assertEqual(
+            [(tier["name"], tier["price_monthly"]) for tier in result["tiers"]],
+            [("Free", 0.0), ("Light", 17.0), ("Core", 29.0), ("Business", 39.0), ("Business Elite", 159.0)],
+        )
+
+    def test_trial_requires_explicit_trial_wording(self):
+        soup = BeautifulSoup("<article><h2>Basic</h2><p>$10/month</p></article>", "html.parser")
+        cases = (
+            ("14-day free trial", True),
+            ("Start your 30-day trial", True),
+            ("Try it free for 14 days", True),
+            ("14 days free", True),
+            ("14-day money-back guarantee", False),
+            ("Try it for free", False),
+            ("Start for Free", False),
+        )
+        for text, expected in cases:
+            with self.subTest(text=text):
+                result = _extract_pricing(soup, text, "https://example.test/plans", "Example")
+                self.assertEqual(result["free_trial"], expected)
+
+    def test_credit_card_copy_is_not_usage_based_credit_pricing(self):
+        soup = BeautifulSoup("<article><h2>Basic</h2><p>$10/month</p></article>", "html.parser")
+
+        credits = _extract_pricing(soup, "usage-based credits", "https://example.test/plans", "Example")
+        credit_card = _extract_pricing(
+            soup, "No credit card required; usage details are available.", "https://example.test/plans", "Example"
+        )
+
+        self.assertEqual(credits["model"], "usage-based")
+        self.assertNotEqual(credit_card["model"], "usage-based")
+
+    def test_free_domain_promotion_is_not_a_zero_price_tier(self):
+        tiers = _regex_extract_tiers("Free domain for 1 year\n$0/month\nFree\n$0/month\nBasic\n$17/month")
+        self.assertEqual([(tier["name"], tier["price_monthly"]) for tier in tiers], [("Free", 0.0), ("Basic", 17.0)])
+
+
+if __name__ == "__main__":
+    unittest.main()
