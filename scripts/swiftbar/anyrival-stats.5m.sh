@@ -7,7 +7,8 @@ TOKEN=$(security find-generic-password -s anyrival-widget -w 2>/dev/null)
 if [ -z "$TOKEN" ]; then
   echo "AR ⚠"; echo "---"; echo "钥匙串里没有 anyrival-widget 的 token"; exit 0
 fi
-BODY=$(curl -s -m 20 -w '\n%{http_code}' -H "Authorization: Bearer $TOKEN" https://www.anyrival.com/api/admin/widget-stats)
+# printf is a shell builtin and curl reads the header from stdin, so the token never shows up in `ps`.
+BODY=$(printf 'Authorization: Bearer %s\n' "$TOKEN" | curl -s -m 20 -w '\n%{http_code}' -H @- https://www.anyrival.com/api/admin/widget-stats)
 CODE=${BODY##*$'\n'}; JSON=${BODY%$'\n'*}
 if [ "$CODE" != "200" ]; then
   echo "AR ⚠"; echo "---"; echo "取数失败（HTTP ${CODE:-无响应}）"; echo "刷新 | refresh=true"; exit 0
