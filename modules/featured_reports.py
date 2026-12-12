@@ -6,6 +6,10 @@ Each must be a completed v2 report with sharing on, so /api/v2/shared/{id} can s
 FEATURED = [
     {"id": "gp-a349d6d2a7", "product": "Lovable", "domain": "lovable.dev", "competitors": ["Bolt"],
      "category": "AI / Developer Tools", "created_at": "2026-12-10"},
+    {"id": "gp-c9215d1b9c", "product": "Linear", "domain": "linear.app", "competitors": ["Atlassian (incl. Jira)"],
+     "category": "Productivity", "created_at": "2026-12-12"},
+    {"id": "gp-c087d1ce47", "product": "Vercel", "domain": "vercel.com", "competitors": ["Netlify"],
+     "category": "Developer Infrastructure", "created_at": "2026-12-12"},
 ]
 
 
