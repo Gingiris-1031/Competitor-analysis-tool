@@ -1,0 +1,942 @@
+{
+ "cursor": {
+  "written_at": "2026-12-12",
+  "paragraphs": [
+   {
+    "heading": "Most search visits come from people who already know the name",
+    "text": "Of the roughly 131,700 estimated US organic visits Cursor received in November 2026, about 59,600 landed on the homepage and about 40,900 on /download, so around three quarters of its search traffic is navigational: people typing the brand and going straight to the installer. The pricing page drew only about 2,700. Cursor has almost no pages built to catch generic queries, which means its search curve mostly tracks how often people search for Cursor by name. The estimate peaked at 277,304 in January 2026, slid every month from April to September, and has held at about 127,000 to 132,000 since.",
+    "sources": [
+     "DataForSEO Labs historical_rank_overview, US, collected 2026-12-12",
+     "DataForSEO Labs relevant_pages, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "The October 2026 pricing move changes what the numbers mean",
+    "text": "In October 2026 Cursor became part of the X Subscription, with Plus at $8, Premium at $30, Super at $100 and Ultra at $200 a month, and the old $20 Pro plan listed as legacy. cursor.com/pricing now redirects to grok.com/pricing. This followed SpaceX's agreement in June 2026 to acquire Anysphere, Cursor's maker, in an all-stock deal. Visitors with pricing intent now leave cursor.com, so search estimates for the domain after October are not directly comparable with the months before. Anyone benchmarking against Cursor should compare the brand, not only the domain.",
+    "sources": [
+     "https://www.riseproductive.com/news/grok-x-subscription (2026-10-12); cursor.com/pricing redirects to grok.com/pricing (checked 2026-12-12)",
+     "https://fourweekmba.com (2026-06-23); https://www.techdigest.tv/2026/04 (2026-04-22)"
+    ]
+   },
+   {
+    "heading": "Versioned launches keep a very large audience engaged",
+    "text": "Cursor launched six times on Product Hunt between October 2025 and June 2026 and never placed below #4 of the day. Cursor 2.0 reached #1 with 953 upvotes and Cursor for iOS reached #1 with 580. The product page has 83,109 followers and a 4.96 rating from 993 reviews, the most of any AI coding tool we track (Lovable is next with 50,039). Launches are named after releases (1.7, 2.0, Composer 2, Composer 2.5), so each one gives that follower base a reason to come back. Competitors define themselves against it: Windsurf's top search page is a Windsurf vs Cursor comparison.",
+    "sources": [
+     "https://www.producthunt.com/products/cursor",
+     "https://www.producthunt.com/posts/cursor-2-0",
+     "https://www.producthunt.com/posts/cursor-for-ios-2",
+     "DataForSEO Labs relevant_pages, US, collected 2026-12-12"
+    ]
+   }
+  ]
+ },
+ "lovable": {
+  "written_at": "2026-12-12",
+  "paragraphs": [
+   {
+    "heading": "The only AI coding tool in this group whose search traffic grew",
+    "text": "Lovable's estimated US organic traffic rose from 18,383 in November 2025 to 78,915 in November 2026, an increase of 329%, and the latest month is also the highest. Every other company in the AI coding group lost search traffic over the same twelve months. Growth was not smooth: the estimate dipped from 74,565 in June to 62,443 in July before climbing again. Its ranking-keyword count fell from 31,547 to 6,731 at the same time, so the gain came from fewer queries that each bring more visits, mostly searches for Lovable itself.",
+    "sources": [
+     "DataForSEO Labs historical_rank_overview, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "Pricing is the most searched page, which points to buyers comparing plans",
+    "text": "The page with the most search visits is lovable.dev/pricing, at about 15,000 a month, or 62% of the visits to its top fifteen pages. The homepage is not among them. A pricing page that outranks the homepage usually means people arrive late in their decision, checking what the $25 Pro plan or the $50 Business plan includes. Bolt charges the same $25 for Pro, so price alone does not explain why one grew and the other shrank. Lovable is also starting to publish general guides, such as a list of photo editing apps that draws about 1,700 visits a month, and its documentation adds about 2,100.",
+    "sources": [
+     "DataForSEO Labs relevant_pages, US, collected 2026-12-12",
+     "https://lovable.dev/pricing (read 2026-12-12)"
+    ]
+   },
+   {
+    "heading": "Product Hunt launches still rank well but draw fewer votes",
+    "text": "Lovable's launches have placed #4 several times: Agent Mode in July 2025 with 469 upvotes, the desktop app in April 2026 with 327 and the mobile app two weeks later with 312. Lovable Growth Tools in October 2026 reached only #12 with 109. The product page has 50,039 followers and a 4.71 rating from 215 reviews. The November 2026 entry \"QuickGist AI\" appears to be a third-party product listed under Lovable rather than a Lovable launch. Falling votes alongside rising search traffic suggest Lovable's growth now comes from word of mouth and brand searches rather than launch days.",
+    "sources": [
+     "https://www.producthunt.com/products/lovable",
+     "https://www.producthunt.com/posts/lovable-agent-mode",
+     "https://www.producthunt.com/posts/lovable-mobile-app"
+    ]
+   }
+  ]
+ },
+ "replit": {
+  "written_at": "2026-12-12",
+  "paragraphs": [
+   {
+    "heading": "A sharp spike and an even sharper fall in 2026",
+    "text": "Replit's estimated US organic traffic sat between about 118,000 and 139,000 a month from November 2025 to July 2026. It then jumped to 204,704 in August and 192,491 in September before falling to 55,508 in October, a 71% drop in one month, and it was 58,200 in November. A jump and fall that size usually comes from a small number of high-volume rankings being won and then lost, but this dataset does not show which queries moved. Over the full twelve months the estimate is down 52%.",
+    "sources": [
+     "DataForSEO Labs historical_rank_overview, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "Use-case pages chase generic AI builder searches",
+    "text": "Unlike Cursor, Replit has pages built for searches that do not mention its name. After the homepage, which takes about 31% of search visits, the top pages are /usecases/ai-website-builder with about 4,800 visits a month, /usecases/ai-app-builder with about 3,800 and /usecases/ai-code-editor with about 1,600. These target the same people who would otherwise find Lovable or Bolt: someone who wants an app built without setting up a development environment. Replit's pitch on those pages is that the editor, the AI agent and hosting come together in one place.",
+    "sources": [
+     "DataForSEO Labs relevant_pages, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "Big agent launches, a small Product Hunt following",
+    "text": "Replit's largest Product Hunt days were the launches of its AI agent: Replit Agent reached #2 with 575 upvotes in September 2024, and Agent 3 reached #3 with 361 a year later. The 2026 launches were smaller, with Animated Videos at #6 and Replit Missions at #15 with 89 upvotes. The product page has only 3,624 followers, against more than 50,000 for Lovable. Pricing is Core at $20 a month ($18 billed yearly) and Pro at $100 ($90 yearly), a much higher top tier than Lovable's $50 Business plan.",
+    "sources": [
+     "https://www.producthunt.com/posts/replit-agent",
+     "https://www.producthunt.com/products/replit",
+     "https://replit.com/pricing (read 2026-12-12)"
+    ]
+   }
+  ]
+ },
+ "windsurf": {
+  "written_at": "2026-12-12",
+  "paragraphs": [
+   {
+    "heading": "Search demand for the standalone editor is shrinking",
+    "text": "Windsurf's estimated US organic traffic fell from 19,315 in November 2025 to a low of 6,383 in October 2026, then recovered to 10,553 in November. Its ranking keywords went from 26,511 to 335, a 99% fall, far steeper than the roughly two-thirds drop seen across most sites in this dataset when the keyword index changed in spring 2026. The traffic confidence for Windsurf is low, so the size of the drop is uncertain, but the direction matches every other signal on this page.",
+    "sources": [
+     "DataForSEO Labs historical_rank_overview, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "One comparison page carries almost all its search traffic",
+    "text": "The page with the most search visits is windsurf.com/compare/windsurf-vs-cursor, with about 4,100 a month, 89% of the visits to its top fifteen pages. The rest are the status page, enterprise login and student terms. The homepage does not appear. Windsurf's search presence has narrowed to people who are already deciding between it and Cursor. For a challenger that is a useful page to own, because it catches buyers at the moment of choice, but it also shows how little demand reaches Windsurf on its own name.",
+    "sources": [
+     "DataForSEO Labs relevant_pages, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "Pricing now sits inside a larger agent offer",
+    "text": "On 12 December 2026 the windsurf.com pricing page was framed around Devin from Cognition, with Free, $20 and $200 individual tiers, a Teams plan with shared on-demand credits at $80 a month, and Devin Bots. Product Hunt shows the same fade in launch reach: The Windsurf Editor placed #5 with 346 upvotes in November 2024 and Wave 9 placed #3 with 353 in May 2025, but Windsurf 2.0 in April 2026 placed #19 with 106. The editor now reads as one part of a broader agent product rather than a brand that grows on its own.",
+    "sources": [
+     "https://windsurf.com/pricing (checked 2026-12-12)",
+     "https://www.producthunt.com/products/windsurf",
+     "https://www.producthunt.com/posts/windsurf-wave-9",
+     "https://www.producthunt.com/posts/windsurf-2-0"
+    ]
+   }
+  ]
+ },
+ "bolt": {
+  "written_at": "2026-12-12",
+  "paragraphs": [
+   {
+    "heading": "Two step-downs in search traffic, with no recovery after either",
+    "text": "Bolt's estimated US organic traffic was about 23,500 to 25,500 a month from November 2025 to January 2026. It halved to 13,696 in February, recovered to 23,510 in April, then halved again to 10,802 in June and has stayed between about 8,300 and 11,500 since. 92% of search visits land on the homepage, and the next pages (careers, a glossary entry, support) bring a few hundred visits each. With no content or use-case pages, Bolt's search curve is almost entirely a measure of how often people search for the brand.",
+    "sources": [
+     "DataForSEO Labs historical_rank_overview, US, collected 2026-12-12",
+     "DataForSEO Labs relevant_pages, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "The open-source repo powered the launch, not the months after",
+    "text": "The stackblitz/bolt.new repository has 16,634 GitHub stars. It gained 5,800 in October 2024, the month Bolt launched, then 2,789 in November and 1,938 in December. From December 2025 to May 2026 it gained only 253, against 1,034 in the six months before. Open-sourcing the code gave the launch a second audience on GitHub, but it has not kept bringing new developers since. The repository data ends in May 2026.",
+    "sources": [
+     "https://github.com/stackblitz/bolt.new",
+     "GH Archive WatchEvents via ClickHouse (coverage ends 2026-05-31)"
+    ]
+   },
+   {
+    "heading": "Partnership launches beat solo launches on Product Hunt",
+    "text": "Bolt's first launch reached #1 with 1,194 upvotes in October 2024. Its next strongest days were partner launches: Bolt + Expo reached #3 with 696 in February 2025 and Bolt x Figma reached #2 with 721 a month later. Bolt Forge reached #1 in September 2026 but with 251 upvotes. Bolt Pro costs $25 a month, the same as Lovable Pro, and Teams costs $30 per member. Over the same year Lovable's search traffic grew 329% and Bolt's fell 51%, so the gap between them is not about price.",
+    "sources": [
+     "https://www.producthunt.com/posts/bolt-new",
+     "https://www.producthunt.com/posts/bolt-x-figma",
+     "https://www.producthunt.com/posts/bolt-forge-2",
+     "https://bolt.new/pricing (read 2026-12-12)",
+     "DataForSEO Labs historical_rank_overview, US, collected 2026-12-12"
+    ]
+   }
+  ]
+ },
+ "vercel": {
+  "written_at": "2026-12-12",
+  "paragraphs": [
+   {
+    "heading": "People search Vercel to understand the bill",
+    "text": "The page with the most search visits is vercel.com/docs/pricing, with about 12,400 a month, 41% of the visits to its top fifteen pages. The login page brings about 5,200 and the homepage only about 2,200, under 4% of the domain total. Vercel's plans are Hobby at $0 and Pro at $20 a month plus usage, and the usage part is what people look up: existing customers and evaluators trying to predict what a project will cost. The AI Gateway page is already fourth with about 1,900 visits, so the newer AI products are starting to pull their own search demand.",
+    "sources": [
+     "DataForSEO Labs relevant_pages, US, collected 2026-12-12",
+     "https://vercel.com/pricing (read 2026-12-12)"
+    ]
+   },
+   {
+    "heading": "Search traffic halved while Netlify's almost doubled",
+    "text": "Vercel's estimated US organic traffic peaked at 136,319 in December 2025 and has fallen in almost every month since, to 59,011 in November 2026, 50% below a year earlier. Over the same period Netlify's estimate rose 91% to 108,745, so on this measure Netlify now gets more search visits than Vercel. This is unpaid US Google traffic only; it does not include the developers who arrive through Next.js, direct visits or referrals, which are likely Vercel's larger sources.",
+    "sources": [
+     "DataForSEO Labs historical_rank_overview, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "Many small launches, and Next.js as the top of the funnel",
+    "text": "Vercel's Product Hunt page lists 32 launches, 44,029 followers and a 4.97 rating from 1,150 reviews. In 2026 it launched every month or two: Vercel Drop reached #1 with 450 upvotes in June and deepsec reached #3 in May, but vgpu and Vercel Schedules both placed #42 in the autumn. The GitHub figure on this page belongs to vercel/next.js, the open-source framework Vercel maintains, not to the hosting product. Next.js has 144,069 stars and gained 1,628 from December 2025 to May 2026, about half the 3,331 of the six months before.",
+    "sources": [
+     "https://www.producthunt.com/products/vercel",
+     "https://www.producthunt.com/posts/vercel-drop",
+     "https://github.com/vercel/next.js",
+     "GH Archive WatchEvents via ClickHouse (coverage ends 2026-05-31)"
+    ]
+   }
+  ]
+ },
+ "supabase": {
+  "written_at": "2026-12-12",
+  "paragraphs": [
+   {
+    "heading": "A steep fall in search traffic, concentrated in April 2026",
+    "text": "Supabase's estimated US organic traffic fell from 119,746 in November 2025 to 43,764 in November 2026, a 63% drop and the largest in the developer infrastructure group. The biggest single step was from 108,550 in March to 63,533 in April. Its ranking keywords went from 126,159 to 3,198, a much deeper cut than the roughly two-thirds fall most sites show when the provider's keyword index changed that spring, so Supabase lost real rankings on top of the index change. The dataset does not show which pages lost them.",
+    "sources": [
+     "DataForSEO Labs historical_rank_overview, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "The traffic that is left comes from people already using it",
+    "text": "The top pages are the homepage with about 13,700 visits a month, the dashboard sign-in with about 4,300, the status page with about 2,000 and the pricing page with about 1,500. A status page in the top three means many people search to check whether Supabase is down, which only happens with a large base of active projects. On GitHub, supabase/supabase has 115,977 stars and gained 3,696 from December 2025 to May 2026, against 5,851 in the six months before. That is still about 600 a month, the most new stars among the developer infrastructure repositories here.",
+    "sources": [
+     "DataForSEO Labs relevant_pages, US, collected 2026-12-12",
+     "https://github.com/supabase/supabase",
+     "GH Archive WatchEvents via ClickHouse (coverage ends 2026-05-31)"
+    ]
+   },
+   {
+    "heading": "Launch weeks built the audience; there has been no launch since April 2025",
+    "text": "Supabase's best Product Hunt day was its April 2024 launch, #1 with 2,274 upvotes. Launch-week releases followed: postgres.new reached #1 with 755, the AI Assistant reached #2 with 741, and the UI Library reached #4 with 674 in April 2025, the most recent launch we found. The product page has 59,010 followers and a 4.98 rating from 952 reviews. Pricing is Free, Pro at $25 a month and Team at $599, a large jump that leaves room for a middle tier.",
+    "sources": [
+     "https://www.producthunt.com/posts/supabase-b37accde-66c0-4c60-bc5c-2634afa7cfe2",
+     "https://www.producthunt.com/posts/postgres-new",
+     "https://www.producthunt.com/posts/supabase-ui-library",
+     "https://www.producthunt.com/products/supabase",
+     "https://supabase.com/pricing (read 2026-12-12)"
+    ]
+   }
+  ]
+ },
+ "netlify": {
+  "written_at": "2026-12-12",
+  "paragraphs": [
+   {
+    "heading": "Search traffic nearly doubled, almost all of it to the homepage",
+    "text": "Netlify's estimated US organic traffic rose from 56,885 in November 2025 to 108,745 in November 2026, up 91% and the highest month in the series. Most of the rise came in two steps, from 59,327 in July to 87,368 in August and from 82,704 in September to 99,809 in October. The top-pages snapshot puts about 122,700 visits on the homepage, more than the monthly domain total, because the two figures are measured differently; read it as almost all search visits landing on the homepage. The dataset does not show which queries drove the rise.",
+    "sources": [
+     "DataForSEO Labs historical_rank_overview, US, collected 2026-12-12",
+     "DataForSEO Labs relevant_pages, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "Netlify Drop is a search entry point, and Vercel now has its own",
+    "text": "The second most visited page from search is app.netlify.com/drop, with about 4,700 visits a month. Drop lets someone deploy a site by dragging a folder into the browser, with no account setup first, which makes it an easy first contact for beginners. Vercel launched its own Vercel Drop in June 2026 and reached #1 on Product Hunt with 450 upvotes. Netlify also ranks for guides aimed at newcomers, such as a page explaining vibe coding with about 600 visits.",
+    "sources": [
+     "DataForSEO Labs relevant_pages, US, collected 2026-12-12",
+     "https://www.producthunt.com/posts/vercel-drop"
+    ]
+   },
+   {
+    "heading": "A steady launch rhythm and a cheaper first paid plan",
+    "text": "Netlify launched six times on Product Hunt between October 2025 and November 2026 and placed between #3 and #6 every time: Agent Runners, AI Gateway, Capsules, Netlify.new, Netlify Database and Netlify Server, which reached #3 with 284 upvotes. Several of these move Netlify toward backend services that overlap with Supabase. Its follower count is small at 3,272, but the rating is 4.97. Pricing is Free, Personal at $9 a month and Pro at $20 per member, so Netlify has a paid step below Vercel's $20 Pro plan.",
+    "sources": [
+     "https://www.producthunt.com/products/netlify",
+     "https://www.producthunt.com/posts/netlify-server",
+     "https://www.producthunt.com/posts/netlify-database",
+     "https://www.netlify.com/pricing/ (read 2026-12-12)"
+    ]
+   }
+  ]
+ },
+ "resend": {
+  "written_at": "2026-12-12",
+  "paragraphs": [
+   {
+    "heading": "Search traffic grew 146%, mostly in the last four months",
+    "text": "Resend's estimated US organic traffic rose from 8,121 in November 2025 to 20,016 in November 2026, up 146%. It moved little until August 2026 (11,016), then climbed to 14,994 in September and 19,590 in October. Only about 11% of search visits land on the homepage, which brings about 2,200 a month; the pages after it are login, pricing and a knowledge-base article on pricing. The rest is spread across many smaller pages, which is typical for a developer product whose documentation answers specific how-to searches.",
+    "sources": [
+     "DataForSEO Labs historical_rank_overview, US, collected 2026-12-12",
+     "DataForSEO Labs relevant_pages, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "React Email keeps bringing developers in",
+    "text": "Resend maintains the open-source React Email library, which has 20,056 GitHub stars. It gained 610 stars from December 2025 to May 2026 against 697 in the six months before, a much smaller slowdown than most repositories in this dataset, where new stars roughly halved. React Email 4.0 also reached #3 on Product Hunt with 424 upvotes in March 2025. The library is useful without Resend, but every developer who builds an email with it is one step from sending it through Resend.",
+    "sources": [
+     "https://github.com/resend/react-email",
+     "GH Archive WatchEvents via ClickHouse (coverage ends 2026-05-31)",
+     "https://www.producthunt.com/posts/react-email-4-0"
+    ]
+   },
+   {
+    "heading": "Launches show a move from sending email to running it",
+    "text": "Resend's original launch reached #2 with 1,323 upvotes in August 2023. The 2026 launches widen the product: Resend CLI reached #3 with 363 in April, Automations reached #8 in May and Inboxes, for receiving email, reached #10 in October. Automations puts Resend closer to marketing email tools rather than only a sending API. The product page has 6,782 followers and a 4.94 rating from 281 reviews. Pricing starts free for 3,000 emails a month, then Pro at $20 and Scale at $90.",
+    "sources": [
+     "https://www.producthunt.com/posts/resend-3",
+     "https://www.producthunt.com/posts/resend-cli",
+     "https://www.producthunt.com/posts/resend-inboxes",
+     "https://www.producthunt.com/products/resend",
+     "https://resend.com/pricing (read 2026-12-12)"
+    ]
+   }
+  ]
+ },
+ "clerk": {
+  "written_at": "2026-12-12",
+  "paragraphs": [
+   {
+    "heading": "Search traffic fell, bottomed out in September and is recovering",
+    "text": "Clerk's estimated US organic traffic peaked at 36,916 in February 2026, fell to 14,419 in September and recovered to 21,549 in November, 37% below a year earlier. The recovery from September to November, about 50% in two months, is one of the larger rebounds in the developer infrastructure group. About 70% of search visits land on the homepage, roughly 7,900 a month. The dashboard sign-in, careers page, status page and pricing page each bring only a few hundred.",
+    "sources": [
+     "DataForSEO Labs historical_rank_overview, US, collected 2026-12-12",
+     "DataForSEO Labs relevant_pages, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "Search is the only public channel this dataset can measure",
+    "text": "We found no Product Hunt launches and no main open-source repository for Clerk, so it is the only developer infrastructure company here with neither. That does not mean Clerk lacks other channels; developers often find authentication libraries through framework documentation and integration guides, which this dataset does not measure. It does mean the signals on this page rest on search alone, and readers should give Clerk's numbers less weight than those of companies with three data sources.",
+    "sources": [
+     "DataForSEO Labs historical_rank_overview, US, collected 2026-12-12",
+     "AnyRival dataset, collected 2026-12-12: no Product Hunt or GitHub record for Clerk"
+    ]
+   },
+   {
+    "heading": "A generous free tier against bundled auth",
+    "text": "Clerk's Hobby plan is free up to 50,000 users and Pro costs $20 a month. Its main alternative here is Supabase, where authentication comes bundled with the database, so Clerk competes on being the better standalone sign-in product rather than on price. The pricing page draws only about 340 search visits a month, which suggests that people comparing auth costs rarely land on Clerk from Google; a comparison page against bundled auth could catch more of that intent.",
+    "sources": [
+     "https://clerk.com/pricing (read 2026-12-12)",
+     "DataForSEO Labs relevant_pages, US, collected 2026-12-12"
+    ]
+   }
+  ]
+ },
+ "notion": {
+  "written_at": "2026-12-12",
+  "paragraphs": [
+   {
+    "heading": "A large fall, with the sharpest step in November 2026",
+    "text": "Notion's estimated US organic traffic fell from 447,727 in November 2025 to 195,600 in November 2026, down 56%. Most of the decline was gradual, from a December 2025 peak of 487,766 to about 308,000 to 334,000 through the summer, but November alone fell 39% from 322,977 in October. A one-month drop that size is worth rechecking next month before reading much into it, because single-month swings in these estimates sometimes reverse.",
+    "sources": [
+     "DataForSEO Labs historical_rank_overview, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "The most searched page is the login page",
+    "text": "The page with the most search visits is notion.com/login/mail, with about 24,400 a month, 26% of the visits to its top fifteen pages. The homepage brings about 17,100, the desktop download about 12,300, and the blog and template gallery about 6,300 each. When the login page leads, most search traffic comes from existing users typing \"notion login\" rather than from new people discovering the product. That makes the search curve partly a measure of how people open Notion: anyone who switches to the desktop app or a bookmark stops showing up in it.",
+    "sources": [
+     "DataForSEO Labs relevant_pages, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "Launches have turned to AI agents",
+    "text": "Notion's Product Hunt page lists 27 launches, 19,194 followers and a 4.83 rating from 1,425 reviews. Its best recent day was AI Meeting Notes, #1 with 945 upvotes in May 2025. Since then almost every launch has been about agents: Custom Agents reached #2 with 405 in February 2026, the Developer Platform #7 in May, Context for your agents #3 in October and the Notetaker #3 on 5 December 2026. Pricing is Free, Plus at $10 per seat a month and Business at $20, so the AI features push buyers toward the higher seat price.",
+    "sources": [
+     "https://www.producthunt.com/products/notion",
+     "https://www.producthunt.com/posts/ai-meeting-notes-by-notion",
+     "https://www.producthunt.com/posts/notion-custom-agents",
+     "https://www.producthunt.com/posts/notion-notetaker",
+     "https://www.notion.com/pricing (read 2026-12-12)"
+    ]
+   }
+  ]
+ },
+ "obsidian": {
+  "written_at": "2026-12-12",
+  "paragraphs": [
+   {
+    "heading": "One of the smallest search declines in its group",
+    "text": "Obsidian's estimated US organic traffic fell from 160,286 in November 2025 to 127,435 in November 2026, down 20%. Among the productivity tools here only Linear fell less, and Notion, ClickUp and Cal.com each fell by more than twice as much. The estimate peaked at 190,092 in March 2026, dropped through the summer and recovered to 148,683 in October. One plausible reason: the app is free to use, so there is no seat price to search around or churn from.",
+    "sources": [
+     "DataForSEO Labs historical_rank_overview, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "Its users' pages rank for it",
+    "text": "Only about 7% of Obsidian's search visits land on the homepage, about 8,600 a month. The next pages are written by the community: the directory page for the Excalidraw plugin brings about 3,700, a forum thread about the iOS keyboard staying in dark mode about 3,300, and one user's public notes site on Obsidian Publish about 3,300. The page for Sync, the paid syncing service, brings about 3,200. Plugins, forum threads and published notes give Obsidian a long tail of search entry points that it did not have to write itself.",
+    "sources": [
+     "DataForSEO Labs relevant_pages, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "Paid add-ons that also grow search",
+    "text": "The Obsidian app is free. It earns money from Sync at $4 per user a month and Publish at $8 per site a month, both billed yearly. Every Publish customer adds pages to publish.obsidian.md, and some of those rank in Google, so the paid product also widens Obsidian's search reach. Product Hunt plays a small part: the product page has 4,414 followers and only one launch since 2022, Obsidian Bases, which reached #3 with 438 upvotes in August 2025.",
+    "sources": [
+     "https://obsidian.md/pricing (read 2026-12-12)",
+     "DataForSEO Labs relevant_pages, US, collected 2026-12-12",
+     "https://www.producthunt.com/posts/obsidian-bases",
+     "https://www.producthunt.com/products/obsidian"
+    ]
+   }
+  ]
+ },
+ "clickup": {
+  "written_at": "2026-12-12",
+  "paragraphs": [
+   {
+    "heading": "Search traffic fell 46%, mostly in early 2026 and July",
+    "text": "ClickUp's estimated US organic traffic fell from 228,971 in November 2025 to 124,434 in November 2026, down 46%, after a December 2025 peak of 259,997. The biggest steps were from 251,783 in January to 144,173 in March and a low of 90,385 in July, followed by a partial recovery to about 120,000 to 130,000. Ranking keywords went from 330,770 to 101,303, a fall in line with the keyword index change that affected most sites in this dataset.",
+    "sources": [
+     "DataForSEO Labs historical_rank_overview, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "A blog that ranks for other products' questions",
+    "text": "Less than 1% of ClickUp's search visits land on the homepage. The top page is clickup.com/features/home with about 14,000 a month, and the next include the download page and blog posts such as how to strikethrough in Google Docs, with about 1,500 visits, and a list of project management collaboration tools, with about 1,400. ClickUp writes for searches about other tools and general work questions, far from the moment someone chooses a project tool. How-to questions like these are also the kind most often answered directly on the search results page, which may explain part of the traffic loss.",
+    "sources": [
+     "DataForSEO Labs relevant_pages, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "Two #1 launches in two weeks and the lowest seat price",
+    "text": "ClickUp reached #1 on Product Hunt three times in six months: Brain MAX with 603 upvotes in July 2025, ClickUp 4.0 with 657 on 11 December 2025 and Super Agents with 457 twelve days later. Brain² reached #5 in June 2026. Its pricing starts with Free Forever, then Unlimited at $7 to $10 per user a month and Business at $12 to $19, below Notion's $10 Plus seat and Linear's $10 Basic seat at the entry level. Its product page has 5,159 followers and a 4.65 rating.",
+    "sources": [
+     "https://www.producthunt.com/posts/brain-max-by-clickup",
+     "https://www.producthunt.com/posts/clickup-4-0",
+     "https://www.producthunt.com/posts/super-agents-by-clickup",
+     "https://clickup.com/pricing (read 2026-12-12)",
+     "https://www.producthunt.com/products/clickup"
+    ]
+   }
+  ]
+ },
+ "linear": {
+  "written_at": "2026-12-12",
+  "paragraphs": [
+   {
+    "heading": "The smallest search decline in the productivity group",
+    "text": "Linear's estimated US organic traffic went from 36,359 in November 2025 to 31,277 in November 2026, down 14%, the smallest fall among the productivity tools here. It peaked at 44,168 in February 2026, slipped to 27,880 in October and rose again in November. Its ranking keywords fell from 15,868 to 2,099, but visits held up much better than the keyword count, so the queries that matter to Linear, mostly its own name and its documentation, kept ranking.",
+    "sources": [
+     "DataForSEO Labs historical_rank_overview, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "Documentation gets more search visits than the homepage",
+    "text": "The top page is linear.app/docs with about 12,100 visits a month, ahead of the homepage with about 9,400. The changelog and download page bring about 750 each, and the documentation for Linear's MCP server about 600. Docs leading the homepage means many searchers already use Linear and want to know how to do something in it. The MCP page in the top five shows teams connecting AI agents and coding tools to their Linear workspace, which Linear's launches have also focused on.",
+    "sources": [
+     "DataForSEO Labs relevant_pages, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "Few launches, high ratings, mid-priced seats",
+    "text": "Linear has launched rarely on Product Hunt. Linear Mobile reached #3 with 588 upvotes in September 2024, The New Linear reached #8 in April 2024 and Linear Diffs reached #8 with 173 in May 2026. The product page has 3,324 followers and a 4.93 rating from 479 reviews. Pricing is Free, Basic at $10 per user a month and Business at $16. Our full current-engine report compares Linear with Jira and found that Jira wins on its organic search moat and cross-team breadth, while Linear cuts in through product launches on X and its focus on AI agents.",
+    "sources": [
+     "https://www.producthunt.com/posts/linear-mobile-2",
+     "https://www.producthunt.com/posts/linear-diffs",
+     "https://www.producthunt.com/products/linear",
+     "https://linear.app/pricing (read 2026-12-12)",
+     "https://www.anyrival.com/growth-plan.html?job=gp-69554446ff&shared=1"
+    ]
+   }
+  ]
+ },
+ "calcom": {
+  "written_at": "2026-12-12",
+  "paragraphs": [
+   {
+    "heading": "A summer spike in search traffic, then an 82% fall",
+    "text": "Cal.com's estimated US organic traffic rose from 133,961 in November 2025 to about 254,000 to 261,000 a month from June to August 2026, then fell to 48,257 in September, an 82% drop in one month, and was 58,813 in November. Unlike most sites here, its ranking keywords barely changed, from 8,767 to 6,835, so the swing came from a few pages gaining and losing high-volume rankings. The top-pages snapshot gives the homepage about 175,800 visits, more than the latest monthly total, so it was probably measured closer to the summer peak.",
+    "sources": [
+     "DataForSEO Labs historical_rank_overview, US, collected 2026-12-12",
+     "DataForSEO Labs relevant_pages, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "Users' booking pages rank for unrelated searches",
+    "text": "After the homepage, two of the top five pages are users' public booking pages: cal.com/gfreshmart with about 3,300 visits a month and cal.com/starbuckspartnerhoursnet with about 2,100. The second appears to rank for searches about Starbucks staff hours rather than scheduling. Pages like these lift the traffic estimate without bringing people who want a scheduling tool, and they can disappear as quickly as they appear. More useful pages are the Google Calendar integration page with about 2,200 visits and a time-zone clock with about 2,200.",
+    "sources": [
+     "DataForSEO Labs relevant_pages, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "Launch day on the 15th, every few months",
+    "text": "Cal.com's recent Product Hunt launches fall on or near the 15th of the month: Routing on 15 February 2025 (#1, 561 upvotes), the Cal.ai Phone Agent on 15 September 2025 (#2), coss.com ui on 15 October 2025, Companion Apps on 15 January 2026 (#1, 625), Agents on 15 March 2026 and v7 on 16 November 2026. A fixed launch rhythm makes each one easier to plan and promote. The open-source repository calcom/cal.com has 50,748 stars and gained 1,079 from December 2025 to May 2026, about half the 2,244 of the six months before. Pricing is free for individuals, $12 per user a month for Teams and $28 for Organizations.",
+    "sources": [
+     "https://www.producthunt.com/posts/cal-com-routing",
+     "https://www.producthunt.com/posts/cal-com-companion-apps",
+     "https://www.producthunt.com/posts/cal-com-v7",
+     "https://github.com/calcom/cal.com",
+     "GH Archive WatchEvents via ClickHouse (coverage ends 2026-05-31)",
+     "https://cal.com/pricing (read 2026-12-12)"
+    ]
+   }
+  ]
+ },
+ "n8n": {
+  "written_at": "2026-12-12",
+  "paragraphs": [
+   {
+    "heading": "The biggest search decline in the automation group",
+    "text": "n8n's estimated US organic traffic fell from 254,239 in November 2025 to 67,879 in November 2026, down 73%, the largest fall among the automation tools here. Almost half of it happened in one month, from 209,963 in March to 111,623 in April, and the decline continued more slowly until October. About 21% of search visits now land on the homepage. The next pages are a blog post on the best AI for coding, the AI agents page and the marketing category of the workflow template library, which together show n8n positioning itself around AI agents rather than classic automation.",
+    "sources": [
+     "DataForSEO Labs historical_rank_overview, US, collected 2026-12-12",
+     "DataForSEO Labs relevant_pages, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "The largest open-source project in this dataset, but its star growth slowed sharply",
+    "text": "The n8n-io/n8n repository has 213,858 GitHub stars, more than any other repository we track. It gained 40,577 stars from June to November 2025 and 11,396 from December 2025 to May 2026, a 72% slowdown. Stars are not users, but the timing matches the search data: interest in n8n surged during the 2025 boom in AI agent building and has cooled since. The repository data ends in May 2026.",
+    "sources": [
+     "https://github.com/n8n-io/n8n",
+     "GH Archive WatchEvents via ClickHouse (coverage ends 2026-05-31)"
+    ]
+   },
+   {
+    "heading": "Free to self-host, priced like Zapier when hosted",
+    "text": "n8n's Community edition is free to self-host. The hosted plans are Starter at $20 a month, Pro at $50 and Business at $800, billed yearly, which puts the entry plan next to Zapier's $19.99 Professional plan. Self-hosting is the real price difference and the reason technical teams pick it. On Product Hunt the n8n AI Workflow Builder reached #1 with 688 upvotes in October 2025, and Nod by n8n reached #2 with 316 in November 2026, so launches still land well even as search demand falls.",
+    "sources": [
+     "https://n8n.io/pricing/ (read 2026-12-12)",
+     "https://www.producthunt.com/posts/n8n-ai-workflow-builder",
+     "https://www.producthunt.com/posts/nod-by-n8n"
+    ]
+   }
+  ]
+ },
+ "zapier": {
+  "written_at": "2026-12-12",
+  "paragraphs": [
+   {
+    "heading": "The only large automation brand whose search traffic grew",
+    "text": "Zapier's estimated US organic traffic rose from 1,242,318 in November 2025 to 1,785,708 in November 2026, up 44%, with a peak of 1,817,734 in September. It is by far the largest site in this dataset and the only automation company apart from the much smaller Dify to grow. The path was uneven: the estimate dropped to 1,004,903 in July and jumped to 1,558,123 in August, so a few large pages move the total by hundreds of thousands of visits in either direction.",
+    "sources": [
+     "DataForSEO Labs historical_rank_overview, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "Most of that traffic comes from articles about ChatGPT",
+    "text": "The page with the most search visits is a Zapier blog post on how to use ChatGPT, followed by one on how ChatGPT works; together they account for most of the visits to Zapier's top fifteen pages. Next come lists of the best AI image generators, cloud storage apps and AI chatbots. The top-pages snapshot gives the first article more visits than the monthly domain total, because the two figures are measured differently, but the share is clear. Zapier's search growth rests on a handful of explainer articles about another company's product, which brings large reach but few readers looking for automation and a real risk if those rankings slip.",
+    "sources": [
+     "DataForSEO Labs relevant_pages, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "Launches have moved to agents and MCP",
+    "text": "Zapier's Product Hunt page lists 37 launches. The strongest recent days were Zapier Agents at #2 with 632 upvotes in February 2025 and Zapier MCP at #3 with 703 a month later, which lets AI assistants trigger Zapier actions. Zapier MCP 2.0 reached #6 in May 2025 and Next Gen Zaps reached #7 on 2 December 2026. Pricing starts free for 100 tasks, then Professional from $19.99 a month and Team at $69. Make undercuts it per operation, and n8n can be self-hosted for free.",
+    "sources": [
+     "https://www.producthunt.com/products/zapier",
+     "https://www.producthunt.com/posts/zapier-agents",
+     "https://www.producthunt.com/posts/zapier-mcp",
+     "https://www.producthunt.com/posts/next-gen-zaps-by-zapier",
+     "https://zapier.com/pricing (read 2026-12-12)"
+    ]
+   }
+  ]
+ },
+ "make": {
+  "written_at": "2026-12-12",
+  "paragraphs": [
+   {
+    "heading": "The steadiest search traffic among the automation tools",
+    "text": "Make's estimated US organic traffic went from 153,803 in November 2025 to 128,321 in November 2026, down 17%. It peaked at 172,751 in March 2026, fell to about 110,000 to 120,000 over the summer and rose again in November. Against n8n's 73% fall and Flowise's 53%, that is a small decline. Its ranking keywords halved from 111,396 to 49,591, less than the roughly two-thirds fall most sites show when the provider's keyword index changed in spring 2026, so Make kept more of its rankings than most.",
+    "sources": [
+     "DataForSEO Labs historical_rank_overview, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "Integration pages rank ahead of the homepage",
+    "text": "The page with the most search visits is apps.make.com/google-sheets, with about 19,500 a month, ahead of the homepage with about 13,900. Three of the top five pages are integration pages: Google Sheets, Google Slides with about 8,800 and Google email with about 4,300. Each integration Make supports gets its own page that can rank for searches like \"automate Google Sheets\", which is a programmatic approach that scales with the app catalog instead of with articles. A Facebook login page is also in the top five, a reminder that some of these visits are existing users.",
+    "sources": [
+     "DataForSEO Labs relevant_pages, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "No launch or open-source signal, and the lowest entry price",
+    "text": "We found no Product Hunt launches or main open-source repository for Make in this dataset, so search is the only channel we can measure. Its pricing starts free with 1,000 credits a month, and paid plans start at $12 a month for 10,000 credits, below Zapier's $19.99 Professional plan and n8n's $20 Starter plan. For someone comparing automation tools on price per operation, Make is the cheapest hosted option here. The integration pages above are where that comparison often starts: a person searching how to connect two apps lands on Make's page for one of them.",
+    "sources": [
+     "https://www.make.com/en/pricing (read 2026-12-12)",
+     "AnyRival dataset, collected 2026-12-12: no Product Hunt or GitHub record for Make",
+     "DataForSEO Labs relevant_pages, US, collected 2026-12-12"
+    ]
+   }
+  ]
+ },
+ "dify": {
+  "written_at": "2026-12-12",
+  "paragraphs": [
+   {
+    "heading": "Small US search traffic for a very large open-source project",
+    "text": "Dify's estimated US organic traffic was 5,326 in November 2026, up 14% from 4,684 a year earlier, with a peak of 6,711 in January 2026. Traffic confidence is low. That is tiny next to its GitHub repository, langgenius/dify, which has 162,858 stars, the second most of any repository we track after n8n. Most of Dify's audience likely finds it through GitHub and communities outside the US, which a US Google estimate does not capture. The homepage takes 58% of search visits.",
+    "sources": [
+     "DataForSEO Labs historical_rank_overview, US, collected 2026-12-12",
+     "https://github.com/langgenius/dify"
+    ]
+   },
+   {
+    "heading": "Marketplace plugins hint at where its users are",
+    "text": "After the homepage, the pages with the most search visits are plugin pages on marketplace.dify.ai, including one for PPIO, one for Firecrawl and one for AKShare, a Chinese financial data library. Each brings fewer than 125 visits a month, but they show that the plugin marketplace has started to create search entry points, and that part of Dify's audience builds for Chinese data sources. New GitHub stars fell from 14,821 in June to November 2025 to 7,057 in December 2025 to May 2026, the same halving seen across most AI repositories here.",
+    "sources": [
+     "DataForSEO Labs relevant_pages, US, collected 2026-12-12",
+     "GH Archive WatchEvents via ClickHouse (coverage ends 2026-05-31)"
+    ]
+   },
+   {
+    "heading": "Yearly workspace pricing, and a pricing change due on 17 December",
+    "text": "Dify's hosted plans are priced per workspace and billed yearly: Sandbox is free, Professional costs $590 a year and Team $1,590 a year. On 12 December 2026 its pricing page announced changes to features and limits starting 17 December, so comparisons made before that date may be out of date. Dify has launched on Product Hunt only once, in May 2023, reaching #5 with 250 upvotes, and its product page has 525 followers.",
+    "sources": [
+     "https://dify.ai/pricing (read 2026-12-12)",
+     "https://dify.ai/pricing (checked 2026-12-12)",
+     "https://www.producthunt.com/posts/dify-ai"
+    ]
+   }
+  ]
+ },
+ "flowise": {
+  "written_at": "2026-12-12",
+  "paragraphs": [
+   {
+    "heading": "Search traffic halved and almost all of it goes to the homepage",
+    "text": "Flowise's estimated US organic traffic fell from 2,830 in November 2025 to 1,331 in November 2026, down 53%, and traffic confidence is low. 97% of search visits land on the homepage, about 900 a month. The documentation pages, which could rank for questions about building LLM flows, bring almost nothing: the most visited gets about 13 visits a month. Ranking keywords fell from 6,128 to 137, so Flowise now appears for little beyond its own name.",
+    "sources": [
+     "DataForSEO Labs historical_rank_overview, US, collected 2026-12-12",
+     "DataForSEO Labs relevant_pages, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "GitHub is its main channel, and it is slowing",
+    "text": "The FlowiseAI/Flowise repository has 55,611 stars. It gained 4,893 from June to November 2025 and 1,902 from December 2025 to May 2026, a 61% slowdown. Its closest open-source rival here, Dify, has about three times as many stars. We found no Product Hunt launches for Flowise. With search this small and no launch history, GitHub is where most developers meet Flowise, and that flow has fallen by more than half.",
+    "sources": [
+     "https://github.com/FlowiseAI/Flowise",
+     "GH Archive WatchEvents via ClickHouse (coverage ends 2026-05-31)",
+     "AnyRival dataset, collected 2026-12-12: no Product Hunt record for Flowise"
+    ]
+   },
+   {
+    "heading": "A higher entry price than the general automation tools",
+    "text": "Flowise's hosted plans are Free, Starter at $35 a month and Pro at $65. That is more than Make's $12 entry plan and n8n's $20 Starter plan, although both of those are general automation tools while Flowise is built for LLM apps and agents. The documentation is the clearest gap: guides for each integration, such as the existing pages for LangChain document loaders, could rank for the questions builders search, but today they draw almost no search visits.",
+    "sources": [
+     "https://flowiseai.com/ (read 2026-12-12)",
+     "DataForSEO Labs relevant_pages, US, collected 2026-12-12"
+    ]
+   }
+  ]
+ },
+ "posthog": {
+  "written_at": "2026-12-12",
+  "paragraphs": [
+   {
+    "heading": "Small search traffic for a well-known brand, and a gentle decline",
+    "text": "PostHog's estimated US organic traffic fell from 14,608 in November 2025 to 10,636 in November 2026, down 27%. Its ranking keywords went from 9,738 to 5,425, a 44% fall, smaller than most sites in this dataset. The search figure is small for a company this widely discussed among developers, which suggests most of its users arrive through other routes such as word of mouth, its own content or GitHub, none of which this estimate counts.",
+    "sources": [
+     "DataForSEO Labs historical_rank_overview, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "Content written for a persona it named",
+    "text": "The homepage takes about 23% of search visits. The next pages are the login page, the careers page, the documentation for PostHog's MCP server and an article titled What is a product engineer, with about 300 visits a month. PostHog writes for product engineers, the developers who also make product decisions, and uses that term across its content. A careers page among the top three is unusual for a developer tool.",
+    "sources": [
+     "DataForSEO Labs relevant_pages, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "Odd launches, top ratings and a large free tier",
+    "text": "PostHog's recent Product Hunt days were DeskHog at #2 with 467 upvotes in June 2025, and PostHog Desktop at #3 with 358 in August 2026. The product page has a 4.99 rating from 319 reviews. The free tier covers 1 million analytics events a month, with usage-based pricing after that, and bundles session replay, feature flags and experiments. On GitHub, PostHog/posthog has 41,496 stars and gained 1,205 from December 2025 to May 2026, about half the 2,324 of the six months before.",
+    "sources": [
+     "https://www.producthunt.com/posts/deskhog",
+     "https://www.producthunt.com/posts/posthog-desktop-3",
+     "https://www.producthunt.com/products/posthog",
+     "https://posthog.com/pricing (read 2026-12-12)",
+     "https://github.com/PostHog/posthog",
+     "GH Archive WatchEvents via ClickHouse (coverage ends 2026-05-31)"
+    ]
+   },
+   {
+    "heading": "Where PostHog differs from Amplitude and Mixpanel",
+    "text": "Amplitude and Mixpanel sell product analytics and add other tools around it. PostHog starts from the opposite end: one free tier that covers analytics, session replay, feature flags and experiments, open source and self-hostable, priced by usage with no sales call. Its search footprint is a third of Amplitude's, but its MCP documentation page already ranks in its top five, which shows developers wiring PostHog data into AI assistants. That is a different buyer from the analysts Amplitude's glossary is written for.",
+    "sources": [
+     "DataForSEO Labs relevant_pages, US, collected 2026-12-12",
+     "https://posthog.com/pricing (read 2026-12-12)"
+    ]
+   }
+  ]
+ },
+ "amplitude": {
+  "written_at": "2026-12-12",
+  "paragraphs": [
+   {
+    "heading": "The largest search footprint among the product analytics tools",
+    "text": "Amplitude's estimated US organic traffic fell from 41,973 in November 2025 to 31,262 in November 2026, down 26%. That is still about three times Mixpanel's 8,358 and PostHog's 10,636. The low point was 28,602 in October, and November rose slightly. Ranking keywords halved from 31,260 to 15,581, a smaller loss than most sites here, so Amplitude kept a broad base of rankings.",
+    "sources": [
+     "DataForSEO Labs historical_rank_overview, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "A glossary and blog that teach analytics vocabulary",
+    "text": "The homepage takes about 21% of search visits. The next pages are educational: a blog post on causation and correlation with about 4,300 visits a month, a glossary entry on churn with about 3,000, a page explaining what Amplitude is and a glossary entry on user IDs. People searching these terms are learning analytics concepts, often before they choose a tool, and Amplitude meets them first. Mixpanel lists amplitude.com as its main organic competitor, which shows how much of this category's search ground Amplitude holds.",
+    "sources": [
+     "DataForSEO Labs relevant_pages, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "Launches are getting smaller",
+    "text": "Amplitude's Product Hunt page lists 19 launches. Amplitude Made Easy reached #4 with 525 upvotes in September 2024, Guides and Surveys reached #4 with 335 in February 2025, and AI Feedback reached only #18 with 130 in November 2025. The product page has 3,208 followers. Pricing starts free, and the Plus plan starts at $0 with the first 2 million events free but requires a credit card, which keeps the entry point free while making the move to paid easier.",
+    "sources": [
+     "https://www.producthunt.com/products/amplitude",
+     "https://www.producthunt.com/posts/amplitude-made-easy",
+     "https://www.producthunt.com/posts/ai-feedback-by-amplitude",
+     "https://amplitude.com/pricing (read 2026-12-12)"
+    ]
+   }
+  ]
+ },
+ "mixpanel": {
+  "written_at": "2026-12-12",
+  "paragraphs": [
+   {
+    "heading": "Search traffic rose into February 2026, then fell by two thirds",
+    "text": "Mixpanel's estimated US organic traffic climbed from 14,228 in November 2025 to 23,856 in February 2026, then fell to 7,101 in October before recovering slightly to 8,358 in November, 41% below a year earlier. The biggest single drop was from 12,508 in July to 7,304 in August. Amplitude, its closest competitor, now gets about 3.7 times as many estimated search visits.",
+    "sources": [
+     "DataForSEO Labs historical_rank_overview, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "A customer story ranks among its top pages",
+    "text": "About 30% of Mixpanel's search visits land on mixpanel.com/home. The next pages are a blog post on daily active users with about 650 visits a month, a customer story on how Purp Social increased paid conversions with about 380, the jobs page and the login page. A case study among the top three pages is unusual; it suggests searches for specific conversion results lead people to proof from a named customer, which is a format worth repeating for other use cases.",
+    "sources": [
+     "DataForSEO Labs relevant_pages, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "Pricing has been the story of several launches",
+    "text": "Mixpanel's Product Hunt page lists 24 launches. Two were about price rather than features: a new free plan with startup perks in February 2021, which reached #10 with 376 upvotes, and Transparent Pricing in March 2023. Its best recent days were Events 2.0 at #4 with 368 in February 2025 and Mixpanel Headless at #8 in May 2026. Today it offers a free plan and a Growth plan that starts at $0 and charges per event above the free tier.",
+    "sources": [
+     "https://www.producthunt.com/products/mixpanel",
+     "https://www.producthunt.com/posts/mixpanel-events-2-0",
+     "https://www.producthunt.com/posts/mixpanel-headless",
+     "https://mixpanel.com/pricing/ (read 2026-12-12)"
+    ]
+   }
+  ]
+ },
+ "plausible": {
+  "written_at": "2026-12-12",
+  "paragraphs": [
+   {
+    "heading": "Small, volatile search traffic with an October spike",
+    "text": "Plausible's estimated US organic traffic was 4,644 in November 2025, rose to 11,083 in October 2026 and fell to 1,808 in November, an 84% drop in one month and 61% below a year earlier. With numbers this small, one article gaining or losing a ranking swings the total, so the November figure should be confirmed against December before drawing conclusions.",
+    "sources": [
+     "DataForSEO Labs historical_rank_overview, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "Its blog brings more search visits than its homepage",
+    "text": "The page with the most search visits is a blog post on Shopify analytics, with about 600 a month, ahead of the homepage with about 420. Guides on backlinks and bounce rate follow, and a page on open-source website analytics brings about 100. Plausible's content targets site owners and marketers learning about analytics, which matches its pitch as a simple, privacy-friendly alternative to Google Analytics rather than a product analytics suite.",
+    "sources": [
+     "DataForSEO Labs relevant_pages, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "Paid-only hosting against a free hosted rival",
+    "text": "Plausible's hosted plans are paid only: Starter at $9 a month, Growth at $14 and Business at $19 for 10,000 pageviews. Umami, also open source, has a $0 hosted Hobby plan. The plausible/analytics repository has 30,078 GitHub stars; it gained 379 from December 2025 to May 2026, fewer than half the 894 of the six months before and well below Umami's 1,922 over the same period. Plausible has launched on Product Hunt only once, in August 2020, reaching #2 with 511 upvotes.",
+    "sources": [
+     "https://plausible.io/#pricing (read 2026-12-12)",
+     "https://github.com/plausible/analytics",
+     "GH Archive WatchEvents via ClickHouse (coverage ends 2026-05-31)",
+     "https://www.producthunt.com/posts/plausible-analytics"
+    ]
+   },
+   {
+    "heading": "What to watch next",
+    "text": "Two numbers will show whether Plausible's search slump is real. First, whether the Shopify analytics post keeps its position, because one article now carries about a third of the visits to its top pages. Second, whether the open-source analytics page grows: it targets people choosing a self-hostable tool, the buyers most likely to pay for hosting instead of running the software themselves. Plausible's GitHub star growth halving at the same time as search makes the next two months worth checking before changing strategy.",
+    "sources": [
+     "DataForSEO Labs relevant_pages, US, collected 2026-12-12",
+     "GH Archive WatchEvents via ClickHouse (coverage ends 2026-05-31)"
+    ]
+   },
+   {
+    "heading": "Plausible against Umami",
+    "text": "Plausible and Umami are both open-source, privacy-friendly web analytics tools, and the data shows them moving in opposite directions on different measures. Umami lost almost all of its US search visits in August 2026 but kept gaining GitHub stars quickly; Plausible kept a small but real search audience through its blog while its new stars fell by more than half. Plausible charges from the first site, while Umami gives hosting away up to 100,000 events. A buyer who only needs page views and referrers can start on Umami for free, so Plausible has to win on its reports, support and the reputation of a paid, independent product.",
+    "sources": [
+     "DataForSEO Labs historical_rank_overview, US, collected 2026-12-12",
+     "GH Archive WatchEvents via ClickHouse (coverage ends 2026-05-31)",
+     "https://plausible.io/#pricing (read 2026-12-12)"
+    ]
+   }
+  ]
+ },
+ "umami": {
+  "written_at": "2026-12-12",
+  "paragraphs": [
+   {
+    "heading": "Search traffic fell 96%, almost all of it in August 2026",
+    "text": "Umami's estimated US organic traffic fell from 21,354 in November 2025 to 839 in November 2026. Most of the fall happened in one month, from 11,085 in July to 615 in August, and it has stayed below 1,000 since. Traffic confidence is low. The dataset does not show which queries were lost. One possible explanation is that umami is also a common word for a taste, so part of the earlier estimate may have come from searches for the word that umami.is no longer ranks for; that would make the loss smaller in practice than it looks.",
+    "sources": [
+     "DataForSEO Labs historical_rank_overview, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "Developer interest held up much better than search",
+    "text": "While search collapsed, GitHub interest stayed strong. The umami-software/umami repository has 40,733 stars and gained 1,922 from December 2025 to May 2026, against 3,133 in the six months before. That is more new stars than Plausible (379) or PostHog (1,205) gained in the same period. For an open-source tool, GitHub is often the more reliable signal of developer demand, and here it points in a very different direction from the search estimate.",
+    "sources": [
+     "https://github.com/umami-software/umami",
+     "GH Archive WatchEvents via ClickHouse (coverage ends 2026-05-31)"
+    ]
+   },
+   {
+    "heading": "A free hosted plan is its main pricing advantage",
+    "text": "Umami's hosted Hobby plan is free for up to 100,000 events a month, and Pro costs $20 a month. Plausible, the closest open-source alternative, has no free hosted plan and starts at $9. Umami's only Product Hunt launch was in August 2020, reaching #7 with 241 upvotes; the product page has 171 followers and a 5.0 rating from 17 reviews. The homepage takes 36% of the little search traffic that remains, about 300 visits a month.",
+    "sources": [
+     "https://umami.is/pricing (read 2026-12-12)",
+     "https://www.producthunt.com/posts/umami",
+     "https://www.producthunt.com/products/umami",
+     "DataForSEO Labs relevant_pages, US, collected 2026-12-12"
+    ]
+   }
+  ]
+ },
+ "webflow": {
+  "written_at": "2026-12-12",
+  "paragraphs": [
+   {
+    "heading": "Search traffic held up until spring 2026, then slid",
+    "text": "Webflow's estimated US organic traffic was 222,496 in November 2025, peaked at 260,144 in April 2026 and fell to a low of 150,989 in October before recovering to 172,772 in November, 22% below a year earlier. Ranking keywords went from 298,112 to 136,055. Of the site builders here, only Excalidraw and tldraw grew, and both are whiteboard tools, so Webflow's decline sits in the middle of its group.",
+    "sources": [
+     "DataForSEO Labs historical_rank_overview, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "Templates, blog posts and showcase pages bring the visits",
+    "text": "Only about 1% of search visits land on Webflow's homepage. The top page is the free website templates gallery with about 10,900 visits a month, followed by blog posts on Google Fonts for websites with about 9,800, freelance websites and useless websites. A Made in Webflow showcase page for a login and sign-up design brings about 3,900. Webflow catches designers while they look for inspiration and resources, long before they search for a site builder by name.",
+    "sources": [
+     "DataForSEO Labs relevant_pages, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "AI launches and site-based pricing",
+    "text": "Webflow's Product Hunt page lists 26 launches. Its two most recent were AI products: Webflow App Gen reached #6 with 374 upvotes in November 2025 and the AI site builder reached #5 with 240 in February 2026, as it responds to prompt-to-site tools like Lovable. Pricing is per site: a free Starter plan, Basic at $15 a month and CMS at $23, billed yearly. Framer starts lower at $10, and the two compete for the same designers in search.",
+    "sources": [
+     "https://www.producthunt.com/products/webflow",
+     "https://www.producthunt.com/posts/webflow-app-gen",
+     "https://www.producthunt.com/posts/webflow-ai-site-builder",
+     "https://webflow.com/pricing (read 2026-12-12)"
+    ]
+   }
+  ]
+ },
+ "framer": {
+  "written_at": "2026-12-12",
+  "paragraphs": [
+   {
+    "heading": "Search traffic peaked in April 2026 and halved by July",
+    "text": "Framer's estimated US organic traffic rose from 76,937 in November 2025 to 135,487 in April 2026, then fell to 62,319 in July and 51,281 in November, 33% below a year earlier. Framer 3.0 launched in June, in the middle of that decline, and the curve did not turn after it. About 65% of search visits land on the homepage, about 42,100 a month, so most of the traffic is people searching for Framer by name.",
+    "sources": [
+     "DataForSEO Labs historical_rank_overview, US, collected 2026-12-12",
+     "DataForSEO Labs relevant_pages, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "The template marketplace is the second search entry point",
+    "text": "After the homepage, the top pages come from Framer's template marketplace: a single template called Congra with about 6,600 visits a month, the marketplace index with about 4,400 and the resume template category with about 1,400. The AI page brings about 3,600. Templates made by independent creators give Framer pages that rank for searches like portfolio or resume website templates, and give those creators a reason to promote their own pages.",
+    "sources": [
+     "DataForSEO Labs relevant_pages, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "The biggest Product Hunt day in its category",
+    "text": "Framer has more Product Hunt launches than any other company here, 53, and 9,832 followers. Framer 3.0 reached #1 with 988 upvotes in June 2026, the strongest launch among the site builders and design tools, following Framer Sites at #1 with 932 in 2022. The two late-2026 entries ranked #174 and #319 appear to be third-party listings rather than Framer releases. Pricing is Free, Basic at $10 a month and Pro at $30, below Webflow's $15 Basic and $23 CMS site plans.",
+    "sources": [
+     "https://www.producthunt.com/products/framer",
+     "https://www.producthunt.com/posts/framer-3-0-2",
+     "https://www.producthunt.com/posts/framer-sites",
+     "https://www.framer.com/pricing (read 2026-12-12)"
+    ]
+   },
+   {
+    "heading": "What Framer and Webflow do differently in search",
+    "text": "Framer and Webflow sell to the same designers but reach them differently. Webflow gets almost none of its search visits on the homepage and most from templates, blog posts and showcase pages. Framer gets about two thirds on the homepage and most of the rest from creator templates. Webflow's approach brings more visitors who do not yet know the brand; Framer's depends more on people already searching for it, which is why its traffic tracks launches and word of mouth so closely.",
+    "sources": [
+     "DataForSEO Labs relevant_pages, US, collected 2026-12-12"
+    ]
+   }
+  ]
+ },
+ "excalidraw": {
+  "written_at": "2026-12-12",
+  "paragraphs": [
+   {
+    "heading": "Search traffic grew 44%, and the app itself is the landing page",
+    "text": "Excalidraw's estimated US organic traffic rose from 27,254 in November 2025 to 39,119 in November 2026, up 44%, with a peak of 50,757 in June. About 83% of search visits land on excalidraw.com, which is the drawing app itself, so a searcher starts using the product the moment the page loads, with no sign-up. The paid Excalidraw+ site brings about 1,500 visits, its MCP documentation about 430 and a use-case page on software architecture diagrams about 240.",
+    "sources": [
+     "DataForSEO Labs historical_rank_overview, US, collected 2026-12-12",
+     "DataForSEO Labs relevant_pages, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "Other tools distribute it",
+    "text": "Excalidraw spreads through other products. In Obsidian's search data, the Excalidraw plugin page is Obsidian's second most visited page, with about 3,700 visits a month. The excalidraw/excalidraw repository has 137,265 GitHub stars, among the largest in this dataset, and gained 4,092 from December 2025 to May 2026 against 6,745 in the six months before. The new MCP page shows the same approach applied to AI assistants: let them draw diagrams in Excalidraw.",
+    "sources": [
+     "https://community.obsidian.md/plugins/obsidian-excalidraw-plugin (DataForSEO relevant_pages for obsidian.md, collected 2026-12-12)",
+     "https://github.com/excalidraw/excalidraw",
+     "GH Archive WatchEvents via ClickHouse (coverage ends 2026-05-31)",
+     "DataForSEO Labs relevant_pages, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "Free editor, cheap paid tier, almost no launches",
+    "text": "The open-source editor is free and Excalidraw+ costs $6 per user a month. Excalidraw has barely used Product Hunt: three listings between 2020 and 2021, the largest with 100 upvotes, and 216 followers. Growth here comes from the free app being the search result, from embeds in other tools and from GitHub, not from launch days. tldraw, the closest alternative, earns money by selling an SDK to developers rather than a paid tier for end users.",
+    "sources": [
+     "https://plus.excalidraw.com/pricing (read 2026-12-12)",
+     "https://www.producthunt.com/products/excalidraw"
+    ]
+   }
+  ]
+ },
+ "tldraw": {
+  "written_at": "2026-12-12",
+  "paragraphs": [
+   {
+    "heading": "Search traffic grew 45%, in spikes",
+    "text": "tldraw's estimated US organic traffic rose from 6,238 in November 2025 to 9,069 in November 2026, up 45%, but it moved in bursts: about 23,000 to 24,000 a month in April and May 2026, then about 30,000 in August and September, then back to 8,763 in October. Traffic confidence is low. Spikes like these often follow viral demos or press rather than lasting rankings, and the dataset does not show which queries drove them.",
+    "sources": [
+     "DataForSEO Labs historical_rank_overview, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "Everything lands on the homepage; experiments get almost nothing",
+    "text": "Almost all search visits land on www.tldraw.com, about 11,600 a month. The experimental subdomains, including computer.tldraw.com, offline.tldraw.com and fairies.tldraw.com, get almost no search visits. These are public experiments; whatever attention they get does not come from search. As with Excalidraw, the homepage is the drawing app, so a search visit is also a product trial.",
+    "sources": [
+     "DataForSEO Labs relevant_pages, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "An SDK business with no public price in the dataset",
+    "text": "We found no public price for tldraw on 12 December 2026. Its business is selling the tldraw SDK to developers who build canvas features into their own products, so the free tldraw.com app is closer to a showcase than to the paid product. The tldraw/tldraw repository has 51,812 GitHub stars and gained 1,027 from December 2025 to May 2026, against 2,251 in the six months before. Its Product Hunt presence is small: two listings in 2023, including make real, an experiment that turned sketches into working code.",
+    "sources": [
+     "https://tldraw.dev/pricing (read 2026-12-12)",
+     "https://github.com/tldraw/tldraw",
+     "GH Archive WatchEvents via ClickHouse (coverage ends 2026-05-31)",
+     "https://www.producthunt.com/posts/make-real-by-tldraw"
+    ]
+   }
+  ]
+ },
+ "penpot": {
+  "written_at": "2026-12-12",
+  "paragraphs": [
+   {
+    "heading": "US search traffic is tiny compared with its open-source following",
+    "text": "Penpot's estimated US organic traffic fell from 1,683 in November 2025 to 735 in November 2026, down 56%, with a peak of 2,447 in March. Its GitHub repository, penpot/penpot, has 63,406 stars. A product with that many stars and so few US search visits gets most of its users from somewhere this estimate does not measure: GitHub, communities and countries outside the US.",
+    "sources": [
+     "DataForSEO Labs historical_rank_overview, US, collected 2026-12-12",
+     "https://github.com/penpot/penpot"
+    ]
+   },
+   {
+    "heading": "The MCP server page is now its top search page",
+    "text": "The page with the most US search visits is penpot.app/ai/mcp-server, with about 110 a month, ahead of the homepage with about 80 and a Penpot vs Figma comparison with about 77. Blog posts on image formats and UI design examples follow. The MCP page leading means people are searching for ways to connect AI assistants to a design tool, and Penpot, being open source, has published a way to do it.",
+    "sources": [
+     "DataForSEO Labs relevant_pages, US, collected 2026-12-12"
+    ]
+   },
+   {
+    "heading": "The steadiest GitHub growth in the dataset",
+    "text": "Penpot gained 1,748 new GitHub stars from December 2025 to May 2026, against 1,921 in the six months before, a slowdown of only 9%. Most repositories here lost half or more of their star growth over the same period. Pricing is Professional at $0 and Unlimited at $7 per editor a month, capped at $175 a month, so large teams pay a fixed maximum. Penpot launched once on Product Hunt, in February 2021, reaching #1 with 481 upvotes.",
+    "sources": [
+     "GH Archive WatchEvents via ClickHouse (coverage ends 2026-05-31)",
+     "https://penpot.app/pricing (read 2026-12-12)",
+     "https://www.producthunt.com/posts/penpot"
+    ]
+   },
+   {
+    "heading": "Who should watch Penpot",
+    "text": "Penpot's buyers are teams that want a Figma alternative they can self-host or that charges a predictable maximum. Its comparison page against Figma is already the third most visited page from US search, and the MCP server page leads. For a competitor, the risk is not Penpot's search traffic, which is tiny, but its steady GitHub growth and the $175 monthly cap, which makes large design teams cheap to serve. Neither shows up in a traffic tool that only measures US Google visits.",
+    "sources": [
+     "DataForSEO Labs relevant_pages, US, collected 2026-12-12",
+     "https://penpot.app/pricing (read 2026-12-12)",
+     "GH Archive WatchEvents via ClickHouse (coverage ends 2026-05-31)"
+    ]
+   }
+  ]
+ }
+}
