@@ -111,7 +111,7 @@ async def _send_email(alerts: list[dict]) -> bool:
         for a in alerts
     )
     payload = {
-        "from": "AnyRival Ops <iris@mail.analook.com>",
+        "from": "AnyRival Ops <iris@mail.anyrival.com>",
         "to": [recipient],
         "subject": f"[AnyRival] {len(alerts)} API provider alert(s)",
         "html": (

@@ -285,7 +285,7 @@ async function startGrowthPlan(ownUrl) {
             return;
         }
         if (!resp.ok) { showError(data.error || data.detail || _t(`Server error ${resp.status}`, `服务器错误 ${resp.status}`)); return; }
-        window.analookTrack?.('report_generation_started', { surface: 'growth_plan', report_lang: window._ANALOOK_LANG || 'en' });
+        window.analookTrack?.('report_generation_started', { surface: 'growth_plan', report_lang: window._ANALOOK_LANG || 'en', entry_surface: sessionStorage.getItem('analook_entry_surface') || undefined });
         window.location.href = (_LANG_ZH ? '/zh/growth-plan.html' : '/growth-plan.html') + '?job=' + encodeURIComponent(data.job_id);
     } finally {
         btn.disabled = false;
@@ -315,7 +315,7 @@ async function startOssAttribution(repo) {
             return;
         }
         if (!resp.ok) { showError(data.error || data.detail || _t(`Server error ${resp.status}`, `服务器错误 ${resp.status}`)); return; }
-        window.analookTrack?.('report_generation_started', { surface: 'oss_attribution', report_lang: window._ANALOOK_LANG || 'en' });
+        window.analookTrack?.('report_generation_started', { surface: 'oss_attribution', report_lang: window._ANALOOK_LANG || 'en', entry_surface: sessionStorage.getItem('analook_entry_surface') || undefined });
         window.location.href = (_LANG_ZH ? '/zh/growth-plan.html' : '/growth-plan.html') + '?job=' + encodeURIComponent(data.job_id);
     } finally {
         btn.disabled = false;
@@ -759,6 +759,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const entryParams = new URLSearchParams(window.location.search);
     const requestedUrl = entryParams.get('url');
     if (requestedUrl && mainUrlInput) { mainUrlInput.value = requestedUrl.slice(0, 2048); _syncUrlPrefix(); }
+    // SEO pages send ?surface={template}; report starts carry it as entry_surface so the funnel splits by template.
+    const entrySurface = (entryParams.get('surface') || '').replace(/[^a-z_]/g, '').slice(0, 32);
+    if (entrySurface) sessionStorage.setItem('analook_entry_surface', entrySurface);
     if (!entryParams.get('oss_repo')) {
         if (_restorePendingPlan()) {
             _competitorHint(_t('Your inputs are kept — click Generate plan to start.', '刚才填的内容都保留了，点“生成方案”即可开始。'));

@@ -9,7 +9,7 @@ import time
 log = logging.getLogger(__name__)
 from fastapi import FastAPI, Request, Response
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse, PlainTextResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel
 from traceroot import observe
 from typing import Optional
@@ -67,6 +67,8 @@ async def _analook_lifespan(app_):
     _init_tracing()
     from modules import insforge_client as _ic
     _sweeper = asyncio.create_task(_report_v2_sweeper()) if _ic.enabled() else None
+    from modules import preview_reminder as _pr
+    _reminders = asyncio.create_task(_pr.loop()) if _ic.enabled() and _pr.enabled() else None
     try:
         from modules.mcp_app import mcp as _mcp
         async with _mcp.session_manager.run():
@@ -81,6 +83,8 @@ async def _analook_lifespan(app_):
     finally:
         if _sweeper:
             _sweeper.cancel()
+        if _reminders:
+            _reminders.cancel()
         try:
             from modules.report_v2 import service as _report_v2
             await _report_v2.refund_unfinished()
@@ -1350,6 +1354,40 @@ def _mark_preview(job_id: str, found: dict, converted: bool):
         _write_report_v2(job_id, found["user_id"], found["view"], charge_id=found.get("charge_id"))
 
 
+_UNSUB_PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>AnyRival</title></head>
+<body style="margin:0;font-family:-apple-system,Arial,'PingFang SC',sans-serif;color:#000;background:#fff">
+<main style="max-width:520px;margin:64px auto;padding:32px;border:1px solid #000;border-radius:24px">
+<div style="height:4px;background:#C0D696;border-radius:2px;margin:0 0 20px"></div>
+<p style="font:700 26px Georgia,serif;margin:0 0 18px">AnyRival</p>
+<p style="line-height:1.7;margin:0 0 10px">{en}</p><p style="line-height:1.7;margin:0">{zh}</p>
+<p style="margin:22px 0 0"><a href="https://www.anyrival.com/" style="color:#000">www.anyrival.com</a></p></main></body></html>"""
+
+
+@app.api_route("/api/email/unsubscribe", methods=["GET", "POST"])
+async def email_unsubscribe(request: Request, t: str = ""):
+    """Footer link (GET) shows a confirm button; that button and Gmail/Yahoo one-click (POST) opt out at once."""
+    from modules import posthog_track, preview_reminder
+
+    user_id = preview_reminder.verify_token(t)
+    if not user_id:
+        return HTMLResponse(_UNSUB_PAGE.format(en="This unsubscribe link is not valid. Reply to any of our emails and we will remove you.",
+                                               zh="这个退订链接无效。回复任意一封我们的邮件，我们会帮你退订。"), status_code=400)
+    if request.method == "GET":
+        # Mail scanners prefetch links, so the footer link only confirms; the button (and one-click) POST.
+        form = (f'<form method="post" action="/api/email/unsubscribe?t={_html.escape(t, quote=True)}" style="margin:18px 0 0">'
+                '<button type="submit" style="background:#000;color:#fff;border:0;border-radius:999px;padding:12px 22px;'
+                'font-size:15px;font-weight:700;cursor:pointer">Unsubscribe · 退订</button></form>')
+        return HTMLResponse(_UNSUB_PAGE.format(en="Stop reminder emails from AnyRival?", zh="不再接收 AnyRival 的提醒邮件？" + form))
+    if not await preview_reminder.opt_out(user_id):
+        return HTMLResponse(_UNSUB_PAGE.format(en="We could not save this right now. Please try again in a minute.",
+                                               zh="暂时没能保存，请过一分钟再试。"), status_code=503)
+    posthog_track.track_server_event(user_id, "email_unsubscribed", {"campaign": preview_reminder.CAMPAIGN},
+                                     event_id=f"email_unsubscribed:{user_id}")
+    return HTMLResponse(_UNSUB_PAGE.format(en="You are unsubscribed. We will not send you reminder emails again.",
+                                           zh="已退订，我们不会再给你发提醒邮件。"))
+
+
 @app.post("/api/v2/growth-plan")
 async def start_growth_plan(request: Request):
     """Own product vs 1-3 competitors: A research + B execution plan."""
@@ -1818,7 +1856,7 @@ async def og_card_audit(job_id: str):
     # Tasteful default stats line. We could pull real numbers from
     # site_data_summary but that's an extra DB hit and noisy — the static
     # tagline below works for most preview contexts.
-    key_stats = ["15 data sources", "60-second teardown", "by Iris @ Gingiris"]
+    key_stats = ["10 data sources", "60-second teardown", "by Iris @ Gingiris"]
 
     try:
         from modules.og_card import render_audit_share_card
@@ -3252,12 +3290,12 @@ def _report_seo(product_name: str, domain: str, zh: bool):
     if zh:
         title = f"{product_name} 竞品分析报告 2026 — 流量 / SEO / 增长策略 | AnyRival"
         desc = (f"{product_name}（{domain}）的完整竞品情报：自然流量估算、SEO 关键词布局、"
-                f"社媒声量、定价与增长策略。由 AnyRival 用 15 个数据源在 60 秒内生成。")
+                f"社媒声量、定价与增长策略。由 AnyRival 用 10 个数据源在 60 秒内生成。")
     else:
         title = f"{product_name} Competitor Analysis 2026 — Traffic, SEO & Growth Strategy | AnyRival"
         desc = (f"Full competitive intelligence on {product_name} ({domain}): organic traffic "
                 f"estimates, SEO keyword footprint, social reach, pricing and growth strategy. "
-                f"Generated by AnyRival across 15 data sources in 60 seconds.")
+                f"Generated by AnyRival across 10 data sources in 60 seconds.")
     return title, desc
 
 
@@ -3442,6 +3480,22 @@ async def reports_gallery_zh():
     return await _serve_gallery(shell, zh=True)
 
 
+_sitemap_lang_cache: dict = {}
+
+
+async def _sitemap_report_lang(job_id: str) -> str:
+    """Report language for the sitemap; cached because a finished report's language never changes."""
+    if job_id not in _sitemap_lang_cache:
+        try:
+            meta = await asyncio.wait_for(_lookup_report_meta(job_id), timeout=5)
+        except Exception:
+            return ""
+        if not meta:
+            return ""  # lookup failed or report not found yet: retry on the next sitemap request
+        _sitemap_lang_cache[job_id] = str(meta.get("lang") or "")
+    return _sitemap_lang_cache[job_id]
+
+
 @app.get("/sitemap.xml")
 async def dynamic_sitemap():
     """Static sitemap + every public analysis report URL appended.
@@ -3453,21 +3507,27 @@ async def dynamic_sitemap():
     try:
         with open("static/sitemap.xml", "r", encoding="utf-8") as f:
             xml = f.read()
-        reports = (await _public_reports_data())[:_GALLERY_LIMIT]
+        reports = [r for r in (await _public_reports_data())[:_GALLERY_LIMIT]
+                   if not str(r["id"]).startswith("ga-")]  # ga- share pages are noindex
+        langs = await asyncio.gather(*(_sitemap_report_lang(r["id"]) for r in reports))
         today = time.strftime("%Y-%m-%d", time.gmtime())
         extra = []
-        for r in reports:
+        for r, lang in zip(reports, langs):
             rid = r["id"]
-            if str(rid).startswith("ga-"):
-                continue  # noindex share pages
             lastmod = r.get("created_at") or today
+            en_url = f"https://www.anyrival.com/report/{rid}"
+            zh_url = f"https://www.anyrival.com/zh/report/{rid}"
+            if lang.startswith("zh"):
+                # /report/{id} 302s to /zh/report/{id} for Chinese reports, so list only the final URL.
+                loc, alternates = zh_url, f'<xhtml:link rel="alternate" hreflang="zh" href="{zh_url}"/>'
+            else:
+                loc = en_url
+                alternates = (f'<xhtml:link rel="alternate" hreflang="en" href="{en_url}"/>'
+                              f'<xhtml:link rel="alternate" hreflang="zh" href="{zh_url}"/>')
             extra.append(
-                f"  <url><loc>https://www.anyrival.com/report/{rid}</loc>"
+                f"  <url><loc>{loc}</loc>"
                 f"<lastmod>{lastmod}</lastmod><changefreq>monthly</changefreq>"
-                f"<priority>0.6</priority>"
-                f'<xhtml:link rel="alternate" hreflang="en" href="https://www.anyrival.com/report/{rid}"/>'
-                f'<xhtml:link rel="alternate" hreflang="zh" href="https://www.anyrival.com/zh/report/{rid}"/>'
-                "</url>")
+                f"<priority>0.6</priority>{alternates}</url>")
         if extra and "</urlset>" in xml:
             # Ensure the xhtml namespace is present for hreflang alternates.
             if "xmlns:xhtml" not in xml:

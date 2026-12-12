@@ -44,7 +44,7 @@ def L(zh: bool, path_en: str) -> str:
 
 T = {
     "products": ("Products", "产品"), "reports": ("Sample reports", "样例报告"), "compare": ("Compare", "对比"),
-    "mcp": ("MCP & API", "MCP 与 API"), "blog": ("Blog", "博客"), "pricing": ("Pricing", "定价"), "cta": ("Open app", "进入工作台"),
+    "mcp": ("MCP & API", "MCP 与 API"), "blog": ("Blog", "博客"), "pricing": ("Pricing", "定价"), "partners": ("Partners", "合作伙伴"), "cta": ("Open app", "进入工作台"),
     "lang": ("中文", "EN"), "nav": ("Main", "主导航"), "home": ("Home", "首页"),
 }
 PRODUCTS = [
@@ -122,7 +122,7 @@ def header(rel: str, zh: bool, actions: str = "") -> str:
                    for h, en, cn, den, dcn in PRODUCTS)
     links = "".join(f'<a href="{L(zh, h)}">{T[k][i]}</a>' for k, h in
                     (("reports", "/reports/"), ("compare", "/comparison.html"), ("mcp", "/docs/mcp.html"),
-                     ("blog", "/blog/"), ("pricing", "/pricing.html")))
+                     ("blog", "/blog/"), ("pricing", "/pricing.html"), ("partners", "/partners.html")))
     return (f'<!-- ac:header --><header class="ac-header"><div class="ac-bar">'
             f'<a class="ac-brand" href="{"/zh/" if zh else "/"}" aria-label="AnyRival {T["home"][i]}">AnyRival</a>'
             f'<a class="ac-by" href="https://gingiris.com/" rel="noopener" target="_blank"><img alt="Gingiris" height="24" src="/assets/brand-vnext/gingiris-logo.svg" width="76"/></a>'

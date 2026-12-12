@@ -13,6 +13,13 @@ change, and what happened afterwards. Fill in "After" when the result is in.
 
 ---
 
+## D14 · 2026-12-12 · Preview reminder email and one AnyRival email look
+
+- **Decision (Iris):** on timing, "不是应该预览生成后没离开打开，就发吗🤔 比如30分钟"; sender "发件人名用「Iris at AnyRival」：可以"; replies "统一用 iris.wei@gingiris.com"; on QQ "(AD)", "中文版发给QQ邮箱的，为啥要加AD"; on looks, "后续所有邮件都用咱们的品牌方案优化一下吧" and "优先确保打开率 在打开率保证的前提下让邮件更美观"; on links, "你调研一下 加哪些好使 因为我感觉一定要能提供价值"; final draft "没啥问题".
+- **Data:** about 5 people a month reach the paywall, so 2–3 reminders a week and no A/B test. Apple Mail Privacy Protection inflates opens, so opens are not a metric. One main button beats three or more (median CTR +62%, Newsletrix Q1 2026); many links push mail toward Promotions (MailTester 2026).
+- **Change:** `modules/email_brand.py` is the shared look (green rule, text wordmark, one bordered card, black button, no images, no web fonts, plain-text part) and sender `Iris at AnyRival <notify@mail.anyrival.com>`, Reply-To iris.wei@gingiris.com. Growth Audit ready, Autopilot weekly and Autopilot no-credit emails use it; the partner and ops alerts move to mail.anyrival.com. `modules/preview_reminder.py` checks every 5 minutes and emails a registered user about 30 minutes after a growth-plan preview if it is still locked: at most one per preview and one per user per 7 days; skipped after unlock, refund, opt-out, or when the user already owns that full plan; no countdown, discount or "(AD)". Links: open the preview (`src=preview_reminder`), the Lovable vs Bolt sample, a P.S. partner link, unsubscribe (GET and one-click POST). Resend open and click tracking stay off; events are `preview_reminder_sent`, `email_link_clicked`, `email_unsubscribed`. It stays off until `PREVIEW_REMINDER_SINCE` and `EMAIL_POSTAL_ADDRESS` are set.
+- **After:** (clicks, unlocks, payments, unsubscribes and complaints four weeks after launch)
+
 ## D13 · 2026-12-12 · Credit top-ups first; subscriptions cancel at period end
 
 - **Decision (Iris):** "我估计咱们大部分用户应该都会直接充值credit 我建议可以把充值credit这个部分强调一下", then "可以的" to: top-ups first on pricing, top-up as the main paywall action, and the industry cancellation rule.
