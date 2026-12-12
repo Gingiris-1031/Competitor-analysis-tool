@@ -1,10 +1,11 @@
 """定价页分析模块 — 自动抓取定价结构、功能矩阵、定价策略"""
 import asyncio
 import re
+import unicodedata
 from urllib.parse import urlparse
 
 import httpx
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Comment
 
 from . import tinyfish
 from .i18n import _T
@@ -22,12 +23,46 @@ _PRICE_RE = re.compile(
     r'(?:free|\$\s*\d[\d,]*(?:\.\d{1,2})?|€\s*\d[\d,]*(?:\.\d{1,2})?|£\s*\d[\d,]*(?:\.\d{1,2})?|\d[\d,]*\s*(?:USD|EUR|GBP))',
     re.IGNORECASE,
 )
+_PRICE_AMOUNT_RE = re.compile(
+    r'(?:[$€£]\s*\d[\d,]*(?:\.\d{1,2})?|\d[\d,]*\s*(?:USD|EUR|GBP))',
+    re.IGNORECASE,
+)
+_PRICE_SYMBOL_RE = re.compile(r'^\s*[$€£]\s*$')
+_QUESTION_HEADING_RE = re.compile(
+    r'^(?:how|what|why|can|do|does|is|are|will|when)\b',
+    re.IGNORECASE,
+)
+_BILLING_HEADING_RE = re.compile(
+    r'\b(?:billed|billing|monthly|annually|yearly|per\s+(?:month|year|user|seat))\b|/\s*(?:mo|month)\b',
+    re.IGNORECASE,
+)
+_METERED_UNIT_PRICE_RE = re.compile(
+    r'\bper\s+(?!(?:user|seat|month|year|workspace|site|account|project)\b)[\w-]+'
+    r'|/\s*(?!(?:mo|month|yr|year|user|seat|workspace|site)\b)[a-z0-9]+',
+    re.IGNORECASE,
+)
+_DISCOUNT_PRICE_RE = re.compile(r'[$€£]\s*\d[\d,.]*\s*off\b', re.IGNORECASE)
+_MARKETING_HEADING_WORDS = {
+    "start", "try", "get", "write", "draw", "plan", "build", "launch",
+    "create", "discover", "explore", "connect", "learn", "collaborate",
+    "everything", "unlimited", "all", "once", "today", "now", "join",
+    "save", "book", "call", "contact", "schedule", "talk", "upgrade", "downgrade",
+    "starts", "starting", "hurry",
+}
+_FREE_PLAN_NAME_RE = re.compile(
+    r'free(?:\s+(?:plan|tier|forever|edition|version|account|starter))?',
+    re.IGNORECASE,
+)
 _DOLLAR_RE = re.compile(r'\$\s*(\d[\d,]*(?:\.\d{1,2})?)')
 # "3.9% + $0.40" style payment / marketplace pricing.
 _TXN_FEE_RE = re.compile(r'(\d{1,2}(?:\.\d{1,2})?)\s*%\s*\+\s*\$\s*(\d+(?:\.\d{1,2})?)')
 # A dollar amount explicitly billed per period or per seat.
 _RECURRING_RE = re.compile(
     r'\$\s*\d[\d,]*(?:\.\d{1,2})?\s*(?:/|per\s+|a\s+)\s*(?:mo\b|month|user|seat|member)',
+    re.IGNORECASE,
+)
+_FREE_TRIAL_RE = re.compile(
+    r'free\s+trial|try\s+(?:it\s+)?free\s+for|\d+[- ]day\s+(?:free\s+)?trial|\d+\s+days?\s+free\b',
     re.IGNORECASE,
 )
 
@@ -268,7 +303,9 @@ def _extract_pricing(soup: BeautifulSoup, plain: str, source_url: str, product_n
     lower = plain.lower()
     if "open source" in lower or "self-host" in lower or "self host" in lower:
         model = "open-source"
-    elif "usage" in lower and ("credit" in lower or "token" in lower or "api call" in lower):
+    elif "usage" in lower and (
+        re.search(r"\bcredits?\b(?!\s*card)", lower) or "token" in lower or "api call" in lower
+    ):
         model = "usage-based"
     elif any(t.get("price_monthly") == 0 for t in tiers) and len(tiers) > 1:
         model = "freemium"
@@ -281,9 +318,7 @@ def _extract_pricing(soup: BeautifulSoup, plain: str, source_url: str, product_n
         t.get("price_monthly") == 0 or "free" in t.get("name", "").lower()
         for t in tiers
     )
-    free_trial = any(
-        kw in plain.lower() for kw in ["free trial", "try free", "14-day", "30-day", "day free"]
-    )
+    free_trial = bool(_FREE_TRIAL_RE.search(plain))
 
     # Extract annual discount if present
     annual_discount = None
@@ -356,28 +391,92 @@ def _transaction_fee_pricing(fee: dict, plain: str, source_url: str) -> dict:
 def _find_price_cards(soup: BeautifulSoup) -> list:
     """尝试从 HTML 结构中识别定价卡片"""
     tiers = []
+
+    def is_blocking_heading(text: str) -> bool:
+        heading = text.strip()
+        return (
+            heading.endswith(("?", "？"))
+            or bool(_QUESTION_HEADING_RE.search(heading))
+            or bool(heading.split() and heading.split()[0].lower() in _MARKETING_HEADING_WORDS)
+        )
+
+    def is_plan_heading(text: str) -> bool:
+        heading = text.strip()
+        if (
+            not heading
+            or heading.endswith(("?", "？"))
+            or _QUESTION_HEADING_RE.search(heading)
+            or _BILLING_HEADING_RE.search(heading)
+            or heading[0].isdigit()
+            or unicodedata.category(heading[0]) == "Sc"
+            or heading.split()[0].lower() in _MARKETING_HEADING_WORDS
+        ):
+            return False
+        return True
     
     # Look for common pricing card patterns
     # Many sites use aria-labels or headings near price elements
-    price_elements = soup.find_all(string=_PRICE_RE)
+    price_elements = []
+    for el in soup.find_all(string=True):
+        if isinstance(el, Comment) or el.find_parent(["script", "style"]):
+            continue
+        anchor_text = str(el).strip()
+        free_only_anchor = bool(re.search(r"\bfree\b", anchor_text, re.I)) and not _PRICE_AMOUNT_RE.search(anchor_text)
+        if free_only_anchor and (
+            len(anchor_text) > 30 or not _FREE_PLAN_NAME_RE.fullmatch(anchor_text)
+        ):
+            continue
+        if len(anchor_text) > 120 or _DISCOUNT_PRICE_RE.search(anchor_text):
+            continue
+        parent_text = el.parent.get_text(separator=" ", strip=True) if el.parent else anchor_text
+        grandparent_text = (
+            el.parent.parent.get_text(separator=" ", strip=True)
+            if el.parent and el.parent.parent
+            else parent_text
+        )
+        if _METERED_UNIT_PRICE_RE.search(f"{parent_text} {grandparent_text}"):
+            continue
+        if _PRICE_RE.search(anchor_text) or _PRICE_SYMBOL_RE.fullmatch(anchor_text):
+            price_elements.append(el)
     
-    for el in price_elements[:20]:
+    for el in price_elements[:40]:
+        anchor_text = str(el).strip()
+        free_only_anchor = bool(re.search(r"\bfree\b", anchor_text, re.I)) and not _PRICE_AMOUNT_RE.search(anchor_text)
+        if free_only_anchor and (
+            len(anchor_text) > 30 or not _FREE_PLAN_NAME_RE.fullmatch(anchor_text)
+        ):
+            continue
         parent = el.parent
         if not parent:
             continue
         
         # Walk up to find a "card" container (up to 5 levels)
         card = parent
+        blocked_card = False
         for _ in range(5):
-            if card.parent and card.parent.name in ("div", "section", "article", "li"):
+            if card.parent and card.parent.name in ("div", "section", "article", "li", "p", "header", "td"):
                 card = card.parent
                 card_text = card.get_text(separator=" ", strip=True)
+                raw_headings = card.find_all(["h1", "h2", "h3", "h4", "h5", "strong", "b"])
                 # Card should have a plan name-ish heading
-                headings = card.find_all(["h1", "h2", "h3", "h4", "h5", "strong", "b"])
-                if headings:
+                headings = [
+                    heading for heading in raw_headings
+                    if is_plan_heading(heading.get_text(strip=True))
+                ]
+                if (
+                    raw_headings
+                    and not headings
+                    and any(is_blocking_heading(heading.get_text(strip=True)) for heading in raw_headings)
+                    and _card_prices(card_text)
+                ):
+                    blocked_card = True
+                    break
+                if len(headings) == 1 and _card_prices(card_text):
                     break
             else:
                 break
+        if blocked_card:
+            continue
         
         card_text = card.get_text(separator="\n", strip=True)
         if len(card_text) < 20 or len(card_text) > 3000:
@@ -392,36 +491,42 @@ def _find_price_cards(soup: BeautifulSoup) -> list:
         annual_rates = [v for v, period in card_prices if period == "annual_rate"]
         if not monthly and not annual_rates:
             continue
+        if free_only_anchor and (not monthly or any(value != 0 for value in monthly)):
+            continue
         distinct = sorted(set(monthly))
         if len(distinct) > 2 or len(set(annual_rates)) > 1:
             continue  # a container holding several plans, not one plan card
         price = monthly[0] if monthly else annual_rates[0]
         
         # Extract name from headings — prefer short, plan-name-like headings
-        headings = card.find_all(["h1", "h2", "h3", "h4", "h5", "strong", "b"])
+        headings = [
+            heading for heading in card.find_all(["h1", "h2", "h3", "h4", "h5", "strong", "b"])
+            if is_plan_heading(heading.get_text(strip=True))
+        ]
+        if len(headings) != 1:
+            continue
         plan_name = "Plan"
-        _marketing_words = {
-            "start", "try", "get", "write", "draw", "plan", "build", "launch",
-            "create", "discover", "explore", "connect", "learn", "collaborate",
-            "everything", "unlimited", "all", "once", "today", "now", "join",
-        }
         for h in headings:
             txt = h.get_text(strip=True)
             words = txt.split()
-            # Good plan name: short (1–4 words), no marketing copy keywords
-            if 1 <= len(words) <= 4 and len(txt) <= 30:
-                first_word_lower = words[0].lower()
-                if first_word_lower not in _marketing_words:
-                    plan_name = txt
-                    break
+            # Good plan name: short (1–3 words), no marketing copy keywords
+            if 1 <= len(words) <= 3 and len(txt) <= 30:
+                plan_name = txt
+                break
         else:
             # Fallback: use first heading truncated
-            if headings:
-                plan_name = headings[0].get_text(strip=True)[:30]
+            fallback = headings[0].get_text(strip=True)
+            if len(fallback.split()) > 3:
+                continue
+            plan_name = fallback[:30]
         
         # A generic page heading (or no nearby heading) is not enough
         # evidence to label a price as a plan.
-        if plan_name == "Plan" or re.search(r'[$€£]\s*\d', plan_name) or plan_name.endswith(("?", "？")):
+        if (
+            plan_name == "Plan"
+            or not is_plan_heading(plan_name)
+            or re.search(r'[$€£]\s*\d', plan_name)
+        ):
             continue
         
         # Extract feature bullets
@@ -472,6 +577,11 @@ def _regex_extract_tiers(plain: str) -> list:
 
     def is_plan(line: str) -> bool:
         line_lower = line.lower().strip()
+        if line_lower.startswith("free ") and not re.match(
+            r"free\s+(?:plan|tier|forever|edition|version|account|starter)\b",
+            line_lower,
+        ):
+            return False
         return bool(line_lower) and len(line_lower) <= 80 and any(
             kw == line_lower or line_lower.startswith(kw) for kw in plan_keywords)
 
