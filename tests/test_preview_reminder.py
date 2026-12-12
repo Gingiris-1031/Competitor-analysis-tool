@@ -164,13 +164,16 @@ class Unsubscribe(unittest.TestCase):
     def tearDown(self):
         self.env.stop()
 
-    def test_get_and_one_click_post_opt_out(self):
+    def test_get_only_confirms_and_post_opts_out(self):
         tok = pr.unsubscribe_token("u1")
         with patch.object(pr, "opt_out", AsyncMock(return_value=True)) as out, \
                 patch("modules.posthog_track.track_server_event"):
-            self.assertEqual(200, self.client.get(f"/api/email/unsubscribe?t={tok}").status_code)
+            r = self.client.get(f"/api/email/unsubscribe?t={tok}")
+            self.assertEqual(200, r.status_code)
+            self.assertIn('method="post"', r.text)
+            out.assert_not_called()
             self.assertEqual(200, self.client.post(f"/api/email/unsubscribe?t={tok}").status_code)
-        self.assertEqual(["u1", "u1"], [c.args[0] for c in out.call_args_list])
+        self.assertEqual(["u1"], [c.args[0] for c in out.call_args_list])
 
     def test_bad_token_is_rejected(self):
         with patch.object(pr, "opt_out", AsyncMock()) as out:

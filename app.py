@@ -1366,13 +1366,19 @@ _UNSUB_PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><met
 
 @app.api_route("/api/email/unsubscribe", methods=["GET", "POST"])
 async def email_unsubscribe(request: Request, t: str = ""):
-    """Link in the email footer (GET) and Gmail/Yahoo one-click unsubscribe (POST). Takes effect at once."""
+    """Footer link (GET) shows a confirm button; that button and Gmail/Yahoo one-click (POST) opt out at once."""
     from modules import posthog_track, preview_reminder
 
     user_id = preview_reminder.verify_token(t)
     if not user_id:
         return HTMLResponse(_UNSUB_PAGE.format(en="This unsubscribe link is not valid. Reply to any of our emails and we will remove you.",
                                                zh="这个退订链接无效。回复任意一封我们的邮件，我们会帮你退订。"), status_code=400)
+    if request.method == "GET":
+        # Mail scanners prefetch links, so the footer link only confirms; the button (and one-click) POST.
+        form = (f'<form method="post" action="/api/email/unsubscribe?t={_html.escape(t, quote=True)}" style="margin:18px 0 0">'
+                '<button type="submit" style="background:#000;color:#fff;border:0;border-radius:999px;padding:12px 22px;'
+                'font-size:15px;font-weight:700;cursor:pointer">Unsubscribe · 退订</button></form>')
+        return HTMLResponse(_UNSUB_PAGE.format(en="Stop reminder emails from AnyRival?", zh="不再接收 AnyRival 的提醒邮件？" + form))
     if not await preview_reminder.opt_out(user_id):
         return HTMLResponse(_UNSUB_PAGE.format(en="We could not save this right now. Please try again in a minute.",
                                                zh="暂时没能保存，请过一分钟再试。"), status_code=503)
