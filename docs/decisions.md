@@ -13,6 +13,15 @@ change, and what happened afterwards. Fill in "After" when the result is in.
 
 ---
 
+## D20 · 2026-12-12 · MCP quick scans can be shared
+
+- **Decision (Iris):** "quick scan能不能也做成可分享的啊"
+- **Change:** MCP `share_report` accepts completed quick scans from `analyze_competitor`; sharing remains owner-only and requires Pro or Team. Full reports still need a score of 70+ and no unresolved redlines.
+- **Caution:** Quick scans have no 70-point gate, so DMs should be checked before sending a share link.
+- **After:** (check whether shared quick scans are useful to recipients)
+
+---
+
 ## D19 · 2026-12-12 · v2 统一竞品 Semrush 国家库并标注整站产品范围
 
 - **Decision (Iris):** 「同一份对比里，所有竞品都用被分析产品所在国家的库（这里是美国），然后重跑 Vercel 这份。这是引擎的问题，以后别的报告也会碰到。」；「竞品名写成「GitHub（含 Copilot）」，标明流量是 github.com 整站的」

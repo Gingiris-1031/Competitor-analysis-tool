@@ -56,6 +56,14 @@ class McpShareReportTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual({"shared": True, "url": "https://www.anyrival.com/growth-plan.html?job=gp-abc&shared=1"}, result)
         update.assert_awaited_once_with("gp-abc", shared=True)
 
+    async def test_owner_with_pro_can_share_a_finished_quick_scan(self):
+        view = {**self.VIEW, "kind": "scan"}
+        p1, p2, p3, p4 = self._patches(view)
+        with p1, p2, p3, p4 as update:
+            result = await mcp_app.share_report("qs-abc")
+        self.assertEqual({"shared": True, "url": "https://www.anyrival.com/growth-plan.html?job=qs-abc&shared=1"}, result)
+        update.assert_awaited_once_with("qs-abc", shared=True)
+
     async def test_chinese_link_and_turning_off(self):
         p1, p2, p3, p4 = self._patches(self.VIEW, plan="starter")
         with p1, p2, p3, p4 as update:
@@ -72,6 +80,15 @@ class McpShareReportTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("upgrade_url", result)
         update.assert_not_awaited()
 
+    async def test_free_plan_cannot_share_a_quick_scan(self):
+        view = {**self.VIEW, "kind": "scan"}
+        p1, p2, p3, p4 = self._patches(view, plan="starter")
+        with p1, p2, p3, p4 as update:
+            result = await mcp_app.share_report("qs-abc")
+        self.assertEqual("PRO_REQUIRED", result["error"])
+        self.assertIn("upgrade_url", result)
+        update.assert_not_awaited()
+
     async def test_below_bar_report_cannot_be_shared(self):
         p1, p2, p3, p4 = self._patches({**self.VIEW, "status": "below_bar"})
         with p1, p2, p3, p4 as update:
@@ -79,8 +96,16 @@ class McpShareReportTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual("NOT_SHAREABLE", result["error"])
         update.assert_not_awaited()
 
+    async def test_locked_quick_scan_preview_is_not_found(self):
+        view = {**self.VIEW, "kind": "scan", "status": "locked"}
+        p1, p2, p3, p4 = self._patches(view)
+        with p1, p2, p3, p4 as update:
+            result = await mcp_app.share_report("qs-abc")
+        self.assertEqual("NOT_FOUND", result["error"])
+        update.assert_not_awaited()
+
     async def test_someone_elses_or_unfinished_report_is_not_found(self):
-        for view in (None, {"status": "running", "lang": "en"}, {**self.VIEW, "kind": "scan"}):
+        for view in (None, {"status": "running", "lang": "en"}):
             p1, p2, p3, p4 = self._patches(view)
             with p1, p2, p3, p4 as update:
                 result = await mcp_app.share_report("gp-abc")

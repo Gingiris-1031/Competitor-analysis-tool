@@ -146,7 +146,7 @@ Any client that supports remote MCP servers over Streamable HTTP works. Use the 
 | `get_growth_audit(job_id)` | Poll and read a Growth Audit |
 | `get_growth_plan(job_id)` | Poll and read a growth plan: stage, conclusion card as soon as it is ready, score and Markdown |
 | `list_my_reports()` | List your last 50 reports |
-| `share_report(job_id, enabled?, lang?)` | Get a public link to a finished growth plan, audit or OSS diagnosis that anyone can open without signing in (Pro or Team; reports that passed the quality bar only) |
+| `share_report(job_id, enabled?, lang?)` | Get a public link to a finished growth plan, audit, OSS diagnosis or quick scan that anyone can open without signing in (Pro or Team; full reports must pass the quality bar, while quick scans are shareable once finished) |
 | `browse_public_reports(category?, limit?, offset?)` | Browse published sample reports before paying for a new one (no key needed) |
 
 ### Account (free)
