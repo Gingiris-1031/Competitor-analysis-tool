@@ -233,6 +233,7 @@ async def list_usage(user: dict, limit: int = 50) -> list[dict]:
             "delta": row.get("delta"),
             "reason": row.get("reason"),
             "surface": (row.get("metadata") or {}).get("surface"),
+            "charge_id": (row.get("metadata") or {}).get("charge_id"),
             "created_at": row.get("created_at"),
         }
         for row in rows

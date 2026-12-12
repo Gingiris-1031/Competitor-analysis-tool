@@ -262,7 +262,8 @@ async def get_user_profile(user_id: str) -> dict | None:
         return None
 
 
-async def list_user_reports(user_id: str, limit: int = 50) -> list[dict]:
+async def list_user_reports(user_id: str, limit: int = 50, *, offset: int = 0,
+                            all_statuses: bool = False) -> list[dict]:
     """
     列出用户最近的报告（用于登录用户的历史记录同步）。
     返回字段精简，避免把大 report JSON 一次拉回。
@@ -271,7 +272,7 @@ async def list_user_reports(user_id: str, limit: int = 50) -> list[dict]:
     # only for legacy records while the wider account migration is completed.
     from modules import insforge_client as _insforge
     if _insforge.enabled():
-        return await _insforge.list_reports_for_user(user_id, limit)
+        return await _insforge.list_reports_for_user(user_id, limit, offset=offset, all_statuses=all_statuses)
     sb = get_supabase()
     if not sb:
         return []
@@ -281,7 +282,7 @@ async def list_user_reports(user_id: str, limit: int = 50) -> list[dict]:
             .select("id, url, product_name, created_at, status")
             .eq("user_id", user_id)
             .order("created_at", desc=True)
-            .limit(limit)
+            .range(max(offset, 0), max(offset, 0) + limit - 1)
             .execute()
         )
         return result.data or []

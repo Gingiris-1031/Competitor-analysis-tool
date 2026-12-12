@@ -732,14 +732,21 @@ async def api_v1_list_reports(request: Request):
     """
     List current user's recent reports (server-side history).
     Requires Bearer token. Returns [{id, url, product_name, created_at, status}].
+    ``?all=1`` (account page) adds running and failed jobs with their v2 kind, status, score and charge id;
+    ``offset``/``limit`` page through them.
     """
     if (degraded := _service_degraded_response()):
         return degraded
     user = await _extract_user(request)
     if not user:
         return JSONResponse({"error": "AUTH_REQUIRED"}, status_code=401)
-    rows = await list_user_reports(user["id"], limit=50)
-    return {"reports": rows}
+    q = request.query_params
+    try:
+        limit, offset = min(max(int(q.get("limit") or 50), 1), 50), max(int(q.get("offset") or 0), 0)
+    except ValueError:
+        return JSONResponse({"error": "limit and offset must be integers", "code": "INVALID_ARGUMENT"}, status_code=400)
+    rows = await list_user_reports(user["id"], limit=limit, offset=offset, all_statuses=q.get("all") == "1")
+    return {"reports": rows, "offset": offset, "has_more": len(rows) == limit}
 
 
 # =========================================================================
@@ -1122,12 +1129,15 @@ def _persist_report_v2(job_id: str, job: dict):
         view["quality"] = report_v2.quality_summary(job.get("result"))
     elif job["status"] == "failed":
         view["error_detail"] = job.get("error_detail")
-    _write_report_v2(job_id, job["user_id"], view, report_v2.cost_of(job))
+    _write_report_v2(job_id, job["user_id"], view, report_v2.cost_of(job),
+                     charge_id=(job.get("credit_charge") or {}).get("charge_id"))
 
 
-def _write_report_v2(job_id: str, user_id, view: dict, cost: dict | None = None):
-    """``cost`` is internal (what the job cost us); it is stored beside the view, never in it."""
-    record = {"job_id": job_id, "user_id": user_id, "report_v2": view, **({"cost": cost} if cost else {})}
+def _write_report_v2(job_id: str, user_id, view: dict, cost: dict | None = None, *, charge_id: str | None = None):
+    """``cost`` is internal (what the job cost us); it is stored beside the view, never in it.
+    ``charge_id`` links the report to its credit-ledger rows on the account page."""
+    extra = {**({"cost": cost} if cost else {}), **({"charge_id": charge_id} if charge_id else {})}
+    record = {"job_id": job_id, "user_id": user_id, "report_v2": view, **extra}
     try:
         os.makedirs(os.path.join(REPORTS_DIR, "v2"), exist_ok=True)
         with open(os.path.join(REPORTS_DIR, "v2", f"{job_id}.json"), "w", encoding="utf-8") as f:
@@ -1137,7 +1147,7 @@ def _write_report_v2(job_id: str, user_id, view: dict, cost: dict | None = None)
     if view["status"] in ("completed", "below_bar", "locked"):
         asyncio.create_task(save_report_to_db(
             job_id=job_id, user_id=user_id, url=view["product"]["url"],
-            product_name=view["product"]["name"], report={"report_v2": view, **({"cost": cost} if cost else {})},
+            product_name=view["product"]["name"], report={"report_v2": view, **extra},
             markdown=view.get("markdown") or "", is_public=False,
         ))
 
@@ -1156,7 +1166,8 @@ async def _snapshot_report_v2(job_id: str, job: dict):
         return await insforge_client.save_report(
             job_id, job["user_id"], url, name, {"report_v2": view, "snapshot_at": time.time()}, "", False, "failed")
     report = {"report_v2": view, "snapshot_at": time.time(), "owner": job["owner"],
-              "released": bool(job.get("released")), "resume": report_v2.resume_state(job)}
+              "released": bool(job.get("released")), "resume": report_v2.resume_state(job),
+              "charge_id": (job.get("credit_charge") or {}).get("charge_id")}
     return await insforge_client.snapshot_report_v2(job_id, job["user_id"], url, name, report, job["owner"])
 
 
@@ -1174,7 +1185,7 @@ def _report_v2_from_record(record: dict) -> dict | None:
             view = {**view, "resuming": True}
         else:
             view = {**view, "status": "failed", "stage": "done", "error": "ServerRestart", "progress": 100}
-    return {"user_id": record.get("user_id"), "view": view}
+    return {"user_id": record.get("user_id"), "view": view, "charge_id": report.get("charge_id")}
 
 
 _REPORT_V2_STALE_S = 60
@@ -1232,7 +1243,7 @@ def _load_report_v2(job_id: str) -> dict | None:
     try:
         with open(path, encoding="utf-8") as f:
             data = _json.load(f)
-        return {"user_id": data.get("user_id"), "view": data.get("report_v2")}
+        return {"user_id": data.get("user_id"), "view": data.get("report_v2"), "charge_id": data.get("charge_id")}
     except Exception:
         pass
     try:
@@ -1287,6 +1298,12 @@ async def _start_report_v2(request: Request, kind: str):
         _claimed_previews.add(preview_id)
         required -= scan_credits
         _mark_preview(preview_id, preview, True)
+    if not preview and not body.get("rerun"):
+        owned = await report_v2.find_owned(spec, user["id"])
+        if owned:
+            # Already bought: offer the stored report before charging for a fresh run.
+            return JSONResponse({"error": _msg("You already have this report.", "这份报告你已经有了。"),
+                                 "code": "ALREADY_OWNED", "required_credits": required, **owned}, status_code=409)
     cached = await report_v2.find_cached(spec, user.get("id"))
     charged = await credit_service.charge(user, required, reason=f"{task}_debit", surface="web")
     if not charged["ok"] and preview:
@@ -1329,7 +1346,7 @@ def _mark_preview(job_id: str, found: dict, converted: bool):
         _persist_report_v2(job_id, job)
     else:
         found["view"] = {**found["view"], "converted": converted}
-        _write_report_v2(job_id, found["user_id"], found["view"])
+        _write_report_v2(job_id, found["user_id"], found["view"], charge_id=found.get("charge_id"))
 
 
 @app.post("/api/v2/growth-plan")
@@ -1394,7 +1411,9 @@ async def get_growth_plan(job_id: str, request: Request):
         return JSONResponse({"error": _msg("Report not found", "报告不存在"), "code": "NOT_FOUND"}, status_code=404)
     view = found["view"]
     if not _v2_finished(view):
-        return view
+        return _v2_live_in_lang(job_id, view, request.query_params.get("lang"))
+    for key in [k for k in _v2_live_tr if k[0] == job_id]:
+        _v2_live_tr.pop(key, None)
     extras = await asyncio.to_thread(_get_v2_extras, job_id)
     plan = await asyncio.to_thread(_v2_plan_type, user["id"])
     return {**_v2_in_lang(view, extras, request.query_params.get("lang")),
@@ -1404,6 +1423,43 @@ async def get_growth_plan(job_id: str, request: Request):
 # ── Growth-plan report extras: share link, downloads (paid plans) and cached translations ──
 _V2_PAID_PLANS = ("pro", "team", "autopilot", "autopilot_team")
 _v2_translating: dict = {}
+
+
+# First take and verdict card of running jobs, translated for the other page language: (job, lang, part) -> entry.
+_v2_live_tr: dict = {}
+
+
+async def _translate_live_part(part: str, src, lang: str):
+    from modules.report_v2.llm import LLM
+    from modules.report_v2.translate import translate_card, translate_quick
+    fn = translate_quick if part == "quick" else translate_card
+    return await asyncio.wait_for(fn(LLM(), src, lang), timeout=120)
+
+
+def _v2_live_in_lang(job_id: str, view: dict, lang: str | None) -> dict:
+    """While a job runs, show its first take and verdict card in the page language; translations run in the background."""
+    if lang not in ("en", "zh") or lang == view.get("lang") or view.get("status") not in ("running", "locked"):
+        return view
+    out, pending = {**view, "shown_lang": view.get("lang")}, False
+    for part in ("quick", "card"):
+        src = view.get(part)
+        if not src or (part == "card" and not src.get("verdict")):
+            continue
+        sig = _json.dumps(src, sort_keys=True, ensure_ascii=False)
+        entry = _v2_live_tr.get((job_id, lang, part))
+        if not entry or entry["sig"] != sig:
+            if len(_v2_live_tr) > 300:
+                _v2_live_tr.clear()
+            entry = {"sig": sig, "task": asyncio.create_task(_translate_live_part(part, src, lang))}
+            _v2_live_tr[(job_id, lang, part)] = entry
+        task = entry["task"]
+        if not task.done():
+            pending = True
+        elif not task.cancelled() and not task.exception():
+            out[part] = task.result()
+            out["shown_lang"] = lang
+    out["live_translating"] = pending
+    return out
 
 
 def _v2_finished(view: dict | None) -> bool:

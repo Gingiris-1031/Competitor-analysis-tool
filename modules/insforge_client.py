@@ -544,19 +544,28 @@ def get_report_record_sync(job_id: str) -> Optional[dict]:
         return None
 
 
-async def list_reports_for_user(user_id: str, limit: int = 50) -> list[dict]:
+_REPORT_LIST_FIELDS = (
+    "id,url,product_name,created_at,status,"
+    "v2_status:report->report_v2->>status,kind:report->report_v2->>kind,lang:report->report_v2->>lang,"
+    "score:report->report_v2->>score,preview:report->report_v2->>preview,"
+    "converted:report->report_v2->>converted,charge_id:report->>charge_id"
+)
+
+
+async def list_reports_for_user(user_id: str, limit: int = 50, *, offset: int = 0,
+                                all_statuses: bool = False) -> list[dict]:
+    """Newest first. ``all_statuses`` adds running and failed jobs plus the v2 type and status (account page)."""
     if not enabled() or not user_id:
         return []
+    params = {
+        "user_id": f"eq.{user_id}",
+        "status": "in.(completed,running,failed)" if all_statuses else "eq.completed",
+        "select": _REPORT_LIST_FIELDS if all_statuses else "id,url,product_name,created_at,status",
+        "order": "created_at.desc", "limit": min(max(int(limit), 1), 50), "offset": max(int(offset), 0),
+    }
     try:
         async with httpx.AsyncClient(timeout=_TIMEOUT) as c:
-            resp = await c.get(
-                _records_url(REPORTS_TABLE),
-                params={
-                    "user_id": f"eq.{user_id}", "status": "eq.completed",
-                    "select": "id,url,product_name,created_at,status", "order": "created_at.desc",
-                    "limit": min(max(int(limit), 1), 50),
-                }, headers=_headers(),
-            )
+            resp = await c.get(_records_url(REPORTS_TABLE), params=params, headers=_headers())
             return resp.json() if resp.status_code < 300 else []
     except Exception as e:
         log.error("InsForge report list exception user=%s: %s", user_id, e)
